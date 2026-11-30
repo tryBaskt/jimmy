@@ -22,6 +22,24 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            libs/jimmy-core/pyproject.toml
+            services/investor-profile/pyproject.toml
+
+      - name: Python - install, lint, import
+        run: |
+          pip install ./libs/jimmy-core "./services/investor-profile[dev]"
+          ruff check libs/jimmy-core/src services/investor-profile/src services/investor-profile/dispatcher services/api/src
+          ruff format --check libs/jimmy-core/src services/investor-profile/src services/investor-profile/dispatcher services/api/src
+          python -c "import investor_profile.worker, investor_profile.enrichers as e; print(len(e.all_enrichers()), 'enrichers')"
+
+      - name: Worker image - build
+        run: docker build -f services/investor-profile/Dockerfile -t investor-profile:ci .
+
       - name: Web - install, lint, build
         working-directory: web
         run: |

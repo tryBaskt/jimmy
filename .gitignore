@@ -5,3 +5,15 @@
 *.tfstate
 *.tfstate.*
 .terraform.lock.hcl
+
+# Real account statements for local testing (personal financial data)
+samples/
+
+# Terraform build artifacts (Lambda zips)
+.build/
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.ruff_cache/

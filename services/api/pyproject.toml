@@ -1,0 +1,17 @@
+[project]
+name = "jimmy-api"
+version = "0.1.0"
+description = "Jimmy HTTP API (AWS Lambda behind API Gateway)"
+requires-python = ">=3.12"
+# Runs on the Lambda Python runtime, which already includes boto3; the deployment zip is just src/.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff>=0.8", "boto3>=1.35"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
