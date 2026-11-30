@@ -602,3 +602,27 @@ td:last-child {
   display: flex;
   gap: 12px;
 }
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--border);
+}
+
+.pagination .button-secondary {
+  width: auto;
+  background: transparent;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pagination .button-secondary:hover:not(:disabled) {
+  background: transparent;
+  border-color: var(--muted);
+}

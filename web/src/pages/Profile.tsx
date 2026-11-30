@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { api, type Claim, type ProfileResponse, type UploadedDocument } from '../api'
 import { AppHeader } from '../components/AppHeader'
 
+const DOCUMENTS_PER_PAGE = 10
+
 const PARSER_LABELS: Record<string, string> = {
   robinhood_csv: 'Robinhood activity (CSV)',
   robinhood_pdf: 'Robinhood statement (PDF)',
@@ -35,6 +37,7 @@ function ClaimCard({ title, claims }: { title: string; claims: Claim[] }) {
 export function Profile() {
   const [data, setData] = useState<ProfileResponse | null>(null)
   const [error, setError] = useState('')
+  const [page, setPage] = useState(0)
 
   useEffect(() => {
     api
@@ -42,6 +45,11 @@ export function Profile() {
       .then(setData)
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Could not load your profile.'))
   }, [])
+
+  const documents = data?.documents ?? []
+  const pageCount = Math.max(1, Math.ceil(documents.length / DOCUMENTS_PER_PAGE))
+  const currentPage = Math.min(page, pageCount - 1)
+  const pageDocuments = documents.slice(currentPage * DOCUMENTS_PER_PAGE, (currentPage + 1) * DOCUMENTS_PER_PAGE)
 
   const profile = data?.profile
   const interests = profile
@@ -143,7 +151,7 @@ export function Profile() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.documents.map((doc) => (
+                  {pageDocuments.map((doc) => (
                     <tr key={doc.id}>
                       <td className="strong">{doc.filename}</td>
                       <td className="muted">{(doc.parser && PARSER_LABELS[doc.parser]) ?? '—'}</td>
@@ -157,6 +165,30 @@ export function Profile() {
                 </tbody>
               </table>
             </div>
+            {pageCount > 1 && (
+              <nav className="pagination" aria-label="Documents pages">
+                <button
+                  type="button"
+                  className="button-secondary"
+                  disabled={currentPage === 0}
+                  onClick={() => setPage(currentPage - 1)}
+                >
+                  Previous
+                </button>
+                <span className="muted small">
+                  {currentPage * DOCUMENTS_PER_PAGE + 1}–{currentPage * DOCUMENTS_PER_PAGE + pageDocuments.length} of{' '}
+                  {documents.length}
+                </span>
+                <button
+                  type="button"
+                  className="button-secondary"
+                  disabled={currentPage >= pageCount - 1}
+                  onClick={() => setPage(currentPage + 1)}
+                >
+                  Next
+                </button>
+              </nav>
+            )}
           </section>
         )}
       </main>
