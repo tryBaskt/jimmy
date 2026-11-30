@@ -1,0 +1,27 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RunQueue",
+      "Effect": "Allow",
+      "Action": ["sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"],
+      "Resource": "arn:aws:sqs:us-east-1:499133675835:jimmy-dev2-*"
+    },
+    {
+      "Sid": "DataApi",
+      "Effect": "Allow",
+      "Action": "rds-data:ExecuteStatement",
+      "Resource": "arn:aws:rds:us-east-1:499133675835:cluster:jimmy-dev2"
+    },
+    {
+      "Sid": "AppSecrets",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": [
+        "arn:aws:secretsmanager:us-east-1:499133675835:secret:jimmy-dev2-anthropic-api-key-*",
+        "arn:aws:secretsmanager:us-east-1:499133675835:secret:jimmy-dev2-bigdata-api-key-*",
+        "arn:aws:secretsmanager:us-east-1:499133675835:secret:rds!cluster-*"
+      ]
+    }
+  ]
+}

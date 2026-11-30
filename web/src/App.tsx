@@ -3,9 +3,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { isAuthConfigured } from './config'
 import { ForgotPassword } from './pages/ForgotPassword'
-import { Home } from './pages/Home'
 import { Login } from './pages/Login'
+import { Profile } from './pages/Profile'
 import { SignUp } from './pages/SignUp'
+import { Upload } from './pages/Upload'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
@@ -28,7 +29,8 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
+          <Route path="/" element={<RequireAuth><Profile /></RequireAuth>} />
+          <Route path="/upload" element={<RequireAuth><Upload /></RequireAuth>} />
           <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
           <Route path="/signup" element={<GuestOnly><SignUp /></GuestOnly>} />
           <Route path="/forgot-password" element={<GuestOnly><ForgotPassword /></GuestOnly>} />

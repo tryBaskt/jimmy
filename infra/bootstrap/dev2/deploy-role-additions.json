@@ -1,0 +1,128 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RunQueues",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:CreateQueue",
+        "sqs:GetQueueAttributes",
+        "sqs:SetQueueAttributes",
+        "sqs:GetQueueUrl",
+        "sqs:TagQueue",
+        "sqs:UntagQueue",
+        "sqs:ListQueueTags"
+      ],
+      "Resource": "arn:aws:sqs:us-east-1:499133675835:jimmy-dev2-*"
+    },
+    {
+      "Sid": "Database",
+      "Effect": "Allow",
+      "Action": [
+        "rds:CreateDBCluster",
+        "rds:ModifyDBCluster",
+        "rds:CreateDBInstance",
+        "rds:ModifyDBInstance",
+        "rds:CreateDBSubnetGroup",
+        "rds:ModifyDBSubnetGroup",
+        "rds:DescribeDBClusters",
+        "rds:DescribeDBInstances",
+        "rds:DescribeDBSubnetGroups",
+        "rds:AddTagsToResource",
+        "rds:RemoveTagsFromResource",
+        "rds:ListTagsForResource",
+        "rds:EnableHttpEndpoint"
+      ],
+      "Resource": [
+        "arn:aws:rds:us-east-1:499133675835:cluster:jimmy-dev2",
+        "arn:aws:rds:us-east-1:499133675835:db:jimmy-dev2-*",
+        "arn:aws:rds:us-east-1:499133675835:subgrp:jimmy-dev2",
+        "arn:aws:rds:us-east-1:499133675835:cluster-pg:*",
+        "arn:aws:rds:us-east-1:499133675835:pg:*",
+        "arn:aws:rds:us-east-1:499133675835:og:*"
+      ]
+    },
+    {
+      "Sid": "DescribeDatabaseVersions",
+      "Effect": "Allow",
+      "Action": ["rds:DescribeDBEngineVersions", "rds:DescribeOrderableDBInstanceOptions"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "RdsManagedPassword",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:CreateSecret", "secretsmanager:TagResource", "secretsmanager:DescribeSecret"],
+      "Resource": "arn:aws:secretsmanager:us-east-1:499133675835:secret:rds!*"
+    },
+    {
+      "Sid": "RdsServiceLinkedRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateServiceLinkedRole",
+      "Resource": "arn:aws:iam::499133675835:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS",
+      "Condition": {"StringEquals": {"iam:AWSServiceName": "rds.amazonaws.com"}}
+    },
+    {
+      "Sid": "ApiKeySecrets",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:CreateSecret",
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:PutSecretValue",
+        "secretsmanager:UpdateSecret",
+        "secretsmanager:GetResourcePolicy",
+        "secretsmanager:TagResource",
+        "secretsmanager:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:secretsmanager:us-east-1:499133675835:secret:jimmy-dev2-anthropic-api-key-*",
+        "arn:aws:secretsmanager:us-east-1:499133675835:secret:jimmy-dev2-bigdata-api-key-*"
+      ]
+    },
+    {
+      "Sid": "DatabaseIngressRule",
+      "Effect": "Allow",
+      "Action": ["ec2:AuthorizeSecurityGroupIngress", "ec2:RevokeSecurityGroupIngress"],
+      "Resource": "arn:aws:ec2:us-east-1:499133675835:security-group/*",
+      "Condition": {"StringEquals": {"aws:ResourceTag/Application": "jimmy", "aws:ResourceTag/Environment": "dev2"}}
+    },
+    {
+      "Sid": "ReadNetworkExtras",
+      "Effect": "Allow",
+      "Action": ["ec2:DescribeNetworkAcls", "ec2:DescribeNetworkInterfaces", "ec2:DescribeAccountAttributes"],
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-1"}}
+    },
+    {
+      "Sid": "DispatcherTrigger",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:CreateEventSourceMapping",
+        "lambda:GetEventSourceMapping",
+        "lambda:UpdateEventSourceMapping",
+        "lambda:DeleteEventSourceMapping",
+        "lambda:ListEventSourceMappings"
+      ],
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-1"}}
+    },
+    {
+      "Sid": "ReplaceApiRoutes",
+      "Effect": "Allow",
+      "Action": "apigateway:DELETE",
+      "Resource": ["arn:aws:apigateway:us-east-1::/apis/*"]
+    },
+    {
+      "Sid": "ReplaceTaskDefinitions",
+      "Effect": "Allow",
+      "Action": "ecs:DeregisterTaskDefinition",
+      "Resource": "*",
+      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-1"}}
+    },
+    {
+      "Sid": "DocumentsBucketLifecycle",
+      "Effect": "Allow",
+      "Action": "s3:PutLifecycleConfiguration",
+      "Resource": "arn:aws:s3:::jimmy-dev2-*-runs-499133675835"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+[project]
+name = "investor-profile"
+version = "0.1.0"
+description = "Builds an investor profile from a user's account statements"
+requires-python = ">=3.12"
+dependencies = [
+  "jimmy-core",  # libs/jimmy-core, installed alongside (see Dockerfile)
+  "langchain>=1.5",
+  "langgraph>=1.2",
+  "langgraph-checkpoint-postgres>=2.0",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/investor_profile"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Prompts are prose; one instruction per line.
+"src/investor_profile/profile/*.py" = ["E501"]
+"src/investor_profile/enrichers/trade/news_trigger.py" = ["E501"]
+"src/investor_profile/parsers/robinhood_pdf.py" = ["E501"]

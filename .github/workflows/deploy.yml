@@ -38,9 +38,96 @@ jobs:
           aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
 
+  storage:
+    name: Storage (S3 documents)
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/deploy-stack
+        with:
+          stack: storage
+          environment: ${{ env.ENVIRONMENT }}
+          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+  database:
+    name: Database (VPC + Aurora Serverless)
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/deploy-stack
+        with:
+          stack: database
+          environment: ${{ env.ENVIRONMENT }}
+          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+  investor-profile:
+    name: Investor profile (queue, dispatcher, Fargate worker)
+    needs: [storage, database]
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: stack
+        uses: ./.github/actions/deploy-stack
+        with:
+          stack: investor-profile
+          environment: ${{ env.ENVIRONMENT }}
+          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Store API keys in Secrets Manager
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BIGDATA_API_KEY: ${{ secrets.BIGDATA_API_KEY }}
+          ANTHROPIC_SECRET: ${{ fromJSON(steps.stack.outputs.outputs-json).anthropic_secret_id.value }}
+          BIGDATA_SECRET: ${{ fromJSON(steps.stack.outputs.outputs-json).bigdata_secret_id.value }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$BIGDATA_API_KEY" ]; then
+            echo "::error::Set the ANTHROPIC_API_KEY and BIGDATA_API_KEY secrets on the GitHub environment."
+            exit 1
+          fi
+          aws secretsmanager put-secret-value --secret-id "$ANTHROPIC_SECRET" --secret-string "$ANTHROPIC_API_KEY" > /dev/null
+          aws secretsmanager put-secret-value --secret-id "$BIGDATA_SECRET" --secret-string "$BIGDATA_API_KEY" > /dev/null
+
+      - name: Build and push worker image
+        env:
+          REPOSITORY: ${{ fromJSON(steps.stack.outputs.outputs-json).ecr_repository_url.value }}
+        run: |
+          set -euo pipefail
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REPOSITORY%%/*}"
+          if aws ecr describe-images --repository-name "${REPOSITORY#*/}" --image-ids imageTag="$GITHUB_SHA" > /dev/null 2>&1; then
+            echo "Image $GITHUB_SHA already pushed."
+            exit 0
+          fi
+          docker build -f services/investor-profile/Dockerfile -t "$REPOSITORY:$GITHUB_SHA" .
+          docker push "$REPOSITORY:$GITHUB_SHA"
+
+  api:
+    name: API (HTTP API + Lambda)
+    needs: [auth, storage, database, investor-profile]
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name }}
+    outputs:
+      api_url: ${{ fromJSON(steps.stack.outputs.outputs-json).api_url.value }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: stack
+        uses: ./.github/actions/deploy-stack
+        with:
+          stack: api
+          environment: ${{ env.ENVIRONMENT }}
+          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
   frontend:
     name: Frontend (S3 + CloudFront)
-    needs: auth
+    needs: [auth, api]
     runs-on: ubuntu-latest
     environment:
       name: ${{ github.ref_name }}
@@ -67,9 +154,10 @@ jobs:
         env:
           VITE_COGNITO_USER_POOL_ID: ${{ needs.auth.outputs.user_pool_id }}
           VITE_COGNITO_USER_POOL_CLIENT_ID: ${{ needs.auth.outputs.user_pool_client_id }}
+          VITE_API_URL: ${{ needs.api.outputs.api_url }}
         run: |
-          if [ -z "$VITE_COGNITO_USER_POOL_ID" ] || [ -z "$VITE_COGNITO_USER_POOL_CLIENT_ID" ]; then
-            echo "::error::Cognito outputs from the auth job are empty; refusing to build an unconfigured app."
+          if [ -z "$VITE_COGNITO_USER_POOL_ID" ] || [ -z "$VITE_COGNITO_USER_POOL_CLIENT_ID" ] || [ -z "$VITE_API_URL" ]; then
+            echo "::error::Cognito or API outputs are empty; refusing to build an unconfigured app."
             exit 1
           fi
           npm ci

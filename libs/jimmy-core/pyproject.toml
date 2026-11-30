@@ -1,0 +1,32 @@
+[project]
+name = "jimmy-core"
+version = "0.1.0"
+description = "Shared code for Jimmy services: settings, Claude models, Postgres, S3, market data providers"
+requires-python = ">=3.12"
+dependencies = [
+  "boto3>=1.35",
+  "httpx>=0.28",
+  "langchain-anthropic>=1.7",
+  "pandas>=2.2",
+  "psycopg[binary]>=3.2",
+  "psycopg-pool>=3.2",
+  "pydantic>=2.9",
+  "yfinance>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jimmy_core"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

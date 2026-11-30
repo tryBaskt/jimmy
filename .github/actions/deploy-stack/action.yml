@@ -84,6 +84,8 @@ runs:
       env:
         TF_VAR_environment: ${{ inputs.environment }}
         TF_VAR_region: ${{ inputs.aws-region }}
+        # Release identifier (image tags); stacks that do not declare `release` ignore it.
+        TF_VAR_release: ${{ github.sha }}
       run: terraform apply -input=false -auto-approve
 
     - name: Read outputs
