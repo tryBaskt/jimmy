@@ -2,6 +2,8 @@ https://d3nhb7znrpksdf.cloudfront.net
 
 # Recommendation Engine Notes
 
+Next step (Gmail research feed): see [docs/research-feed-brainstorm.md](docs/research-feed-brainstorm.md).
+
 Goal: learn each portfolio manager's investor profile, then pick the research emails they'd care about.
 
 ## How big recommendation engines work (TikTok, Reels, YouTube)
