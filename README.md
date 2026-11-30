@@ -1,0 +1,59 @@
+https://d3nhb7znrpksdf.cloudfront.net
+
+# Recommendation Engine Notes
+
+Goal: learn each portfolio manager's investor profile, then pick the research emails they'd care about.
+
+## How big recommendation engines work (TikTok, Reels, YouTube)
+
+1. **Candidate generation**: millions of items cut to a few thousand, using collaborative filtering
+   ("people like you liked X"), embedding similarity (user and item vectors), content signals and
+   fresh or trending items.
+2. **Ranking**: a heavier model predicts engagement for each candidate (watch to the end, like, share,
+   skip) and combines the predictions into one score.
+3. **Re-ranking**: diversity, some exploration of new interests, safety rules, and dropping items
+   already seen.
+4. **Feedback loop**: every interaction becomes a training label. Implicit signals (watch time, skips)
+   outweigh explicit likes. Models retrain continuously.
+
+## How this maps to Jimmy
+
+| Recommendation engine | Jimmy |
+|---|---|
+| User history | Investor profile from account statements: holdings, trades, style |
+| Item features | A parsed research email: tickers, sector, type, broker, the call |
+| Candidate generation | Filter by holdings and watchlist tickers, plus embedding similarity on themes |
+| Ranking | Score relevance, urgency (rating change, earnings) and novelty |
+| Re-ranking | Diversity, trusted brokers, deduplicating the same story |
+| Implicit feedback | Opened, time spent reading, forwarded, ignored |
+| Exploration | Occasionally show an adjacent sector or idea |
+
+**Main difference:** a PM gets roughly 100–500 research emails a day, not millions of items, so no heavy
+funnel is needed. Score every email with an LLM against the profile: it works on day one, explains each
+pick, and needs no training data. Layer weights learned from feedback on top later.
+
+**Why the profile matters:** it plays the part of TikTok's user embedding. A better profile means better
+recommendations, which is why the investor-profile workflow comes first.
+
+## Existing products (from memory; not yet researched properly)
+
+- **AlphaSense, Bloomberg, FactSet:** research search and alerts based on watchlists and keywords. They
+  don't learn the user and don't work from the inbox.
+- **ONEaccess / RSRCHXchange, Visible Alpha:** research aggregation and distribution, not personal
+  recommendations.
+- **Hebbia, Rogo:** LLM assistants you ask questions; they don't push research to you.
+- **Jimmy's angle:** works from the inbox, learns the profile, explains every match.
+
+
+## BUGS
+
+- **Duplicate trade when a statement dates a correction differently from the CSV** (found 2026-11-30, not fixed).
+  An SPY buy on 2026-05-22 was cancelled and rebooked. The activity CSV dates all three rows 2026-05-22
+  (buy $500, cancel `BCXL` $500, rebuy $499.96); the May monthly statement PDF dates the cancel and rebuy
+  2026-05-28 (the processing date). Because the dates differ, `new_rows` in
+  `services/investor-profile/src/investor_profile/classify.py` treats the PDF's two rows as new. The cancel then
+  matches no buy on its own day, so it removes nothing, and the rebuy is counted twice: SPY is overstated by
+  0.669729 shares (~$500) in `transactions` and `lots`.
+  - Proposed fix: when deduping a new document, treat a row as already on file if symbol, kind, quantity and
+    amount match exactly within ±7 days; then delete the two extra May rows so the next run rebuilds lots and the
+    profile.
