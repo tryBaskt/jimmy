@@ -43,15 +43,21 @@
       ]
     },
     {
-      "Sid": "DescribeDatabaseVersions",
+      "Sid": "DescribeDatabases",
       "Effect": "Allow",
-      "Action": ["rds:DescribeDBEngineVersions", "rds:DescribeOrderableDBInstanceOptions"],
+      "Action": [
+        "rds:Describe*"
+      ],
       "Resource": "*"
     },
     {
       "Sid": "RdsManagedPassword",
       "Effect": "Allow",
-      "Action": ["secretsmanager:CreateSecret", "secretsmanager:TagResource", "secretsmanager:DescribeSecret"],
+      "Action": [
+        "secretsmanager:CreateSecret",
+        "secretsmanager:TagResource",
+        "secretsmanager:DescribeSecret"
+      ],
       "Resource": "arn:aws:secretsmanager:us-east-1:499133675835:secret:rds!*"
     },
     {
@@ -59,7 +65,11 @@
       "Effect": "Allow",
       "Action": "iam:CreateServiceLinkedRole",
       "Resource": "arn:aws:iam::499133675835:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS",
-      "Condition": {"StringEquals": {"iam:AWSServiceName": "rds.amazonaws.com"}}
+      "Condition": {
+        "StringEquals": {
+          "iam:AWSServiceName": "rds.amazonaws.com"
+        }
+      }
     },
     {
       "Sid": "ApiKeySecrets",
@@ -79,18 +89,48 @@
       ]
     },
     {
-      "Sid": "DatabaseIngressRule",
+      "Sid": "SecurityGroupRules",
       "Effect": "Allow",
-      "Action": ["ec2:AuthorizeSecurityGroupIngress", "ec2:RevokeSecurityGroupIngress"],
+      "Action": [
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:RevokeSecurityGroupIngress",
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:RevokeSecurityGroupEgress"
+      ],
       "Resource": "arn:aws:ec2:us-east-1:499133675835:security-group/*",
-      "Condition": {"StringEquals": {"aws:ResourceTag/Application": "jimmy", "aws:ResourceTag/Environment": "dev2"}}
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Application": "jimmy",
+          "aws:ResourceTag/Environment": "dev2"
+        }
+      }
+    },
+    {
+      "Sid": "SecurityGroupRuleResources",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:RevokeSecurityGroupIngress",
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:RevokeSecurityGroupEgress",
+        "ec2:CreateTags"
+      ],
+      "Resource": "arn:aws:ec2:us-east-1:499133675835:security-group-rule/*"
     },
     {
       "Sid": "ReadNetworkExtras",
       "Effect": "Allow",
-      "Action": ["ec2:DescribeNetworkAcls", "ec2:DescribeNetworkInterfaces", "ec2:DescribeAccountAttributes"],
+      "Action": [
+        "ec2:DescribeNetworkAcls",
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeAccountAttributes"
+      ],
       "Resource": "*",
-      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-1"}}
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1"
+        }
+      }
     },
     {
       "Sid": "DispatcherTrigger",
@@ -103,26 +143,73 @@
         "lambda:ListEventSourceMappings"
       ],
       "Resource": "*",
-      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-1"}}
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1"
+        }
+      }
     },
     {
-      "Sid": "ReplaceApiRoutes",
+      "Sid": "ApiRoutesAndTags",
       "Effect": "Allow",
-      "Action": "apigateway:DELETE",
-      "Resource": ["arn:aws:apigateway:us-east-1::/apis/*"]
+      "Action": [
+        "apigateway:DELETE",
+        "apigateway:TagResource",
+        "apigateway:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:us-east-1::/apis",
+        "arn:aws:apigateway:us-east-1::/apis/*",
+        "arn:aws:apigateway:us-east-1::/tags/*"
+      ]
     },
     {
       "Sid": "ReplaceTaskDefinitions",
       "Effect": "Allow",
       "Action": "ecs:DeregisterTaskDefinition",
       "Resource": "*",
-      "Condition": {"StringEquals": {"aws:RequestedRegion": "us-east-1"}}
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1"
+        }
+      }
     },
     {
       "Sid": "DocumentsBucketLifecycle",
       "Effect": "Allow",
       "Action": "s3:PutLifecycleConfiguration",
       "Resource": "arn:aws:s3:::jimmy-dev2-*-runs-499133675835"
+    },
+    {
+      "Sid": "ManagedKeysViaRdsAndSecrets",
+      "Effect": "Allow",
+      "Action": [
+        "kms:DescribeKey",
+        "kms:CreateGrant",
+        "kms:Encrypt",
+        "kms:Decrypt",
+        "kms:GenerateDataKey*",
+        "kms:ReEncrypt*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:ViaService": [
+            "rds.us-east-1.amazonaws.com",
+            "secretsmanager.us-east-1.amazonaws.com"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "TagDispatcherTrigger",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:TagResource",
+        "lambda:UntagResource",
+        "lambda:ListTags"
+      ],
+      "Resource": "arn:aws:lambda:us-east-1:499133675835:event-source-mapping:*"
     }
   ]
 }
