@@ -10,7 +10,7 @@ Shared Python code that every Jimmy service installs.
 | `cache.py` | The `provider_cache` table, so each Yahoo or Bigdata.com lookup is paid for once |
 | `storage.py` | Reads and writes documents in S3 |
 | `crypto.py` | KMS encryption for small secrets stored in the database (Gmail refresh tokens) |
-| `gmail.py` | Read-only Gmail API client for one user: list ids, metadata, full messages, attachments |
+| `gmail.py` | Read-only Gmail API client for one user: list ids, metadata, full messages, attachments. Throttled to 20 requests/second (shared across threads) and retries Gmail's rate-limit 403s and 429s with backoff |
 | `providers/base.py` | Interfaces the rest of the code depends on: prices, news, events |
 | `providers/yahoo.py` | Yahoo Finance: daily prices and instrument details |
 | `providers/bigdata.py` | Bigdata.com: news search, company lookup, earnings dates |

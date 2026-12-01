@@ -8,6 +8,7 @@ import base64
 import html
 import random
 import re
+import threading
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -18,6 +19,10 @@ import httpx
 from .settings import get_json_secret, get_settings
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"
+# Gmail allows 250 quota units per user per second; a message read costs 5. Stay well under: 20 requests/second.
+MAX_REQUESTS_PER_SECOND = 20
+# Gmail reports per-user rate limits as 403 (not 429) with these reasons; they are safe to retry after a pause.
+RATE_LIMIT_REASONS = {"rateLimitExceeded", "userRateLimitExceeded", "quotaExceeded"}
 API = "https://gmail.googleapis.com/gmail/v1/users/me"
 
 
@@ -92,6 +97,29 @@ class Gmail:
         self._access_token: str | None = None
         self._expires = 0.0
         self._http = httpx.Client(timeout=60)
+        self._lock = threading.Lock()
+        self._next_slot = 0.0
+
+    def _throttle(self) -> None:
+        """Spaces requests out (across threads) to stay under Gmail's per-user rate limit."""
+        with self._lock:
+            now = time.monotonic()
+            wait = self._next_slot - now
+            self._next_slot = max(now, self._next_slot) + 1 / MAX_REQUESTS_PER_SECOND
+        if wait > 0:
+            time.sleep(wait)
+
+    @staticmethod
+    def _rate_limited(response: httpx.Response) -> bool:
+        if response.status_code == 429:
+            return True
+        if response.status_code != 403:
+            return False
+        try:
+            errors = response.json().get("error", {}).get("errors", [])
+        except ValueError:
+            return False
+        return any(e.get("reason") in RATE_LIMIT_REASONS for e in errors)
 
     def _token(self) -> str:
         if self._access_token and time.time() < self._expires - 60:
@@ -115,15 +143,18 @@ class Gmail:
         return self._access_token
 
     def _get(self, path: str, params: Any = None) -> dict:
-        for attempt in range(6):
+        attempts = 8
+        for attempt in range(attempts):
+            self._throttle()
             response = self._http.get(
                 f"{API}{path}", params=params, headers={"Authorization": f"Bearer {self._token()}"}
             )
             if response.status_code == 401 and attempt == 0:
                 self._access_token = None  # token expired mid-run; refresh once
                 continue
-            if response.status_code in (429, 500, 502, 503) and attempt < 5:
-                time.sleep(min(2**attempt, 30) + random.random())
+            retryable = self._rate_limited(response) or response.status_code in (500, 502, 503, 504)
+            if retryable and attempt < attempts - 1:
+                time.sleep(min(2**attempt, 64) + random.random())  # 1s, 2s, 4s ... up to about a minute
                 continue
             response.raise_for_status()
             return response.json()

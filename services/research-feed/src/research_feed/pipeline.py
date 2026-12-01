@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 
 MAX_PDF_BYTES = 10 * 1024 * 1024
 MAX_PDFS = 3
-WORKERS = 8
+WORKERS = 4  # Gmail calls are also throttled in jimmy_core.gmail
 
 
 class SyncState(TypedDict, total=False):
