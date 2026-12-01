@@ -94,6 +94,8 @@ Gmail ──► 1. Connect ──► 2. Fetch new mail ──► 3. Is it resear
 | **B. Forwarding address** | The user sets a Gmail filter to auto-forward research to `<user>@in.jimmy...`; AWS SES receives it | No Google approval; the user controls exactly what is shared; simple and cheap | Setup friction (filters, a forwarding confirmation code); no backfill; misses research the filter doesn't catch |
 | **C. Both** | B now, A when approved | Ships quickly and upgrades later | Two intake paths to maintain |
 
+User here: Lets do option A
+
 For a single PM in testing, **A in Google "testing" mode** is the quickest way to get a real feed from real mail.
 Decide whether production should use A or B.
 
@@ -112,6 +114,11 @@ Most mail is not research. A layered filter keeps costs down:
    rating language, ticker patterns, Gmail categories.
 3. **Haiku classifier** for the rest: research / not research / unsure, with a short reason.
 
+User here: I think we should just have a manually triggered email refresh. So when the user logs in, we check their emails and ingest
+the relevent research emails. Then whenever the user presses the refresh button, we check their email again for anything new. We will 
+check 6 months back for emails at the first ingestion. Then we will check the time of the latest ingestion and the current time to get
+the new emails. We should store relevent emails on our side so that fetches will be faster.
+
 #### 4. Understanding each research item (item enrichers)
 Reuse the plug-in pattern from the profile: **item enrichers**, each answering one question about a research
 email, stored and reused the same way.
@@ -128,6 +135,8 @@ email, stored and reused the same way.
 
 Links to research portals usually need the broker's login, so we work from the email body and attachments and link
 back to the email in Gmail.
+
+Users here: What is doc_type? For now, lets not worry about stories/research on the same topics (so dont worry about duplicates)
 
 #### 5. Matching research to the profile
 Signals, strongest first:
@@ -150,6 +159,13 @@ Scoring options:
 
 Every feed item shows its **reasons**, which is our key difference from other products.
 
+User here: I think the LLM judge is a good option. Note on how we are constructing the timeline: I want the scoring to 
+be extensible in the future. Say we want to include other inputs (not just the investor profile) to determine if a story/
+research should be rated higher, I think a LLM judge would be the easiest way to do that. For example, After we are able
+to get this timeline working, the next task is going to be to build an ever-evolving interaction profile, which is based
+on the stories/research the user engages with. So the rec engine is going to be using both these profiles to suggest stories
+at that point.
+
 #### 6. Timeline + recommendations (the Twitter part)
 See Decision 3. Whatever we choose, items are stored with `received_at`, a `score`, `reasons` and a `status`
 (shown, hidden).
@@ -159,6 +175,9 @@ See Decision 3. Whatever we choose, items are stored with `received_at`, a `scor
 - **Explicit signals:** more like this, less like this, mute a sender.
 - These adjust weights and, eventually, feed back into the profile. As we agreed, none of this is built until we
   design it together.
+
+User here: Yes we will do the Interaction profile after we set up the initial pipeline from gmail to jimmy based
+on investor profile.
 
 ### Data (tables to think about)
 - `mail_connections`: user, provider, encrypted refresh token reference, last history id, status
@@ -178,10 +197,14 @@ See Decision 3. Whatever we choose, items are stored with `received_at`, a `scor
   prompt), connect and disconnect Gmail.
 - **IAM additions** in `infra/bootstrap/dev2/` again (EventBridge Scheduler, any new secrets and queues).
 
+User here: Will have to redo a little based on my comments
+
 ### Cost (rough, to check)
 At about 300 emails a day: the cheap filter drops most of them. If about 100 are research, extraction and matching
 with Sonnet costs roughly cents per item, so a few dollars a day per user. The poller, Lambdas and SQS are close to
 free at this size. Backfilling 30 days is a one-off cost of a similar order.
+
+User here: Will have to redo a little based on my comments
 
 ### Security and compliance
 - Gmail read access is sensitive: request the smallest scope, encrypt tokens, let the user disconnect and delete
@@ -201,18 +224,18 @@ free at this size. Backfilling 30 days is a one-off cost of a similar order.
 ---
 
 ## Decisions to make first (tomorrow)
-1. **Gmail connection:** Gmail API with OAuth (testing mode now), a forwarding address, or both?
-2. **Fetching:** poll every few minutes, or Pub/Sub push? How many days to backfill?
+1. **Gmail connection:** Gmail API with OAuth (testing mode now), a forwarding address, or both? answered above
+2. **Fetching:** poll every few minutes, or Pub/Sub push? How many days to backfill? answered above
 3. **Timeline design:**
    - (a) **Two tabs like Twitter:** "For you" (ranked by relevance and freshness) and "Latest" (all research,
-     newest first, with a relevance badge).
+     newest first, with a relevance badge). Just the For You
    - (b) **One timeline**, newest first, showing only items above a relevance threshold, each with its reasons.
-   - (c) **One timeline**, newest first, with a short "Top for you" strip at the top.
-4. **What counts as research:** start with sender rules plus the classifier, or let the user pick senders?
-5. **Matching approach:** rules, LLM judge, or hybrid?
-6. **Item page:** open the email in Gmail only, or show Jimmy's summary page with a Gmail link?
-7. **Feedback in v1:** none (as agreed so far), or a minimal "less like this"?
-8. **Nav:** add "Feed" next to "Profile"?
+   - (c) **One timeline**, newest first, with a short "Top for you" strip at the top. Lets order just by day, then within each day, lets order by relevance
+4. **What counts as research:** start with sender rules plus the classifier, or let the user pick senders? LLM decides
+5. **Matching approach:** rules, LLM judge, or hybrid? LLM judge
+6. **Item page:** open the email in Gmail only, or show Jimmy's summary page with a Gmail link? Jimmy's summary page with a Gmail link
+7. **Feedback in v1:** none (as agreed so far), or a minimal "less like this"? None
+8. **Nav:** add "Feed" next to "Profile"? Yes
 
 ## Proposed v1 (once decided)
 1. Connect Gmail (option chosen), backfill 30 days, then poll every 5 minutes.

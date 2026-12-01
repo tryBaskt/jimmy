@@ -2,7 +2,8 @@ https://d3nhb7znrpksdf.cloudfront.net
 
 # Recommendation Engine Notes
 
-Next step (Gmail research feed): see [docs/research-feed-brainstorm.md](docs/research-feed-brainstorm.md).
+Next step (Gmail research feed): the brainstorm is in [docs/research-feed-brainstorm.md](docs/research-feed-brainstorm.md)
+and the build plan in [docs/research-feed-plan.md](docs/research-feed-plan.md).
 
 Goal: learn each portfolio manager's investor profile, then pick the research emails they'd care about.
 
