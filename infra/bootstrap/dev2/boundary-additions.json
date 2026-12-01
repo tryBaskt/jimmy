@@ -4,7 +4,12 @@
     {
       "Sid": "RunQueue",
       "Effect": "Allow",
-      "Action": ["sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"],
+      "Action": [
+        "sqs:SendMessage",
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes"
+      ],
       "Resource": "arn:aws:sqs:us-east-1:499133675835:jimmy-dev2-*"
     },
     {
@@ -20,8 +25,25 @@
       "Resource": [
         "arn:aws:secretsmanager:us-east-1:499133675835:secret:jimmy-dev2-anthropic-api-key-*",
         "arn:aws:secretsmanager:us-east-1:499133675835:secret:jimmy-dev2-bigdata-api-key-*",
-        "arn:aws:secretsmanager:us-east-1:499133675835:secret:rds!cluster-*"
+        "arn:aws:secretsmanager:us-east-1:499133675835:secret:rds!cluster-*",
+        "arn:aws:secretsmanager:us-east-1:499133675835:secret:jimmy-dev2-google-oauth-client-*"
       ]
+    },
+    {
+      "Sid": "GmailTokenKey",
+      "Effect": "Allow",
+      "Action": [
+        "kms:Encrypt",
+        "kms:Decrypt"
+      ],
+      "Resource": "arn:aws:kms:us-east-1:499133675835:key/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Application": "jimmy",
+          "aws:ResourceTag/Environment": "dev2",
+          "aws:ResourceTag/Component": "research-feed"
+        }
+      }
     }
   ]
 }

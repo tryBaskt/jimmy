@@ -29,16 +29,21 @@ jobs:
           cache-dependency-path: |
             libs/jimmy-core/pyproject.toml
             services/investor-profile/pyproject.toml
+            services/research-feed/pyproject.toml
 
       - name: Python - install, lint, import
         run: |
-          pip install ./libs/jimmy-core "./services/investor-profile[dev]"
-          ruff check libs/jimmy-core/src services/investor-profile/src services/investor-profile/dispatcher services/api/src
-          ruff format --check libs/jimmy-core/src services/investor-profile/src services/investor-profile/dispatcher services/api/src
+          pip install ./libs/jimmy-core "./services/investor-profile[dev]" ./services/research-feed
+          PATHS="libs/jimmy-core/src services/investor-profile/src services/investor-profile/dispatcher services/research-feed/src services/research-feed/dispatcher services/api/src"
+          ruff check $PATHS
+          ruff format --check $PATHS
           python -c "import investor_profile.worker, investor_profile.enrichers as e; print(len(e.all_enrichers()), 'enrichers')"
+          python -c "import research_feed.worker; from research_feed.judge.base import providers; print([p.name for p in providers()])"
 
-      - name: Worker image - build
-        run: docker build -f services/investor-profile/Dockerfile -t investor-profile:ci .
+      - name: Worker images - build
+        run: |
+          docker build -f services/investor-profile/Dockerfile -t investor-profile:ci .
+          docker build -f services/research-feed/Dockerfile -t research-feed:ci .
 
       - name: Web - install, lint, build
         working-directory: web

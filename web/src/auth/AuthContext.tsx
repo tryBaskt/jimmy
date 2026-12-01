@@ -48,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await amplifySignOut()
+    sessionStorage.removeItem('jimmy-feed-refreshed') // the next sign-in checks email again
     setUser(null)
   }, [])
 

@@ -17,6 +17,9 @@ export function AppHeader() {
         <NavLink to="/" end className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
           Profile
         </NavLink>
+        <NavLink to="/feed" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+          Feed
+        </NavLink>
       </nav>
       <button type="button" className="link-button header-signout" onClick={() => void handleSignOut()}>
         Sign out

@@ -9,6 +9,8 @@ Environment variables:
   DB_SECRET_ARN          Secrets Manager secret with the database username and password (RDS-managed)
   ANTHROPIC_SECRET_ARN   secret holding the Anthropic API key (plain string)
   BIGDATA_SECRET_ARN     secret holding the Bigdata.com API key (plain string)
+  GOOGLE_SECRET_ARN      secret holding the Google OAuth client as JSON {client_id, client_secret}
+  TOKEN_KMS_KEY_ARN      KMS key that encrypts stored Gmail refresh tokens
   JIMMY_MODEL_<ROLE>     optional model overrides: EXTRACT, ENRICH, CLASSIFY, PROFILE
 """
 
@@ -30,6 +32,8 @@ class Settings:
     db_secret_arn: str
     anthropic_secret_arn: str
     bigdata_secret_arn: str
+    google_secret_arn: str
+    token_kms_key_arn: str
     model_extract: str
     model_enrich: str
     model_classify: str
@@ -48,6 +52,8 @@ def get_settings() -> Settings:
         db_secret_arn=env("DB_SECRET_ARN", ""),
         anthropic_secret_arn=env("ANTHROPIC_SECRET_ARN", ""),
         bigdata_secret_arn=env("BIGDATA_SECRET_ARN", ""),
+        google_secret_arn=env("GOOGLE_SECRET_ARN", ""),
+        token_kms_key_arn=env("TOKEN_KMS_KEY_ARN", ""),
         model_extract=env("JIMMY_MODEL_EXTRACT", "claude-sonnet-5-5"),
         model_enrich=env("JIMMY_MODEL_ENRICH", "claude-sonnet-5-5"),
         model_classify=env("JIMMY_MODEL_CLASSIFY", "claude-haiku-5-5"),

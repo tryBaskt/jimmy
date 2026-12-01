@@ -626,3 +626,110 @@ td:last-child {
   background: transparent;
   border-color: var(--muted);
 }
+
+/* --- Research feed --- */
+
+.feed-page {
+  max-width: 760px;
+}
+
+.feed-title {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.refresh-button,
+.connect-button {
+  width: auto;
+  padding: 9px 16px;
+}
+
+.sync-notice {
+  font-size: 14px;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.timeline li + li {
+  border-top: 1px solid var(--border);
+}
+
+.feed-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 22px;
+  color: var(--text);
+}
+
+.feed-card:hover {
+  text-decoration: none;
+  background: var(--bg);
+}
+
+.feed-card h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.feed-card-head {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 14px;
+}
+
+.feed-summary {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.why {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: 13px;
+}
+
+.why .label {
+  color: var(--notice-text);
+}
+
+.why ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.load-older {
+  align-self: center;
+  width: auto;
+  background: transparent;
+  padding: 9px 16px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.item-page {
+  max-width: 860px;
+}
+
+.gmail-link {
+  align-self: flex-start;
+}

@@ -53,11 +53,13 @@ _migrated = False
 
 
 def migrate() -> None:
-    """Applies the investor-profile schema once per Lambda container (every statement is idempotent)."""
+    """Applies every service's schema once per Lambda container (every statement is idempotent).
+
+    Files are packaged as migrations/<service>/<NNN>.sql and applied service by service, in name order."""
     global _migrated
     if _migrated:
         return
-    for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
+    for path in sorted(MIGRATIONS_DIR.glob("*/*.sql")):
         lines = [line for line in path.read_text().splitlines() if not line.strip().startswith("--")]
         for statement in "\n".join(lines).split(";"):
             if statement.strip():

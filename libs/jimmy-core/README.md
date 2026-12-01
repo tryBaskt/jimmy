@@ -8,7 +8,9 @@ Shared Python code that every Jimmy service installs.
 | `llm.py` | `chat_model(role)` returns a configured Claude model for a job: `extract`, `enrich`, `classify`, `profile` |
 | `db.py` | Pooled Postgres (Aurora) connections; waits for a paused Aurora Serverless cluster to wake up |
 | `cache.py` | The `provider_cache` table, so each Yahoo or Bigdata.com lookup is paid for once |
-| `storage.py` | Reads uploaded documents from S3 |
+| `storage.py` | Reads and writes documents in S3 |
+| `crypto.py` | KMS encryption for small secrets stored in the database (Gmail refresh tokens) |
+| `gmail.py` | Read-only Gmail API client for one user: list ids, metadata, full messages, attachments |
 | `providers/base.py` | Interfaces the rest of the code depends on: prices, news, events |
 | `providers/yahoo.py` | Yahoo Finance: daily prices and instrument details |
 | `providers/bigdata.py` | Bigdata.com: news search, company lookup, earnings dates |
@@ -23,6 +25,8 @@ Shared Python code that every Jimmy service installs.
 | `DB_SECRET_ARN` | RDS-managed secret with the database username and password |
 | `ANTHROPIC_SECRET_ARN` | Secret holding the Anthropic API key |
 | `BIGDATA_SECRET_ARN` | Secret holding the Bigdata.com API key |
+| `GOOGLE_SECRET_ARN` | Secret holding the Google OAuth client (`{client_id, client_secret}`) |
+| `TOKEN_KMS_KEY_ARN` | KMS key for stored Gmail refresh tokens |
 | `JIMMY_MODEL_EXTRACT`, `_ENRICH`, `_CLASSIFY`, `_PROFILE` | Optional model overrides (defaults: Sonnet 5.5, Sonnet 5.5, Haiku 5.5, Opus 5.5) |
 
 ## Adding a data source

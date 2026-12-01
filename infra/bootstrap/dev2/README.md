@@ -29,4 +29,10 @@ The deploy role is deliberately **not** allowed to delete the database (`rds:Del
 marks the cluster for replacement, fix it by hand (for example `terraform untaint aws_rds_cluster.main`) instead of
 granting delete.
 
+### Research feed (2026-12-01)
+- Deploy role: create the `alias/jimmy-dev2-research-feed` KMS alias (the key itself is covered by the existing tagged-key
+  statements) and manage the `jimmy-dev2-google-oauth-client` secret.
+- Boundary: read the Google OAuth secret, and `kms:Encrypt`/`kms:Decrypt` on keys tagged `Component=research-feed` (Gmail
+  refresh tokens).
+
 Longer term these roles should move into a Terraform bootstrap stack.
