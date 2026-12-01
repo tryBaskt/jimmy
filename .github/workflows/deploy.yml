@@ -108,9 +108,52 @@ jobs:
           docker build -f services/investor-profile/Dockerfile -t "$REPOSITORY:$GITHUB_SHA" .
           docker push "$REPOSITORY:$GITHUB_SHA"
 
+  research-feed:
+    name: Research feed (queue, dispatcher, Fargate worker, Gmail tokens)
+    needs: [storage, database, investor-profile]
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: stack
+        uses: ./.github/actions/deploy-stack
+        with:
+          stack: research-feed
+          environment: ${{ env.ENVIRONMENT }}
+          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Store the Google OAuth client in Secrets Manager
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_SECRET: ${{ fromJSON(steps.stack.outputs.outputs-json).google_secret_id.value }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GOOGLE_CLIENT_ID" ] || [ -z "$GOOGLE_CLIENT_SECRET" ]; then
+            echo "::error::Set the GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET secrets on the GitHub environment."
+            exit 1
+          fi
+          VALUE=$(jq -n --arg id "$GOOGLE_CLIENT_ID" --arg secret "$GOOGLE_CLIENT_SECRET" '{client_id: $id, client_secret: $secret}')
+          aws secretsmanager put-secret-value --secret-id "$GOOGLE_SECRET" --secret-string "$VALUE" > /dev/null
+
+      - name: Build and push worker image
+        env:
+          REPOSITORY: ${{ fromJSON(steps.stack.outputs.outputs-json).ecr_repository_url.value }}
+        run: |
+          set -euo pipefail
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REPOSITORY%%/*}"
+          if aws ecr describe-images --repository-name "${REPOSITORY#*/}" --image-ids imageTag="$GITHUB_SHA" > /dev/null 2>&1; then
+            echo "Image $GITHUB_SHA already pushed."
+            exit 0
+          fi
+          docker build -f services/research-feed/Dockerfile -t "$REPOSITORY:$GITHUB_SHA" .
+          docker push "$REPOSITORY:$GITHUB_SHA"
+
   api:
     name: API (HTTP API + Lambda)
-    needs: [auth, storage, database, investor-profile]
+    needs: [auth, storage, database, investor-profile, research-feed]
     runs-on: ubuntu-latest
     environment: ${{ github.ref_name }}
     outputs:

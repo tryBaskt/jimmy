@@ -16,7 +16,9 @@ import uuid
 import boto3
 from botocore.exceptions import ClientError
 
-from . import db
+from . import db, feed, gmail_oauth
+from .responses import HttpError
+from .responses import response as _response
 
 s3 = boto3.client("s3")
 sqs = boto3.client("sqs")
@@ -25,20 +27,6 @@ QUEUE_URL = os.environ.get("RUN_QUEUE_URL", "")
 URL_TTL = 15 * 60
 ALLOWED_TYPES = {"text/csv", "application/pdf", "application/vnd.ms-excel", "application/octet-stream", ""}
 UUID = re.compile(r"^[0-9a-f-]{36}$")
-
-
-class HttpError(Exception):
-    def __init__(self, status: int, message: str):
-        super().__init__(message)
-        self.status = status
-
-
-def _response(status: int, body: object) -> dict:
-    return {
-        "statusCode": status,
-        "headers": {"content-type": "application/json"},
-        "body": json.dumps(body, default=str),
-    }
 
 
 def _user_id(event: dict) -> str:
@@ -181,10 +169,12 @@ def get_profile(user_id: str) -> dict:
 def handler(event: dict, _context: object) -> dict:
     try:
         db.migrate()
-        user_id = _user_id(event)
         route = event.get("routeKey", "")
-        params = event.get("pathParameters") or {}
         query = event.get("queryStringParameters") or {}
+        if route == "GET /gmail/callback":  # called by Google, so no sign-in token; the state value identifies the user
+            return gmail_oauth.callback(query)
+        user_id = _user_id(event)
+        params = event.get("pathParameters") or {}
         if route == "POST /documents":
             return _response(201, create_document(user_id, _body(event)))
         if route == "POST /runs":
@@ -196,6 +186,18 @@ def handler(event: dict, _context: object) -> dict:
             return _response(200, get_run(user_id, params.get("id", ""), after))
         if route == "GET /profile":
             return _response(200, get_profile(user_id))
+        if route == "GET /gmail/connect":
+            return _response(200, gmail_oauth.connect(user_id))
+        if route == "GET /feed/status":
+            return _response(200, feed.status(user_id))
+        if route == "POST /feed/refresh":
+            return _response(200, feed.refresh(user_id))
+        if route == "GET /feed/sync/{id}":
+            return _response(200, feed.get_sync(user_id, params.get("id", "")))
+        if route == "GET /feed":
+            return _response(200, feed.timeline(user_id, query))
+        if route == "GET /feed/items/{id}":
+            return _response(200, feed.item(user_id, params.get("id", "")))
         raise HttpError(404, "Not found.")
     except HttpError as error:
         return _response(error.status, {"error": str(error)})

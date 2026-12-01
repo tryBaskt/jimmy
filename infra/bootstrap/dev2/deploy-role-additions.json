@@ -210,6 +210,29 @@
         "lambda:ListTags"
       ],
       "Resource": "arn:aws:lambda:us-east-1:499133675835:event-source-mapping:*"
+    },
+    {
+      "Sid": "ResearchFeedKeyAlias",
+      "Effect": "Allow",
+      "Action": [
+        "kms:CreateAlias",
+        "kms:UpdateAlias"
+      ],
+      "Resource": "arn:aws:kms:us-east-1:499133675835:alias/jimmy-dev2-research-feed"
+    },
+    {
+      "Sid": "GoogleOAuthSecret",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:CreateSecret",
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:PutSecretValue",
+        "secretsmanager:UpdateSecret",
+        "secretsmanager:GetResourcePolicy",
+        "secretsmanager:TagResource",
+        "secretsmanager:UntagResource"
+      ],
+      "Resource": "arn:aws:secretsmanager:us-east-1:499133675835:secret:jimmy-dev2-google-oauth-client-*"
     }
   ]
 }

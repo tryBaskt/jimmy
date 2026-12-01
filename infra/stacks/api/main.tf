@@ -34,14 +34,20 @@ data "terraform_remote_state" "investor_profile" {
   config  = { bucket = local.state_bucket, key = "investor-profile/terraform.tfstate", region = var.region }
 }
 
+data "terraform_remote_state" "research_feed" {
+  backend = "s3"
+  config  = { bucket = local.state_bucket, key = "research-feed/terraform.tfstate", region = var.region }
+}
+
 locals {
   db    = data.terraform_remote_state.database.outputs
   queue = data.terraform_remote_state.investor_profile.outputs
+  feed  = data.terraform_remote_state.research_feed.outputs
 }
 
 # --- Lambda --------------------------------------------------------------------------------------------
 
-# The API code plus the investor-profile migrations it applies on cold start.
+# The API code plus every service's migrations, which it applies on cold start (api/migrations/<service>/).
 data "archive_file" "api" {
   type        = "zip"
   output_path = "${path.module}/.build/api.zip"
@@ -55,10 +61,10 @@ data "archive_file" "api" {
   }
 
   dynamic "source" {
-    for_each = fileset("${local.services}/investor-profile/migrations", "*.sql")
+    for_each = fileset(local.services, "{investor-profile,research-feed}/migrations/*.sql")
     content {
-      content  = file("${local.services}/investor-profile/migrations/${source.value}")
-      filename = "api/migrations/${source.value}"
+      content  = file("${local.services}/${source.value}")
+      filename = "api/migrations/${replace(source.value, "/migrations/", "/")}"
     }
   }
 }
@@ -97,7 +103,9 @@ resource "aws_iam_role_policy" "api" {
         Action   = ["s3:PutObject", "s3:GetObject"]
         Resource = "${data.terraform_remote_state.storage.outputs.documents_bucket_arn}/runs/*"
       },
-      { Effect = "Allow", Action = ["sqs:SendMessage"], Resource = local.queue.run_queue_arn },
+      { Effect = "Allow", Action = ["sqs:SendMessage"], Resource = [local.queue.run_queue_arn, local.feed.sync_queue_arn] },
+      { Effect = "Allow", Action = ["kms:Encrypt"], Resource = local.feed.token_kms_key_arn },
+      { Effect = "Allow", Action = ["secretsmanager:GetSecretValue"], Resource = local.feed.google_secret_id },
       {
         Effect   = "Allow"
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
@@ -118,11 +126,16 @@ resource "aws_lambda_function" "api" {
   memory_size      = 512
   environment {
     variables = {
-      DB_CLUSTER_ARN   = local.db.cluster_arn
-      DB_SECRET_ARN    = local.db.master_secret_arn
-      DB_NAME          = local.db.database_name
-      DOCUMENTS_BUCKET = data.terraform_remote_state.storage.outputs.documents_bucket
-      RUN_QUEUE_URL    = local.queue.run_queue_url
+      DB_CLUSTER_ARN    = local.db.cluster_arn
+      DB_SECRET_ARN     = local.db.master_secret_arn
+      DB_NAME           = local.db.database_name
+      DOCUMENTS_BUCKET  = data.terraform_remote_state.storage.outputs.documents_bucket
+      RUN_QUEUE_URL     = local.queue.run_queue_url
+      SYNC_QUEUE_URL    = local.feed.sync_queue_url
+      TOKEN_KMS_KEY_ARN = local.feed.token_kms_key_arn
+      GOOGLE_SECRET_ARN = local.feed.google_secret_id
+      WEB_URL           = data.terraform_remote_state.frontend.outputs.url
+      API_URL           = aws_apigatewayv2_api.web.api_endpoint
     }
   }
   depends_on = [aws_cloudwatch_log_group.api, aws_iam_role_policy.api]
@@ -160,12 +173,24 @@ resource "aws_apigatewayv2_integration" "api" {
 }
 
 resource "aws_apigatewayv2_route" "routes" {
-  for_each           = toset(["POST /documents", "POST /runs", "GET /runs/active", "GET /runs/{id}", "GET /profile"])
+  for_each = toset([
+    "POST /documents", "POST /runs", "GET /runs/active", "GET /runs/{id}", "GET /profile",
+    "GET /gmail/connect", "GET /feed/status", "POST /feed/refresh", "GET /feed/sync/{id}", "GET /feed",
+    "GET /feed/items/{id}",
+  ])
   api_id             = aws_apigatewayv2_api.web.id
   route_key          = each.value
   target             = "integrations/${aws_apigatewayv2_integration.api.id}"
   authorization_type = "JWT"
   authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
+}
+
+# Google redirects the browser here after consent, so it cannot carry a sign-in token; the handler checks the
+# one-time `state` instead.
+resource "aws_apigatewayv2_route" "gmail_callback" {
+  api_id    = aws_apigatewayv2_api.web.id
+  route_key = "GET /gmail/callback"
+  target    = "integrations/${aws_apigatewayv2_integration.api.id}"
 }
 
 resource "aws_apigatewayv2_stage" "default" {

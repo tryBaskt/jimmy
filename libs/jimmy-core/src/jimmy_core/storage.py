@@ -14,3 +14,7 @@ def _s3():
 
 def get_document(key: str) -> bytes:
     return _s3().get_object(Bucket=get_settings().documents_bucket, Key=key)["Body"].read()
+
+
+def put_object(key: str, data: bytes, content_type: str = "application/octet-stream") -> None:
+    _s3().put_object(Bucket=get_settings().documents_bucket, Key=key, Body=data, ContentType=content_type)

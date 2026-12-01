@@ -87,3 +87,84 @@ export const api = {
     return document_id
   },
 }
+
+// --- Research feed ---------------------------------------------------------------------------------
+
+export type SyncStatus =
+  | 'queued'
+  | 'listing'
+  | 'screening'
+  | 'reading'
+  | 'extracting'
+  | 'scoring'
+  | 'succeeded'
+  | 'failed'
+
+export interface Sync {
+  id: string
+  status: SyncStatus
+  error: string | null
+  emails_listed: number
+  research_found: number
+  items_scored: number
+  created_at: string
+  started_at: string | null
+  finished_at: string | null
+}
+
+export interface FeedStatus {
+  connection: 'none' | 'connected' | 'expired' | 'revoked'
+  email_address: string | null
+  has_profile: boolean
+  last_sync: Sync | null
+  last_successful_sync: Sync | null
+}
+
+export interface Reason {
+  text: string
+  source: string
+}
+
+export interface FeedEntry {
+  id: string
+  title: string
+  source: string | null
+  summary: string
+  received_at: string
+  score: number
+  reasons: Reason[]
+  batch_seq: number
+  batch_rank: number
+}
+
+export interface FeedItemDetail {
+  id: string
+  title: string
+  source: string | null
+  authors: string[]
+  doc_type: string | null
+  summary: string
+  key_points: string[]
+  companies: { name: string; ticker: string | null }[]
+  industries: string[]
+  regions: string[]
+  themes: string[]
+  macro_topics: string[]
+  call: { direction: string; rating: string | null; price_target: string | null; changed: boolean } | null
+  received_at: string
+  score: number | null
+  reasons: Reason[] | null
+  gmail_url: string
+}
+
+export const feedApi = {
+  status: () => request<FeedStatus>('/feed/status'),
+  connectUrl: () => request<{ url: string }>('/gmail/connect'),
+  refresh: () => request<{ sync: Sync; started: boolean }>('/feed/refresh', { method: 'POST' }),
+  sync: (id: string) => request<{ sync: Sync }>(`/feed/sync/${id}`),
+  page: (after?: string) =>
+    request<{ items: FeedEntry[]; next_cursor: string | null }>(after ? `/feed?after=${after}` : '/feed'),
+  newer: (sinceBatch: number) =>
+    request<{ items: FeedEntry[]; next_cursor: string | null }>(`/feed?since_batch=${sinceBatch}`),
+  item: (id: string) => request<{ item: FeedItemDetail }>(`/feed/items/${id}`),
+}
