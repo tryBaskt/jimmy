@@ -60,3 +60,11 @@ recommendations, which is why the investor-profile workflow comes first.
   - Proposed fix: when deduping a new document, treat a row as already on file if symbol, kind, quantity and
     amount match exactly within ±7 days; then delete the two extra May rows so the next run rebuilds lots and the
     profile.
+
+- **First API request after Aurora pauses can time out** (found 2026-12-01, not fixed).
+  When Aurora has auto-paused (after 5 idle minutes) and the API Lambda starts a new container, the cold start has to
+  wake the database (about 15 seconds) and then re-applies every migration statement from both services through the
+  Data API (`db.migrate()` in `services/api/src/api/db.py`). Together that went past API Gateway's 29-second limit, so
+  the first request returned "Internal Server Error"; the retry worked (about 8 seconds, then fast).
+  - Proposed fix: keep a schema version table and only run the migration statements when the packaged version is
+    newer (one cheap query on a normal cold start), and/or retry once in the web app's request helper on a 5xx.
