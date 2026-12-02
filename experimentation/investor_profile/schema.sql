@@ -34,7 +34,13 @@ CREATE TABLE IF NOT EXISTS uploads2documents (
   PRIMARY KEY (upload_id, document_id)
 );
 
-CREATE TABLE IF NOT EXISTS trade_activities (
+create TABLE IF NOT EXISTS trade_activity_documents (
+  document_id   UUID PRIMARY KEY REFERENCES documents(id)
+
+)
+
+CREATE TABLE IF NOT EXISTS trade_activity_transactions (
+  id                UUID PRIMARY KEY
   date              DATE,
   ticker            VARCHAR(10),
   transaction_code  VARCHAR(10),
@@ -42,6 +48,5 @@ CREATE TABLE IF NOT EXISTS trade_activities (
   quantity          DOUBLE,
   price             DOUBLE,
   amount            DOUBLE,
-  run_id            UUID,
-  document_id       UUID REFERENCES documents(id)
+  document_id       UUID REFERENCES trade_activity_documents(id) 
 );
