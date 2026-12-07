@@ -1,6 +1,6 @@
 """Local SQLite database for investor-profile experiments.
 
-    python db.py            # create/upgrade experiments.db
+    python db.py            # create/upgrade investor_profile_db.db
     python db.py --reset    # delete and recreate it
 
 From code:  from db import connect;  conn = connect()
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-DB_PATH = HERE / "experiments.db"
+DB_PATH = HERE / "investor_profile_db.db"
 SCHEMA_PATH = HERE / "schema.sql"
 
 
