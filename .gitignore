@@ -20,3 +20,4 @@ __pycache__/
 
 # Real account statements used by the experiments (personal financial data)
 experimentation/investor_profile/docs/
+experimentation/investor_profile_ai_native/docs/
