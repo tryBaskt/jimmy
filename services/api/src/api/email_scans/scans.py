@@ -27,7 +27,7 @@ def mark_needs_sign_in(conn: psycopg.Connection, account_id: UUID) -> None:
 
 
 def start(conn: psycopg.Connection, account_id: UUID) -> bool:
-    """Add a scan from where the last finished one ended. False if one is unfinished, or if there's no time to cover yet."""
+    """Add a scan of the time since the last finished one. False if one is unfinished."""
     # The emails an unfinished scan saved are only kept for a day
     conn.execute(
         """
@@ -36,13 +36,14 @@ def start(conn: psycopg.Connection, account_id: UUID) -> bool:
         """,
         (account_id,),
     )
-    # It stops a minute ago, because an email that has just arrived can't be searched for yet
+    # It goes back 2 minutes more, because the last scan may have missed emails that had only just arrived. Papers it
+    # already found aren't added again.
     started = conn.execute(
         """
         INSERT INTO email_scans (email_account_id, scanned_from, scanned_to)
         SELECT id, scanned_from, scanned_to FROM (
-            SELECT a.id, now() - interval '1 minute' AS scanned_to, greatest(a.scan_since, (
-                SELECT max(s.scanned_to) FROM email_scans s WHERE s.email_account_id = a.id AND s.status = 'DONE'
+            SELECT a.id, now() AS scanned_to, greatest(a.scan_since, (
+                SELECT max(s.scanned_to) - interval '2 minutes' FROM email_scans s WHERE s.email_account_id = a.id AND s.status = 'DONE'
             )) AS scanned_from
             FROM email_accounts a WHERE a.id = %s
         ) next WHERE scanned_from < scanned_to
@@ -57,7 +58,7 @@ def start(conn: psycopg.Connection, account_id: UUID) -> bool:
 def claim(conn: psycopg.Connection, account_id: UUID) -> dict | None:
     """The account's unfinished scan, or a new one.
 
-    None if another Lambda is on it, or if there's no time to cover yet. A Lambda can't run for longer than 15 minutes, so
+    None if another Lambda is on it. A Lambda can't run for longer than 15 minutes, so
     a claim older than that was cut off.
     """
     start(conn, account_id)

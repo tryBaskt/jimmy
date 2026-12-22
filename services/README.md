@@ -30,7 +30,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `GET /plugins/models` | Asks each LLM provider which models the user's saved keys can use right now. Also lists the providers that rejected their key, or couldn't be reached. |
 | `DELETE /plugins/{id}/key` | Marks the user's row `INACTIVE` and erases the key |
 | `GET /email-accounts` | Lists the user's email accounts, with when each was last scanned, and how its latest scan is going |
-| `POST /email-accounts/sign-in-link` | Gives a link to Google's sign-in, which only asks to read email. It works for 10 minutes. |
+| `POST /email-accounts/sign-in-link` | Gives a link to Google's sign-in, which only asks to read email. It works for 15 minutes. |
 | `POST /email-accounts` | Finishes the sign-in with the code Google sent back, and saves the account. Answers 400 if permission wasn't given or the link is too old, and 502 if Google can't be reached. |
 | `DELETE /email-accounts/{id}` | Marks the account `INACTIVE`, erases its permission, and stops its scans |
 | `PUT /email-accounts/scan-frequency` | Sets how often all of the user's Gmail accounts are scanned |
@@ -58,11 +58,12 @@ paper are dropped. A check is tried 3 times if the provider is busy or down.
 leaving out lines that repeat on every page, such as "For J. Smith only". If not, Titan on Bedrock turns the text into a vector, and
 papers at least 85% alike are compared by the user's own model. If that can't be done, the paper counts as new.
 
-**Email scans** run on a schedule in EventBridge for each account, and when the user clicks Scan email. Each covers the time since the last finished one, and the first
-starts from when the user had both an account and an Anthropic or OpenAI key, so older emails are never read. In each email, attached
-PDFs are taken as they are, and the user's model (Claude Opus 5.5, or GPT-6.2 Sol without an Anthropic key) picks which links lead to
-research papers. Links to a login or a web page are skipped, and links to a site that's down are tried once a day for 3 days. Emails
-are kept in S3 only until the scan finishes, and for a day at most.
+**Email scans** run on a schedule in EventBridge for each account, and when the user clicks Scan email. Each covers the time
+since the last finished one, and 2 minutes before that in case an email arrived late. The first starts from when the user had
+both an account and an Anthropic or OpenAI key, so older emails are never read. In each email, attached PDFs are taken as they
+are, and the user's model (Claude Opus 5.5, or GPT-6.2 Sol without an Anthropic key) picks which links lead to research papers.
+Links to a login or a web page are skipped, and links to a site that's down are tried once a day for 3 days. Emails are kept in
+S3 only until the scan finishes, and for a day at most.
 
 Anthropic lists only LLMs, with names. OpenAI lists every kind of model with no type, so `openai.py` picks the LLMs by their id and
 leaves out dated copies, and models from before GPT-4o, which can't answer in the format the checks need. If OpenAI starts naming models differently, update the patterns there.
