@@ -76,11 +76,16 @@ def _body(event):
 
 
 def _headers(event):
-    # Only these are passed on, so nobody can send their own x-user-id
-    return {
+    # Only these are passed on, so nobody can send their own x-user-id or x-user-email
+    claims = event["requestContext"]["authorizer"]["jwt"]["claims"]
+    headers = {
         "content-type": event["headers"].get("content-type", "application/json"),
-        "x-user-id": event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"],
+        "x-user-id": claims["sub"],
     }
+    # Only ID tokens have an email address. Users can change it to one they don't own, until Cognito verifies it.
+    if claims.get("email_verified") == "true":
+        headers["x-user-email"] = claims["email"]
+    return headers
 
 
 def _reply(status, body, headers=None):

@@ -1,13 +1,13 @@
 # web
 
-Jimmy's frontend: React and TypeScript, built with Vite. Users sign in with email and password
-(Cognito user pool `jimmy-dev2-users`), then see a blank landing page (`/`), a Watchlist page (`/watchlist`), a Research papers page (`/research-papers`),
+Jimmy's frontend: React and TypeScript, built with Vite. Users create an account with their email and a password at
+`/sign-up`, enter the code Cognito emails them, and are signed in (Cognito user pool `jimmy-dev2-users`; the pages are in
+`src/account/`). Then they see a blank landing page (`/`), a Watchlist page (`/watchlist`), a Research papers page (`/research-papers`),
 and a Plug-ins page (`/plug-ins`),
-with the nav bar on the left. Plug-ins is a grid of company logos; clicking one
+with the nav bar on the left, and Log out at the bottom of it. Plug-ins is a grid of company logos; clicking one
 opens a window to add or replace that company's API key, or remove the plug-in. The list comes from the API, and only the
 last 4 characters of a saved key ever come back. Gmail opens a window to connect accounts with Google's sign-in, choose
-how often they're scanned for research papers, and remove them. While the backend starts up, the page waits and tries again. No sign-up,
-password reset, or sign-out yet.
+how often they're scanned for research papers, and remove them. While the backend starts up, the page waits and tries again. No password reset yet.
 
 Watchlist lists the ideas a user wants to watch for in research. When the page opens, it asks the API which LLMs the user's keys
 can use, and those fill the dropdown for a new idea. The rest of the page doesn't wait for them, but the Add button does. With no

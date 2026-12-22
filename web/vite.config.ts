@@ -9,7 +9,7 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:8000',
         rewrite: (path) => path.replace(/^\/api/, ''),
-        headers: { 'x-user-id': 'local' },
+        headers: { 'x-user-id': 'local', 'x-user-email': 'local@example.com' },
       },
     },
   },

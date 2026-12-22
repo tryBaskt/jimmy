@@ -2,10 +2,10 @@
 
 Python 3.14.
 
-- `api/`: the main backend service (FastAPI on ECS). It handles plug-ins, the watchlist, research papers, and email accounts.
+- `api/`: the main backend service (FastAPI on ECS). It handles users, plug-ins, the watchlist, research papers, and email accounts.
   Two Lambdas run the slow work from the same image: watchlist checks and email scans.
 - `gateway/`: the Lambda between API Gateway and the services. It starts a stopped service, answers 503 while it starts,
-  and tells services who is signed in.
+  and tells services who is signed in, with their email if the request has an ID token and Cognito has verified it.
 - `../libs/jimmy-common/`: what every service shares: the app setup, idle shutdown, database (also through the Data API, for the
   Lambdas), key encryption, and the plug-ins (`plugins/`, one file each).
 
@@ -13,6 +13,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 
 | Folder | What's in it |
 |---|---|
+| `users/` | Who has an account. Cognito keeps their passwords. |
 | `plugins/` | The plug-in requests, and what a user's saved keys give access to (`llm_access.py`) |
 | `watchlist/` | The watchlist requests, and the check that names an idea (`idea_check.py`) |
 | `research_papers/` | The paper requests, the files in S3 (`storage.py`), reading PDFs (`pdf.py`), the check that a file is a research paper (`paper_check.py`), finding papers the user already has (`duplicates.py`), and the steps that add one (`intake.py`) |
@@ -25,6 +26,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 
 | Request | What it does |
 |---|---|
+| `PUT /users/me` | Saves the signed-in user's ID and email. The website sends it each time it opens, with the ID token, which holds the email. |
 | `GET /plugins` | Lists the plug-ins, with the last 4 characters of the user's key for the ones they've connected |
 | `PUT /plugins/{id}/key` | Tests the key with the provider, then saves it encrypted. Also reconnects a removed plug-in. Answers 400 if the provider rejects the key, and 502 if it can't be tested; nothing is saved either way. |
 | `GET /plugins/models` | Asks each LLM provider which models the user's saved keys can use right now. Also lists the providers that rejected their key, or couldn't be reached. |

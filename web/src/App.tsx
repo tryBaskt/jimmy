@@ -1,7 +1,9 @@
-import { fetchAuthSession } from 'aws-amplify/auth'
+import { fetchAuthSession, signOut } from 'aws-amplify/auth'
 import { useEffect, useState } from 'react'
-import { NavLink, Route, Routes } from 'react-router-dom'
-import { Login } from './Login'
+import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
+import { Login } from './account/Login'
+import { SignUp } from './account/SignUp'
+import { saveUser } from './api'
 import { PlugIns } from './plug-ins/PlugIns'
 import { ResearchPapers } from './ResearchPapers'
 import { Watchlist } from './Watchlist'
@@ -9,6 +11,7 @@ import { Watchlist } from './Watchlist'
 export function App() {
   // null while checking whether the user is still signed in from last time
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
+  const navigate = useNavigate()
 
   useEffect(() => {
     fetchAuthSession().then(
@@ -17,8 +20,25 @@ export function App() {
     )
   }, [])
 
+  useEffect(() => {
+    // If this fails, it's tried again the next time the app opens
+    if (signedIn) saveUser().catch(() => {})
+  }, [signedIn])
+
+  const logOut = async () => {
+    await signOut()
+    setSignedIn(false)
+    navigate('/')
+  }
+
   if (signedIn === null) return null
-  if (!signedIn) return <Login onSignedIn={() => setSignedIn(true)} />
+  if (!signedIn)
+    return (
+      <Routes>
+        <Route path="/sign-up" element={<SignUp onSignedIn={() => setSignedIn(true)} />} />
+        <Route path="*" element={<Login onSignedIn={() => setSignedIn(true)} />} />
+      </Routes>
+    )
 
   return (
     <div className="layout">
@@ -26,6 +46,9 @@ export function App() {
         <NavLink to="/watchlist">Watchlist</NavLink>
         <NavLink to="/research-papers">Research papers</NavLink>
         <NavLink to="/plug-ins">Plug-ins</NavLink>
+        <button className="log-out" onClick={logOut}>
+          Log out
+        </button>
       </nav>
       <main>
         <Routes>
@@ -33,6 +56,7 @@ export function App() {
           <Route path="/watchlist" element={<Watchlist />} />
           <Route path="/research-papers" element={<ResearchPapers />} />
           <Route path="/plug-ins" element={<PlugIns />} />
+          <Route path="/sign-up" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
     </div>

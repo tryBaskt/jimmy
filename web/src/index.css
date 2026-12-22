@@ -132,7 +132,12 @@ button:disabled {
 }
 
 nav {
+  position: sticky;
+  top: 0;
+  display: flex;
   flex: 0 0 208px;
+  flex-direction: column;
+  height: 100vh;
   padding: 40px 12px;
   background: var(--panel);
 }
@@ -152,6 +157,20 @@ nav a:hover {
 nav a.active {
   font-weight: 600;
   background: #fff;
+}
+
+.log-out {
+  margin-top: auto;
+  padding: 10px 12px;
+  border: 0;
+  font-weight: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+}
+
+.log-out:hover {
+  text-decoration: underline;
 }
 
 main {
@@ -608,7 +627,9 @@ button.remove:hover {
   }
 
   nav {
+    position: static;
     flex: none;
+    height: auto;
     padding: 8px 12px;
   }
 

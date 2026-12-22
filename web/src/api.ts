@@ -96,13 +96,18 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method: string, path: string, body?: object): Promise<Response> {
+async function request(
+  method: string,
+  path: string,
+  body?: object,
+  token: 'accessToken' | 'idToken' = 'accessToken',
+): Promise<Response> {
   const giveUpAt = Date.now() + GIVE_UP_MS
   while (true) {
     const { tokens } = await fetchAuthSession()
     const response = await fetch(API_URL + path, {
       method,
-      headers: { authorization: `Bearer ${tokens?.accessToken}`, 'content-type': 'application/json' },
+      headers: { authorization: `Bearer ${tokens?.[token]}`, 'content-type': 'application/json' },
       body: body && JSON.stringify(body),
     })
     if (response.ok) return response
@@ -112,6 +117,11 @@ async function request(method: string, path: string, body?: object): Promise<Res
     }
     await new Promise((resolve) => setTimeout(resolve, RETRY_MS))
   }
+}
+
+/** Saves who is signed in. The ID token is the one that holds their email address. */
+export const saveUser = async () => {
+  await request('PUT', '/users/me', undefined, 'idToken')
 }
 
 export const listPlugins = async (): Promise<Plugin[]> => (await request('GET', '/plugins')).json()
