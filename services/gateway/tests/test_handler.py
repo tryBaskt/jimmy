@@ -87,6 +87,15 @@ def test_passes_the_request_on_as_the_signed_in_user(ecs, running):
     ecs.update_service.assert_not_called()
 
 
+@pytest.mark.parametrize(("verified", "email"), [("true", "ana@example.com"), ("false", None)])
+def test_passes_on_only_a_verified_email_address(verified, email):
+    request = event(**{"x-user-email": "somebody@else.com"})
+    assert "x-user-email" not in gateway._headers(request)
+    claims = request["requestContext"]["authorizer"]["jwt"]["claims"]
+    claims |= {"email": "ana@example.com", "email_verified": verified}
+    assert gateway._headers(request).get("x-user-email") == email
+
+
 def test_starts_a_stopped_service_and_says_so(ecs, stopped):
     assert gateway.handler(event(), None)["statusCode"] == 503
     ecs.update_service.assert_called_once_with(cluster="jimmy-dev2", service="jimmy-dev2-api", desiredCount=1)

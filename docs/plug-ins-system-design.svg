@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -90 2270 3413" width="2270" height="3413" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -90 2270 3625" width="2270" height="3625" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
 <title>Jimmy system design</title>
 <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
-<rect x="20" y="-90" width="2270" height="3413" fill="#fff"/>
+<rect x="20" y="-90" width="2270" height="3625" fill="#fff"/>
 <rect x="50" y="2389.0364971610743" width="980" height="904" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="2377.0" font-size="16" text-anchor="start"><tspan font-weight="700">Email Accounts API</tspan></text>
 <rect x="50" y="705.9999999999999" width="980" height="490" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
@@ -10,6 +10,8 @@
 <text x="1079.9" y="694.0" font-size="16" text-anchor="start"><tspan font-weight="700">Database tables</tspan></text>
 <rect x="1270" y="40" width="260" height="480" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="1270.0" y="28.0" font-size="16" text-anchor="start"><tspan font-weight="700">Shared services</tspan></text>
+<rect x="50" y="3353" width="980" height="152" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="50.0" y="3341.0" font-size="16" text-anchor="start"><tspan font-weight="700">Users API</tspan></text>
 <rect x="50" y="1232.418543729745" width="980" height="440" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="1220.4" font-size="16" text-anchor="start"><tspan font-weight="700">Watchlist API</tspan></text>
 <rect x="50" y="1716.8452042448996" width="980" height="614" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
@@ -24,6 +26,7 @@
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="830.0,320.0 1270.0,320.0" marker-start="url(#h)" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1180.0,458.0 1270.0,458.0" marker-start="url(#h)" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="805.0,102.0 850.0,102.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="820.0,200.0 820.0,167.0 900.0,167.0 900.0,134.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="830.0,232.0 900.0,232.0" marker-start="url(#h)" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="250.0,144.0 215.0,144.0 215.0,102.0 180.0,102.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="115.0,134.0 115.0,248.0" marker-end="url(#h)"/>
@@ -37,7 +40,6 @@
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="315.0,312.0 315.0,426.0" marker-start="url(#h)" marker-end="url(#h)"/>
 <rect x="268.0" y="358.0" width="94" height="22" fill="#fff"/>
 <text x="315.0" y="374.0" font-size="14" text-anchor="middle">checks login</text>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="820.0,200.0 820.0,167.0 900.0,167.0 900.0,134.0" marker-end="url(#h)"/>
 <rect x="1294.0" y="416.0" width="212.0" height="76.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="1400.0" y="448.4" font-size="16" text-anchor="middle">KMS</text>
 <text x="1400.0" y="470.0" font-size="16" text-anchor="middle">encrypts saved keys</text>
@@ -147,6 +149,16 @@
 <text x="74.0" y="3235.0" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="3253.9" font-size="14" text-anchor="start">Sent by Scan email on the Research papers page. Adds a RUNNING scan and an SQS message for each account that isn't being scanned.</text>
 <text x="74.0" y="3272.8" font-size="14" text-anchor="start">The page asks for the accounts and papers again every few seconds until the scans are done.</text>
+<text x="1103.9" y="1302.0" font-size="12" text-anchor="start">jimmy-dev2-users(</text>
+<text x="1103.9" y="1318.2" font-size="12" text-anchor="start">id: from Cognito, the user_id in the other tables,</text>
+<text x="1103.9" y="1334.4" font-size="12" text-anchor="start">email: verified by Cognito, which also keeps the password,</text>
+<text x="1103.9" y="1350.6" font-size="12" text-anchor="start">created_at,</text>
+<text x="1103.9" y="1366.8" font-size="12" text-anchor="start">updated_at</text>
+<text x="1103.9" y="1383.0" font-size="12" text-anchor="start">)</text>
+<text x="74.0" y="3393.0" font-size="16" text-anchor="start"><tspan font-weight="700">1. Save the signed-in user: PUT /users/me</tspan></text>
+<text x="74.0" y="3423.0" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="3441.9" font-size="14" text-anchor="start">Sent each time the website opens, with the Cognito ID token instead of the access token, because only that one has the email.</text>
+<text x="74.0" y="3460.8" font-size="14" text-anchor="start">The gateway passes the email on if Cognito has verified it. Adds the user's row, or updates its email if it changed.</text>
 <text x="74.0" y="912.0" font-size="14" text-anchor="start">Request body</text>
 <text x="74.0" y="930.9" font-size="14" text-anchor="start">{</text>
 <text x="82.4" y="949.8" font-size="14" text-anchor="start">"api_key": "sk-ant-..."</text>

@@ -22,6 +22,7 @@ locals {
     email-accounts  = "api"
     plugins         = "api"
     research-papers = "api"
+    users           = "api"
     watchlist       = "api"
   }
 }
