@@ -2,7 +2,7 @@
 
 Jimmy's frontend: React and TypeScript, built with Vite. Users create an account with their email and a password at
 `/sign-up`, enter the code Cognito emails them, and are signed in (Cognito user pool `jimmy-dev2-users`; the pages are in
-`src/account/`). Then they see a blank landing page (`/`), a Watchlist page (`/watchlist`), a Research papers page (`/research-papers`),
+`src/account/`). Then they see a blank landing page (`/`), a Portfolios page (`/portfolios`), a Watchlist page (`/watchlist`), a Research papers page (`/research-papers`),
 and a Plug-ins page (`/plug-ins`),
 with the nav bar on the left, and Log out at the bottom of it. Plug-ins is a grid of company logos; clicking one
 opens a window to add or replace that company's API key, or remove the plug-in. The list comes from the API, and only the
@@ -17,6 +17,11 @@ and names each new idea: if it's refused, the reason shows under it, and if not,
 Research papers is a grid of the papers a user has uploaded, each with the watchlist ideas it matches by at least 50%. Picking a PDF (up to 25 MB) sends it straight to S3, and then the API checks
 that it's a research paper: if not, the page says why and nothing is saved. Clicking a paper opens a window that shows how well
 it matches each watchlist idea, with quotes. Users with a connected email account also have a Scan email button, which looks for new papers right away. While checks are running, the page asks for new results every 3 seconds.
+
+Portfolios (`src/portfolios/`) is a grid of the user's portfolios. Clicking one opens its page (`/portfolios/<id>`), with three tabs: Profile
+says how the user invests, with the evidence for each finding, Decisions explains each month's meaningful changes, and
+Statements lists the PDFs and whether they've been read. Several statements can be uploaded at once. While any are being read,
+the page asks for new results every 3 seconds.
 
 To run it, start the API first (see [services/README.md](../services/README.md)). Locally, everyone who signs in is the
 same user.

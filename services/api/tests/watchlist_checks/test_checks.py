@@ -7,7 +7,7 @@ import boto3
 import psycopg
 import pytest
 
-from api.research_papers import pdf
+from api import pdf
 from api.watchlist_checks import worker
 
 

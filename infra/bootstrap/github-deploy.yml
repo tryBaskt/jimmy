@@ -90,10 +90,17 @@ Resources:
             Resource: !Sub arn:aws:secretsmanager:*:${AWS::AccountId}:secret:jimmy-${Environment}-google-sign-in-*
           - Effect: Allow
             Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
-            Resource: !Sub arn:aws:s3:::jimmy-${Environment}-research-papers/*
+            Resource:
+              - !Sub arn:aws:s3:::jimmy-${Environment}-research-papers/*
+              - !Sub arn:aws:s3:::jimmy-${Environment}-portfolio-reports/*
           - Effect: Allow
             Action: s3:ListBucket
-            Resource: !Sub arn:aws:s3:::jimmy-${Environment}-research-papers
+            Resource:
+              - !Sub arn:aws:s3:::jimmy-${Environment}-research-papers
+              - !Sub arn:aws:s3:::jimmy-${Environment}-portfolio-reports
+          - Effect: Allow
+            Action: [dynamodb:PutItem, dynamodb:Query]
+            Resource: !Sub arn:aws:dynamodb:*:${AWS::AccountId}:table/jimmy-${Environment}-portfolio-profiles
           - Effect: Allow
             Action:
               - ecr:GetAuthorizationToken
@@ -130,11 +137,12 @@ Resources:
             Statement:
               - Sid: OwnResources
                 Effect: Allow
-                Action: [s3:*, rds:*, ecs:*, ecr:*, lambda:*, logs:*, scheduler:*, sqs:*]
+                Action: [s3:*, rds:*, dynamodb:*, ecs:*, ecr:*, lambda:*, logs:*, scheduler:*, sqs:*]
                 Resource:
                   - !Sub arn:aws:s3:::jimmy-${Environment}-*
                   - !Sub arn:aws:rds:*:${AWS::AccountId}:*:jimmy-${Environment}
                   - !Sub arn:aws:rds:*:${AWS::AccountId}:*:jimmy-${Environment}-*
+                  - !Sub arn:aws:dynamodb:*:${AWS::AccountId}:table/jimmy-${Environment}-*
                   - !Sub arn:aws:ecs:*:${AWS::AccountId}:cluster/jimmy-${Environment}
                   - !Sub arn:aws:ecs:*:${AWS::AccountId}:service/jimmy-${Environment}/*
                   - !Sub arn:aws:ecs:*:${AWS::AccountId}:task-definition/jimmy-${Environment}-*

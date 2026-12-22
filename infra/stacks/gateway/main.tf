@@ -21,6 +21,7 @@ locals {
   routes = {
     email-accounts  = "api"
     plugins         = "api"
+    portfolios      = "api"
     research-papers = "api"
     users           = "api"
     watchlist       = "api"

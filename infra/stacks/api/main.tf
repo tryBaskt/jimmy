@@ -24,14 +24,17 @@ module "service" {
   platform    = local.platform
 
   extra_environment = {
-    PAPERS_BUCKET              = aws_s3_bucket.research_papers.id
-    WEB_URL                    = data.terraform_remote_state.stack["frontend"].outputs.url
-    GOOGLE_SECRET_ID           = aws_secretsmanager_secret.google.arn
-    WATCHLIST_CHECKS_QUEUE_URL = module.watchlist_checks.queue_url
-    EMAIL_SCANS_QUEUE_URL      = module.email_scans.queue_url
-    EMAIL_SCANS_QUEUE_ARN      = module.email_scans.queue_arn
-    SCAN_SCHEDULE_GROUP        = aws_scheduler_schedule_group.email_scans.name
-    SCAN_SCHEDULE_ROLE_ARN     = aws_iam_role.email_scan_schedules.arn
+    PAPERS_BUCKET               = aws_s3_bucket.research_papers.id
+    WEB_URL                     = data.terraform_remote_state.stack["frontend"].outputs.url
+    GOOGLE_SECRET_ID            = aws_secretsmanager_secret.google.arn
+    WATCHLIST_CHECKS_QUEUE_URL  = module.watchlist_checks.queue_url
+    PORTFOLIO_REPORTS_BUCKET    = aws_s3_bucket.portfolio_reports.id
+    PORTFOLIO_REPORTS_QUEUE_URL = module.portfolio_reports.queue_url
+    PORTFOLIO_PROFILES_TABLE    = aws_dynamodb_table.portfolio_profiles.name
+    EMAIL_SCANS_QUEUE_URL       = module.email_scans.queue_url
+    EMAIL_SCANS_QUEUE_ARN       = module.email_scans.queue_arn
+    SCAN_SCHEDULE_GROUP         = aws_scheduler_schedule_group.email_scans.name
+    SCAN_SCHEDULE_ROLE_ARN      = aws_iam_role.email_scan_schedules.arn
   }
   extra_policy_json = data.aws_iam_policy_document.extra.json
 }
@@ -41,6 +44,7 @@ data "aws_iam_policy_document" "extra" {
     data.aws_iam_policy_document.bedrock.json,
     data.aws_iam_policy_document.google.json,
     data.aws_iam_policy_document.hand_over.json,
+    data.aws_iam_policy_document.portfolios.json,
     data.aws_iam_policy_document.research_papers.json,
   ]
 }

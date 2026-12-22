@@ -5,6 +5,8 @@ For an LLM provider, that request is its list of models, and the file also has:
 - `read_models`, which picks out the LLMs
 - `has_model`, which says if a model is this provider's
 - `ask`, which sends text, and a PDF if there is one, to a model and returns JSON in the format asked for
+
+Bigdata.com's has `search`, which finds news.
 """
 
 import logging
@@ -61,13 +63,15 @@ def ask(
     timeout: float = 240,
     retries: int | None = None,
     pdf: bytes | None = None,
+    max_tokens: int = 16_000,
 ) -> str:
     """Ask the user's own model, on their key. Returns JSON that fits `answer_format`, a JSON schema.
 
     Raises any of the errors in errors.py. The provider's library waits and tries again first where that can help.
     `timeout` is in seconds, for each try. The model gets the text of each page of the PDF, and a picture of it.
+    `max_tokens` is the longest answer allowed, including the model's thinking.
     """
-    return PLUGINS[plugin_id].ask(api_key, model, instructions, text, answer_format, timeout, retries, pdf)
+    return PLUGINS[plugin_id].ask(api_key, model, instructions, text, answer_format, timeout, retries, pdf, max_tokens)
 
 
 def _get(plugin_id: str, api_key: str) -> httpx.Response:

@@ -34,6 +34,7 @@ def ask(
     timeout: float,
     retries: int | None,
     pdf: bytes | None,
+    max_tokens: int,
 ) -> str:
     import anthropic  # slow to load, and most requests to the service don't need it
 
@@ -45,7 +46,7 @@ def ask(
     try:
         response = client.messages.create(
             model=model,
-            max_tokens=16_000,  # includes the model's thinking
+            max_tokens=max_tokens,
             system=instructions,
             messages=[{"role": "user", "content": content}],
             output_config={"format": {"type": "json_schema", "schema": answer_format}},

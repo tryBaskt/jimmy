@@ -58,6 +58,7 @@ def ask(
     timeout: float,
     retries: int | None,
     pdf: bytes | None,
+    max_tokens: int,
 ) -> str:
     import openai  # slow to load, and most requests to the service don't need it
 
@@ -65,7 +66,7 @@ def ask(
     if pdf:
         data = f"data:application/pdf;base64,{base64.b64encode(pdf).decode()}"
         # High detail, so that small print in charts can be read
-        file = {"type": "input_file", "filename": "paper.pdf", "file_data": data, "detail": "high"}
+        file = {"type": "input_file", "filename": "file.pdf", "file_data": data, "detail": "high"}
         question = [{"role": "user", "content": [file, {"type": "input_text", "text": text}]}]
     client = openai.OpenAI(api_key=api_key, max_retries=RETRIES if retries is None else retries, timeout=timeout)
     try:
@@ -73,7 +74,7 @@ def ask(
             model=model,
             instructions=instructions,
             input=question,
-            max_output_tokens=16_000,  # includes the model's thinking
+            max_output_tokens=max_tokens,
             text={"format": {"type": "json_schema", "name": "answer", "schema": answer_format, "strict": True}},
             store=False,
         )

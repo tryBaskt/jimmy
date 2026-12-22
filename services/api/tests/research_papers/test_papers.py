@@ -6,6 +6,7 @@ import psycopg
 import pytest
 from botocore.exceptions import ReadTimeoutError
 
+from api import uploads
 from api.research_papers import storage
 
 
@@ -20,7 +21,7 @@ def count():
 
 def test_the_upload_link_only_takes_one_pdf_of_a_limited_size(client, monkeypatch):
     asked = {}
-    real = storage._s3
+    real = uploads.s3
 
     def s3():
         client = real()
@@ -28,7 +29,7 @@ def test_the_upload_link_only_takes_one_pdf_of_a_limited_size(client, monkeypatc
         client.generate_presigned_post = lambda *args, **options: asked.update(options) or sign(*args, **options)
         return client
 
-    monkeypatch.setattr(storage, "_s3", s3)
+    monkeypatch.setattr(uploads, "s3", s3)
     link = client.post("/research-papers/upload-link").json()
     assert link["fields"]["key"] == f"temporary/ana/{link['upload_id']}.pdf"
     assert link["url"].startswith("https://papers.s3.")

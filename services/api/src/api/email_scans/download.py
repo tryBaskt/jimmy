@@ -10,7 +10,7 @@ from contextlib import AbstractContextManager
 
 import httpx
 
-from api.research_papers.storage import MAX_BYTES
+from api.uploads import MAX_BYTES
 
 MAX_REDIRECTS = 10
 SECONDS = 60  # for one link, in all

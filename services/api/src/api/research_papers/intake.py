@@ -7,8 +7,9 @@ from uuid import UUID
 
 from psycopg.errors import UniqueViolation
 
+from api import pdf
 from api.plugins import llm_access
-from api.research_papers import duplicates, paper_check, pdf, storage
+from api.research_papers import duplicates, paper_check, storage
 from api.watchlist_checks import checks
 from jimmy_common import db
 

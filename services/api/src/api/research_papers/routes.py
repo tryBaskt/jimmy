@@ -7,9 +7,9 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, StringConstraints
 
-from api import kimi
+from api import kimi, pdf
 from api.plugins import llm_access
-from api.research_papers import intake, paper_check, pdf, storage
+from api.research_papers import intake, paper_check, storage
 from api.watchlist_checks import checks, worker
 from jimmy_common import db, plugins
 from jimmy_common.service import UserId

@@ -2,8 +2,8 @@
 
 Python 3.14.
 
-- `api/`: the main backend service (FastAPI on ECS). It handles users, plug-ins, the watchlist, research papers, and email accounts.
-  Two Lambdas run the slow work from the same image: watchlist checks and email scans.
+- `api/`: the main backend service (FastAPI on ECS). It handles users, plug-ins, the watchlist, research papers, email accounts, and portfolios.
+  Three Lambdas run the slow work from the same image: watchlist checks, email scans, and portfolio profiles.
 - `gateway/`: the Lambda between API Gateway and the services. It starts a stopped service, answers 503 while it starts,
   and tells services who is signed in, with their email if the request has an ID token and Cognito has verified it.
 - `../libs/jimmy-common/`: what every service shares: the app setup, idle shutdown, database (also through the Data API, for the
@@ -16,13 +16,14 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `users/` | Who has an account. Cognito keeps their passwords. |
 | `plugins/` | The plug-in requests, and what a user's saved keys give access to (`llm_access.py`) |
 | `watchlist/` | The watchlist requests, and the check that names an idea (`idea_check.py`) |
-| `research_papers/` | The paper requests, the files in S3 (`storage.py`), reading PDFs (`pdf.py`), the check that a file is a research paper (`paper_check.py`), finding papers the user already has (`duplicates.py`), and the steps that add one (`intake.py`) |
+| `research_papers/` | The paper requests, the files in S3 (`storage.py`), the check that a file is a research paper (`paper_check.py`), finding papers the user already has (`duplicates.py`), and the steps that add one (`intake.py`) |
 | `watchlist_checks/` | Papers compared with ideas: the table (`checks.py`), the model's instructions (`compare.py`), and the Lambda that runs them (`worker.py`) |
 | `email_accounts/` | The email account requests, Google's sign-in and Gmail (`google.py`), and when each account is scanned (`schedules.py`) |
 | `email_scans/` | Research papers from email: the tables (`scans.py`), reading an email (`parse.py`), the links to open (`find_links.py`), opening them (`download.py`), emails kept for retries (`saved_emails.py`), and the Lambda (`worker.py`) |
+| `portfolios/` | The portfolio requests, the statements (`reports.py` for the table, `storage.py` for the files), what a model reads in one (`statement.py`), the arithmetic (`calculate.py`), the prompts (`prompts.py`) and their answers (`answers.py`), the steps as a LangGraph graph (`workflow.py`), the profiles in DynamoDB (`profiles.py`), and the Lambda (`worker.py`) |
 | `migrations/` | The tables |
 
-`kimi.py` and `sqs.py` are outside them because several folders use them.
+`kimi.py`, `pdf.py`, `sqs.py`, and `uploads.py` are outside them because several folders use them.
 
 | Request | What it does |
 |---|---|
@@ -44,6 +45,11 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `POST /research-papers` | Checks that the uploaded file is a research paper, then saves it. Answers 400 with a reason if it isn't one or can't be read, 404 if nothing was uploaded, 409 if the user already has it, and 502 if it can't be checked; nothing is saved in any of those cases. |
 | `GET /research-papers` | Lists the user's papers, newest first, each with the ideas it matches by at least 50% |
 | `GET /research-papers/{id}/checks` | How well the paper matches each idea, best match first |
+| `GET /portfolios` | Lists the user's portfolios, each with the latest month it has a statement for |
+| `POST /portfolios` | Makes a portfolio with a name (up to 60 characters). Answers 409 if the user already has one with that name. |
+| `GET /portfolios/{id}` | The latest profile, every month's decisions, and the statements, with a link to each PDF that works for an hour |
+| `POST /portfolios/{id}/reports/upload-link` | Gives the browser a link that sends one PDF straight to S3, like the one for papers. Answers 409 if the user has no Anthropic or OpenAI key. |
+| `POST /portfolios/{id}/reports` | Saves the uploaded statement, and puts it on the queue to be read. Answers 400 with a reason if the PDF can't be read, 404 if nothing was uploaded, and 409 if the portfolio already has it. |
 
 The test is a free request that only reads (`key_check` in each plug-in's file). It shows that a key works, not that the account has
 credit left.
@@ -68,6 +74,14 @@ both an account and an Anthropic or OpenAI key, so older emails are never read. 
 are, and the user's model (Claude Opus 5.5, or GPT-6.2 Sol without an Anthropic key) picks which links lead to research papers.
 Links to a login or a web page are skipped, and links to a site that's down are tried once a day for 3 days. Emails are kept in
 S3 only until the scan finishes, and for a day at most.
+
+**Portfolio profiles** are written after each monthly statement, by the user's own model (Claude Opus 5.5, or GPT-6.2 Sol without an
+Anthropic key). A model copies out the positions and trades, and code checks that they add up, calculates the numbers, and finds
+the meaningful changes. Then a model works out the likely reasons and writes the profile. With a Bigdata.com key, it can search the
+news up to 3 times for each statement, only for meaningful changes. Without one, it carries on without news. Positions and trades
+aren't saved, only the PDF and the profile. A portfolio's statements are read one at a time, oldest month first, because each
+profile builds on the ones before. A month added late gets its own profile, but later ones aren't rewritten. The steps
+are in [docs/portfolio-prompts.md](../docs/portfolio-prompts.md). Raise `PROMPT_VERSION` in `prompts.py` whenever a prompt changes.
 
 Anthropic lists only LLMs, with names. OpenAI lists every kind of model with no type, so `openai.py` picks the LLMs by their id and
 leaves out dated copies, and models from before GPT-4o, which can't answer in the format the checks need. If OpenAI starts naming models differently, update the patterns there.

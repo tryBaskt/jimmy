@@ -1,17 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -90 2270 3625" width="2270" height="3625" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -90 2270 4485" width="2270" height="4485" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
 <title>Jimmy system design</title>
 <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
-<rect x="20" y="-90" width="2270" height="3625" fill="#fff"/>
+<rect x="20" y="-90" width="2270" height="4485" fill="#fff"/>
 <rect x="50" y="2389.0364971610743" width="980" height="904" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="2377.0" font-size="16" text-anchor="start"><tspan font-weight="700">Email Accounts API</tspan></text>
 <rect x="50" y="705.9999999999999" width="980" height="490" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="694.0" font-size="16" text-anchor="start"><tspan font-weight="700">Plug-ins API</tspan></text>
-<rect x="1079.8639652571571" y="705.9999999999999" width="1180" height="760" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
-<text x="1079.9" y="694.0" font-size="16" text-anchor="start"><tspan font-weight="700">Database tables</tspan></text>
-<rect x="1270" y="40" width="260" height="480" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<rect x="1079.8639652571571" y="705.9999999999999" width="1180" height="1010" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="1079.9" y="694.0" font-size="16" text-anchor="start"><tspan font-weight="700">Database tables (RDS Postgres)</tspan></text>
+<rect x="1270" y="40" width="496" height="590" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="1270.0" y="28.0" font-size="16" text-anchor="start"><tspan font-weight="700">Shared services</tspan></text>
 <rect x="50" y="3353" width="980" height="152" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="3341.0" font-size="16" text-anchor="start"><tspan font-weight="700">Users API</tspan></text>
+<rect x="1079.8639652571571" y="1776" width="1180" height="480" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="1079.9" y="1764.0" font-size="16" text-anchor="start"><tspan font-weight="700">DynamoDB table</tspan></text>
+<rect x="50" y="3565" width="980" height="800" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="50.0" y="3553.0" font-size="16" text-anchor="start"><tspan font-weight="700">Portfolios API</tspan></text>
 <rect x="50" y="1232.418543729745" width="980" height="440" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="1220.4" font-size="16" text-anchor="start"><tspan font-weight="700">Watchlist API</tspan></text>
 <rect x="50" y="1716.8452042448996" width="980" height="614" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
@@ -27,12 +31,15 @@
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1180.0,458.0 1270.0,458.0" marker-start="url(#h)" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="805.0,102.0 850.0,102.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="820.0,200.0 820.0,167.0 900.0,167.0 900.0,134.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="670.0,360.0 670.0,550.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="830.0,582.0 900.0,582.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1180.0,582.0 1270.0,582.0" marker-start="url(#h)" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="830.0,232.0 900.0,232.0" marker-start="url(#h)" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="250.0,144.0 215.0,144.0 215.0,102.0 180.0,102.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="115.0,134.0 115.0,248.0" marker-end="url(#h)"/>
 <rect x="50.5" y="180.0" width="129" height="22" fill="#fff"/>
 <text x="115.0" y="196.0" font-size="14" text-anchor="middle">website and logos</text>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="740.0,360.0 740.0,426.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="760.0,360.0 760.0,426.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="830.0,458.0 900.0,458.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="180.0,280.0 250.0,280.0" marker-start="url(#h)" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="380.0,280.0 450.0,280.0" marker-start="url(#h)" marker-end="url(#h)"/>
@@ -40,9 +47,9 @@
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="315.0,312.0 315.0,426.0" marker-start="url(#h)" marker-end="url(#h)"/>
 <rect x="268.0" y="358.0" width="94" height="22" fill="#fff"/>
 <text x="315.0" y="374.0" font-size="14" text-anchor="middle">checks login</text>
-<rect x="1294.0" y="416.0" width="212.0" height="76.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
-<text x="1400.0" y="448.4" font-size="16" text-anchor="middle">KMS</text>
-<text x="1400.0" y="470.0" font-size="16" text-anchor="middle">encrypts saved keys</text>
+<rect x="1294.0" y="504.0" width="212.0" height="76.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1400.0" y="536.4" font-size="16" text-anchor="middle">KMS</text>
+<text x="1400.0" y="558.0" font-size="16" text-anchor="middle">encrypts saved keys</text>
 <text x="1815.9" y="742.0" font-size="12" text-anchor="start">jimmy-dev2-email-accounts(</text>
 <text x="1815.9" y="758.2" font-size="12" text-anchor="start">id,</text>
 <text x="1815.9" y="774.4" font-size="12" text-anchor="start">user_id,</text>
@@ -126,9 +133,9 @@
 <rect x="995.0" y="70.0" width="185.0" height="64.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="1087.5" y="96.4" font-size="16" text-anchor="middle">Lambda</text>
 <text x="1087.5" y="118.0" font-size="16" text-anchor="middle">email scans</text>
-<rect x="1294.0" y="184.0" width="212.0" height="76.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
-<text x="1400.0" y="216.4" font-size="16" text-anchor="middle">S3</text>
-<text x="1400.0" y="238.0" font-size="16" text-anchor="middle">research papers</text>
+<rect x="1294.0" y="216.0" width="212.0" height="76.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1400.0" y="248.4" font-size="16" text-anchor="middle">S3</text>
+<text x="1400.0" y="270.0" font-size="16" text-anchor="middle">research papers</text>
 <text x="74.0" y="746.0" font-size="16" text-anchor="start">Every request sends the header <tspan font-weight="700">Authorization: Bearer &lt;Cognito access token&gt;</tspan>. The user ID always comes from that token.</text>
 <text x="74.0" y="802.0" font-size="16" text-anchor="start"><tspan font-weight="700">1. List plug-ins: GET /plugins</tspan></text>
 <rect x="50.0" y="590.0" width="22.0" height="22.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
@@ -163,10 +170,107 @@
 <text x="74.0" y="930.9" font-size="14" text-anchor="start">{</text>
 <text x="82.4" y="949.8" font-size="14" text-anchor="start">"api_key": "sk-ant-..."</text>
 <text x="74.0" y="968.7" font-size="14" text-anchor="start">}</text>
+<text x="1459.9" y="1502.0" font-size="12" text-anchor="start">jimmy-dev2-portfolio-reports(</text>
+<text x="1459.9" y="1518.2" font-size="12" text-anchor="start">id,</text>
+<text x="1459.9" y="1534.4" font-size="12" text-anchor="start">portfolio_id: the portfolio it was uploaded to,</text>
+<text x="1459.9" y="1550.6" font-size="12" text-anchor="start">file_name,</text>
+<text x="1459.9" y="1566.8" font-size="12" text-anchor="start">s3_key,</text>
+<text x="1459.9" y="1583.0" font-size="12" text-anchor="start">file_hash: unique per portfolio,</text>
+<text x="1459.9" y="1599.2" font-size="12" text-anchor="start">report_month: empty until read,</text>
+<text x="1459.9" y="1615.4" font-size="12" text-anchor="start">status: PENDING | DONE | FAILED,</text>
+<text x="1459.9" y="1631.6" font-size="12" text-anchor="start">problem: what failed, or didn't add up,</text>
+<text x="1459.9" y="1647.8" font-size="12" text-anchor="start">created_at,</text>
+<text x="1459.9" y="1664.0" font-size="12" text-anchor="start">updated_at</text>
+<text x="1459.9" y="1680.2" font-size="12" text-anchor="start">)</text>
+<text x="1103.9" y="1812.0" font-size="12" text-anchor="start">jimmy-dev2-portfolio-profiles(</text>
+<text x="1103.9" y="1828.2" font-size="12" text-anchor="start">portfolio_id: partition key, from portfolios,</text>
+<text x="1103.9" y="1844.4" font-size="12" text-anchor="start">created_at: sort key,</text>
+<text x="1103.9" y="1860.6" font-size="12" text-anchor="start">user_id,</text>
+<text x="1103.9" y="1876.8" font-size="12" text-anchor="start">report_id: the report that led to it, from portfolio-reports,</text>
+<text x="1103.9" y="1893.0" font-size="12" text-anchor="start">report_month,</text>
+<text x="1103.9" y="1909.2" font-size="12" text-anchor="start">months_covered: how many reports are behind it,</text>
+<text x="1103.9" y="1925.4" font-size="12" text-anchor="start">prompt_version: goes up whenever any prompt changes,</text>
+<text x="1103.9" y="1941.6" font-size="12" text-anchor="start">llm_model,</text>
+<text x="1103.9" y="1957.8" font-size="12" text-anchor="start">profile: always in the same format</text>
+<text x="1103.9" y="1974.0" font-size="12" text-anchor="start">)</text>
+<text x="1103.9" y="1990.2" font-size="12" text-anchor="start"></text>
+<text x="1103.9" y="2006.4" font-size="12" text-anchor="start">A new report adds a new profile. Old ones never change.</text>
+<text x="1103.9" y="2022.6" font-size="12" text-anchor="start">The newest one is the one users see.</text>
 <text x="74.0" y="1022.0" font-size="16" text-anchor="start"><tspan font-weight="700">3. Remove a plug-in: DELETE /plugins/{id}/key</tspan></text>
+<text x="1459.9" y="1812.0" font-size="12" text-anchor="start"><tspan font-weight="700">profile, the same format every time</tspan></text>
+<text x="1459.9" y="1828.2" font-size="12" text-anchor="start">{</text>
+<text x="1467.1" y="1844.4" font-size="12" text-anchor="start">"summary": "...",</text>
+<text x="1467.1" y="1860.6" font-size="12" text-anchor="start">"traits": {</text>
+<text x="1474.3" y="1876.8" font-size="12" text-anchor="start">"key_beliefs": {</text>
+<text x="1481.5" y="1893.0" font-size="12" text-anchor="start">"status": "INFERRED",</text>
+<text x="1481.5" y="1909.2" font-size="12" text-anchor="start">"finding": "...",</text>
+<text x="1481.5" y="1925.4" font-size="12" text-anchor="start">"confidence": "MEDIUM",</text>
+<text x="1481.5" y="1941.6" font-size="12" text-anchor="start">"evidence": [{"text", "month", "page"}],</text>
+<text x="1481.5" y="1957.8" font-size="12" text-anchor="start">"change": "what's new since the last profile, or null"</text>
+<text x="1474.3" y="1974.0" font-size="12" text-anchor="start">},</text>
+<text x="1474.3" y="1990.2" font-size="12" text-anchor="start">... the same 24 traits, in the same order</text>
+<text x="1467.1" y="2006.4" font-size="12" text-anchor="start">},</text>
+<text x="1467.1" y="2022.6" font-size="12" text-anchor="start">"holdings": [</text>
+<text x="1474.3" y="2038.8" font-size="12" text-anchor="start">{"symbol", "name", "weight_pct", "about"}</text>
+<text x="1467.1" y="2055.0" font-size="12" text-anchor="start">],</text>
+<text x="1467.1" y="2071.2" font-size="12" text-anchor="start">"numbers": {"Largest 5 holdings": "59%", ...},</text>
+<text x="1467.1" y="2087.4" font-size="12" text-anchor="start">"decisions": [</text>
+<text x="1474.3" y="2103.6" font-size="12" text-anchor="start">{"title", "changes", "summary",</text>
+<text x="1477.9" y="2119.8" font-size="12" text-anchor="start">"reasons", "sources"}</text>
+<text x="1467.1" y="2136.0" font-size="12" text-anchor="start">]</text>
+<text x="1459.9" y="2152.2" font-size="12" text-anchor="start">}</text>
+<text x="1103.9" y="1502.0" font-size="12" text-anchor="start">jimmy-dev2-portfolios(</text>
+<text x="1103.9" y="1518.2" font-size="12" text-anchor="start">id,</text>
+<text x="1103.9" y="1534.4" font-size="12" text-anchor="start">user_id,</text>
+<text x="1103.9" y="1550.6" font-size="12" text-anchor="start">name: chosen by the user, unique per user,</text>
+<text x="1103.9" y="1566.8" font-size="12" text-anchor="start">created_at</text>
+<text x="1103.9" y="1583.0" font-size="12" text-anchor="start">)</text>
+<rect x="1530.0" y="72.0" width="212.0" height="76.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1636.0" y="104.4" font-size="16" text-anchor="middle">DynamoDB</text>
+<text x="1636.0" y="126.0" font-size="16" text-anchor="middle">portfolio profiles</text>
 <text x="74.0" y="1052.0" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="1070.9" font-size="14" text-anchor="start">Marks the user's row INACTIVE and erases the saved key. Adding a key again (request 2) makes the same row ACTIVE.</text>
+<rect x="1530.0" y="216.0" width="212.0" height="76.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1636.0" y="248.4" font-size="16" text-anchor="middle">S3</text>
+<text x="1636.0" y="270.0" font-size="16" text-anchor="middle">portfolio reports</text>
+<rect x="1530.0" y="360.0" width="212.0" height="76.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1636.0" y="392.4" font-size="16" text-anchor="middle">Bigdata.com</text>
+<text x="1636.0" y="414.0" font-size="16" text-anchor="middle">on the user's key</text>
+<rect x="650.0" y="550.0" width="180.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="740.0" y="576.4" font-size="16" text-anchor="middle">SQS</text>
+<text x="740.0" y="598.0" font-size="16" text-anchor="middle">portfolio reports</text>
+<rect x="900.0" y="550.0" width="280.0" height="64.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1040.0" y="576.4" font-size="16" text-anchor="middle">Lambda</text>
+<text x="1040.0" y="598.0" font-size="16" text-anchor="middle">portfolio profiles, with LangGraph</text>
+<text x="1040.0" y="634.0" font-size="12" text-anchor="middle">One report at a time for each portfolio</text>
+<text x="74.0" y="3605.0" font-size="16" text-anchor="start"><tspan font-weight="700">1. List portfolios: GET /portfolios</tspan></text>
+<text x="74.0" y="3635.0" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="3653.9" font-size="14" text-anchor="start">Lists the user's portfolios, each with its name and latest statement month.</text>
+<text x="74.0" y="3701.0" font-size="16" text-anchor="start"><tspan font-weight="700">2. Create one: POST /portfolios</tspan></text>
+<text x="74.0" y="3731.0" font-size="14" text-anchor="start">Request body</text>
+<text x="74.0" y="3749.9" font-size="14" text-anchor="start">{</text>
+<text x="82.4" y="3768.8" font-size="14" text-anchor="start">"name": "Long-term"</text>
+<text x="74.0" y="3787.7" font-size="14" text-anchor="start">}</text>
+<text x="74.0" y="3806.6" font-size="14" text-anchor="start">The user can't have two with the same name.</text>
+<text x="74.0" y="3861.0" font-size="16" text-anchor="start"><tspan font-weight="700">3. Get an upload link: POST /portfolios/{id}/reports/upload-link</tspan></text>
+<text x="74.0" y="3891.0" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="3909.9" font-size="14" text-anchor="start">Works the same way as for research papers. Needs a saved Anthropic or OpenAI key.</text>
+<text x="74.0" y="3957.0" font-size="16" text-anchor="start"><tspan font-weight="700">4. Upload the file: POST to that link</tspan></text>
+<text x="74.0" y="3987.0" font-size="14" text-anchor="start">Request body: the PDF</text>
+<text x="74.0" y="4005.9" font-size="14" text-anchor="start">Goes straight from the browser to S3, without the Authorization header.</text>
+<text x="74.0" y="4053.0" font-size="16" text-anchor="start"><tspan font-weight="700">5. Add the report: POST /portfolios/{id}/reports</tspan></text>
+<text x="74.0" y="4083.0" font-size="14" text-anchor="start">Request body</text>
+<text x="74.0" y="4101.9" font-size="14" text-anchor="start">{</text>
+<text x="82.4" y="4120.8" font-size="14" text-anchor="start">"upload_id": "9b41d7e0-...",</text>
+<text x="82.4" y="4139.7" font-size="14" text-anchor="start">"file_name": "october.pdf"</text>
+<text x="74.0" y="4158.6" font-size="14" text-anchor="start">}</text>
+<text x="74.0" y="4177.5" font-size="14" text-anchor="start">Saves the report as PENDING, and puts a message on the SQS queue. The Lambda then reads it and writes a new profile.</text>
+<text x="74.0" y="4196.4" font-size="14" text-anchor="start">A file that's already in the portfolio isn't added again.</text>
+<text x="74.0" y="4261.0" font-size="16" text-anchor="start"><tspan font-weight="700">6. Open one: GET /portfolios/{id}</tspan></text>
 <text x="74.0" y="1272.4" font-size="16" text-anchor="start"><tspan font-weight="700">1. List the watchlist: GET /watchlist</tspan></text>
+<text x="74.0" y="4291.0" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="4309.9" font-size="14" text-anchor="start">Returns the newest profile, the decisions from all of its profiles, and its reports with their status and a link to each PDF.</text>
+<text x="74.0" y="4328.8" font-size="14" text-anchor="start">The page asks again every few seconds while any report is PENDING.</text>
 <text x="74.0" y="1302.4" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="1352.4" font-size="16" text-anchor="start"><tspan font-weight="700">2. Add an idea: POST /watchlist</tspan></text>
 <text x="74.0" y="1382.4" font-size="14" text-anchor="start">Request body (counts and does_not_count are optional)</text>
@@ -244,16 +348,16 @@
 <text x="74.0" y="2252.8" font-size="16" text-anchor="start"><tspan font-weight="700">5. List a paper's check results: GET /research-papers/{id}/checks</tspan></text>
 <text x="74.0" y="2282.8" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="2301.7" font-size="14" text-anchor="start">Lists the paper's check for each active idea, highest match_pct first. The page asks again every few seconds while any are PENDING.</text>
-<rect x="650.0" y="426.0" width="180.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
-<text x="740.0" y="452.4" font-size="16" text-anchor="middle">SQS</text>
-<text x="740.0" y="474.0" font-size="16" text-anchor="middle">watchlist checks</text>
+<rect x="690.0" y="426.0" width="140.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="760.0" y="452.4" font-size="16" text-anchor="middle">SQS</text>
+<text x="760.0" y="474.0" font-size="16" text-anchor="middle">watchlist checks</text>
 <text x="515.0" y="334.0" font-size="12" text-anchor="middle">Starts ECS if it's stopped</text>
 <rect x="900.0" y="426.0" width="280.0" height="64.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="1040.0" y="452.4" font-size="16" text-anchor="middle">Lambda</text>
 <text x="1040.0" y="474.0" font-size="16" text-anchor="middle">watchlist checks</text>
-<rect x="1294.0" y="300.0" width="212.0" height="76.0" fill="#ede9fe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
-<text x="1400.0" y="332.4" font-size="16" text-anchor="middle">Anthropic or OpenAI</text>
-<text x="1400.0" y="354.0" font-size="16" text-anchor="middle">on the user's key</text>
+<rect x="1294.0" y="360.0" width="212.0" height="76.0" fill="#ede9fe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1400.0" y="392.4" font-size="16" text-anchor="middle">Anthropic or OpenAI</text>
+<text x="1400.0" y="414.0" font-size="16" text-anchor="middle">on the user's key</text>
 <text x="1040.0" y="510.0" font-size="12" text-anchor="middle">Up to 5 checks at a time</text>
 <rect x="50.0" y="248.0" width="130.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="115.0" y="285.2" font-size="16" text-anchor="middle">Browser</text>
@@ -268,9 +372,9 @@
 <rect x="450.0" y="248.0" width="130.0" height="64.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="515.0" y="274.4" font-size="16" text-anchor="middle">Lambda</text>
 <text x="515.0" y="296.0" font-size="16" text-anchor="middle">gateway</text>
-<rect x="1294.0" y="68.0" width="212.0" height="76.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
-<text x="1400.0" y="100.4" font-size="16" text-anchor="middle">Aurora</text>
-<text x="1400.0" y="122.0" font-size="16" text-anchor="middle">Lambdas use its Data API</text>
+<rect x="1294.0" y="72.0" width="212.0" height="76.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1400.0" y="104.4" font-size="16" text-anchor="middle">Aurora</text>
+<text x="1400.0" y="126.0" font-size="16" text-anchor="middle">Lambdas use its Data API</text>
 <text x="1103.9" y="1129.7" font-size="12" text-anchor="start">jimmy-dev2-plugins(</text>
 <text x="1103.9" y="1145.9" font-size="12" text-anchor="start">id,</text>
 <text x="1103.9" y="1162.1" font-size="12" text-anchor="start">name: any text,</text>

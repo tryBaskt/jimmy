@@ -3,7 +3,7 @@ from hashlib import md5
 
 import pytest
 
-from api.research_papers import pdf
+from api import pdf
 
 
 def test_reads_each_page(make_pdf):

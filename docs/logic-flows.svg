@@ -1,11 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -58 2100 1280" width="2100" height="1280" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -58 2100 1780" width="2100" height="1780" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
 <title>Jimmy logic flows</title>
 <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
-<rect x="20" y="-58" width="2100" height="1280" fill="#fff"/>
+<rect x="20" y="-58" width="2100" height="1780" fill="#fff"/>
 <rect x="50" y="692" width="980" height="500" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="680.0" font-size="16" text-anchor="start"><tspan font-weight="700">Duplicate check, for uploads and emails</tspan></text>
 <rect x="1110" y="824" width="980" height="256" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="1110.0" y="812.0" font-size="16" text-anchor="start"><tspan font-weight="700">Sign-up</tspan></text>
+<rect x="50" y="1252" width="2040" height="440" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="50.0" y="1240.0" font-size="16" text-anchor="start"><tspan font-weight="700">Portfolio profile: a LangGraph graph in a Lambda, one report at a time for each portfolio, oldest month first</tspan></text>
 <rect x="50" y="0" width="980" height="632" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="-12.0" font-size="16" text-anchor="start"><tspan font-weight="700">Research paper checks</tspan></text>
 <rect x="1110" y="0" width="980" height="764" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
@@ -34,6 +36,15 @@
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1574.0,896.0 1626.0,896.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1846.0,936.0 1846.0,968.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1626.0,1008.0 1574.0,1008.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="514.0,1336.0 566.0,1336.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1006.0,1336.0 1058.0,1336.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1498.0,1336.0 1550.0,1336.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1770.0,1388.0 1770.0,1424.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1550.0,1476.0 1498.0,1476.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1058.0,1476.0 1006.0,1476.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="566.0,1476.0 514.0,1476.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="294.0,1528.0 294.0,1564.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="514.0,1616.0 566.0,1616.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="214.0,124.0 214.0,164.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="214.0,228.0 214.0,268.0" marker-end="url(#h)"/>
 <rect x="198.5" y="237.0" width="31" height="22" fill="#fff"/>
@@ -102,6 +113,45 @@
 <rect x="1134.0" y="968.0" width="440.0" height="80.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
 <text x="1354.0" y="1002.4" font-size="16" text-anchor="middle">The website asks the API to save the user</text>
 <text x="1354.0" y="1024.0" font-size="16" text-anchor="middle">in the users table</text>
+<rect x="74.0" y="1284.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="294.0" y="1319.6" font-size="16" text-anchor="middle">The user uploads monthly reports (PDFs)</text>
+<text x="294.0" y="1341.2" font-size="16" text-anchor="middle">to a portfolio. The API saves them, and puts</text>
+<text x="294.0" y="1362.8" font-size="16" text-anchor="middle">one message per report on an SQS queue.</text>
+<rect x="566.0" y="1284.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="786.0" y="1319.6" font-size="16" text-anchor="middle"><tspan font-weight="700">AI reads the report</tspan></text>
+<text x="786.0" y="1341.2" font-size="16" text-anchor="middle">Positions and trades. They're used</text>
+<text x="786.0" y="1362.8" font-size="16" text-anchor="middle">for this run, and never saved.</text>
+<rect x="1058.0" y="1284.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1278.0" y="1319.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Code checks that it adds up</tspan></text>
+<text x="1278.0" y="1341.2" font-size="16" text-anchor="middle">Positions must match the report's own total.</text>
+<text x="1278.0" y="1362.8" font-size="16" text-anchor="middle">If not, the AI reads it once more. Then it's flagged.</text>
+<rect x="1550.0" y="1284.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1770.0" y="1319.6" font-size="16" text-anchor="middle"><tspan font-weight="700">AI describes new holdings</tspan></text>
+<text x="1770.0" y="1341.2" font-size="16" text-anchor="middle">Asset class, regions, sectors, and style.</text>
+<text x="1770.0" y="1362.8" font-size="16" text-anchor="middle">Only those that aren't in the last profile.</text>
+<rect x="1550.0" y="1424.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1770.0" y="1459.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Code calculates, and picks meaningful changes</tspan></text>
+<text x="1770.0" y="1481.2" font-size="16" text-anchor="middle">Trades that moved a weight by 2 points or more.</text>
+<text x="1770.0" y="1502.8" font-size="16" text-anchor="middle">With none, go straight to the profile.</text>
+<rect x="1058.0" y="1424.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1278.0" y="1470.4" font-size="16" text-anchor="middle"><tspan font-weight="700">AI groups the changes into decisions</tspan></text>
+<text x="1278.0" y="1492.0" font-size="16" text-anchor="middle">and plans which are worth a search</text>
+<rect x="566.0" y="1424.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="786.0" y="1459.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Code searches Bigdata.com</tspan></text>
+<text x="786.0" y="1481.2" font-size="16" text-anchor="middle">At most 3 searches per month, on the user's key,</text>
+<text x="786.0" y="1502.8" font-size="16" text-anchor="middle">only for news from before the trades</text>
+<rect x="74.0" y="1424.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="294.0" y="1459.6" font-size="16" text-anchor="middle"><tspan font-weight="700">AI explains each decision</tspan></text>
+<text x="294.0" y="1481.2" font-size="16" text-anchor="middle">Likely reasons, or "not clear". It can ask for</text>
+<text x="294.0" y="1502.8" font-size="16" text-anchor="middle">one more search, if any are left.</text>
+<rect x="74.0" y="1564.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="294.0" y="1599.6" font-size="16" text-anchor="middle"><tspan font-weight="700">AI writes the next profile</tspan></text>
+<text x="294.0" y="1621.2" font-size="16" text-anchor="middle">From this report, and the portfolio's</text>
+<text x="294.0" y="1642.8" font-size="16" text-anchor="middle">earlier profiles</text>
+<rect x="566.0" y="1564.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="786.0" y="1599.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Code checks the evidence, and saves</tspan></text>
+<text x="786.0" y="1621.2" font-size="16" text-anchor="middle">A new profile in DynamoDB, with its prompt version.</text>
+<text x="786.0" y="1642.8" font-size="16" text-anchor="middle">Claims that point to nothing real are dropped.</text>
 <text x="74.0" y="38.0" font-size="16" text-anchor="start"><tspan font-weight="700">When a paper is uploaded</tspan></text>
 <text x="726.0" y="38.0" font-size="16" text-anchor="start"><tspan font-weight="700">When an idea is added</tspan></text>
 <rect x="74.0" y="60.0" width="280.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>

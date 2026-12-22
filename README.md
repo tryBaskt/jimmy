@@ -2,7 +2,7 @@
 
 AI research platform for portfolio managers, being rebuilt from the ground up. So far, users can sign up, plug in their
 own Anthropic, OpenAI, and Bigdata.com accounts, keep a watchlist of ideas, and check research papers against it. The papers are
-uploaded, or found in the user's Gmail.
+uploaded, or found in the user's Gmail. They can also upload a portfolio's monthly statements, and get a profile of how they invest.
 
 | Folder | What it is |
 |---|---|
@@ -15,7 +15,8 @@ uploaded, or found in the user's Gmail.
 
 The system design is in [docs/plug-ins-system-design.svg](docs/plug-ins-system-design.svg), the logic flows are in
 [docs/logic-flows.svg](docs/logic-flows.svg), and the frontend design is in
-[docs/frontend-design.svg](docs/frontend-design.svg). They are copies of this
+[docs/frontend-design.svg](docs/frontend-design.svg). How portfolio profiles are written is in
+[docs/portfolio-prompts.md](docs/portfolio-prompts.md). The drawings are copies of this
 [whiteboard](https://claude.ai/artifact/KSQZ5Qdg4B97w4wynPq939), one per page.
 
 The old app was deleted from AWS on 2026-12-21, except its Cognito user pool, which the new one uses. Its last code is
