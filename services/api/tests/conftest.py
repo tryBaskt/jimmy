@@ -1,6 +1,8 @@
+import json
 import os
 
 import boto3
+import httpx
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
@@ -41,3 +43,51 @@ def client(monkeypatch):
 
         with TestClient(app, headers={"x-user-id": "ana"}) as test_client:
             yield test_client
+
+
+@pytest.fixture(autouse=True)
+def kimi(monkeypatch):
+    """Stands in for Kimi K3 on Bedrock. Set `answer` to what it says, or to an error."""
+
+    class Kimi:
+        def __init__(self):
+            self.answer = {"valid": True, "reason": "", "name": "Luxury slowdown"}
+            self.calls = []
+
+        def converse(self, **request):
+            self.calls.append(request)
+            if isinstance(self.answer, Exception):
+                raise self.answer
+            text = self.answer if isinstance(self.answer, str) else json.dumps(self.answer)
+            thinking = {"reasoningContent": {"reasoningText": {"text": "Hmm."}}}
+            return {"output": {"message": {"content": [thinking, {"text": text}]}}}
+
+    fake = Kimi()
+    real_client = boto3.client
+    monkeypatch.setattr(
+        "api.idea_check.boto3.client",
+        lambda name, **options: fake if name == "bedrock-runtime" else real_client(name, **options),
+    )
+    return fake
+
+
+@pytest.fixture(autouse=True)
+def provider(monkeypatch):
+    """Stands in for Anthropic, OpenAI, and Bigdata.com. Set `answer` to a status code or an error,
+    or `answers` to give one provider its own. `models` is what each one lists."""
+
+    class Provider:
+        answer = 200
+
+        def get(self, url, headers, timeout):
+            self.calls.append((url, headers))
+            host = httpx.URL(url).host
+            answer = self.answers.get(host, self.answer)
+            if isinstance(answer, Exception):
+                raise answer
+            return httpx.Response(answer, json={"data": self.models.get(host, [])})
+
+    fake = Provider()
+    fake.calls, fake.answers, fake.models = [], {}, {}
+    monkeypatch.setattr("jimmy_common.plugins.httpx.get", fake.get)
+    return fake

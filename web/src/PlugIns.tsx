@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
-import { listPlugins, removeKey, saveKey, type Plugin } from './api'
+import { ApiError, listPlugins, removeKey, saveKey, type Plugin } from './api'
 
 // Checks for the providers whose key format we know, to catch a key pasted into the wrong window.
 // A plug-in that isn't here works without one.
@@ -29,11 +29,6 @@ export function PlugIns() {
   return (
     <>
       <h1>Plug-ins</h1>
-      {!plugins && !failed && (
-        <p className="status" role="status">
-          Loading your plug-ins. This can take a minute if Jimmy hasn't been used for a while.
-        </p>
-      )}
       {failed && (
         <div className="status" role="alert">
           <p>Your plug-ins didn't load.</p>
@@ -89,7 +84,7 @@ function KeyDialog({ plugin, onChange, onClosed }: DialogProps) {
   const input = useRef<HTMLInputElement>(null)
   const [key, setKey] = useState('')
   const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
+  const [busy, setBusy] = useState<'testing' | 'removing' | null>(null)
   const ending = plugin.key_last4
 
   useEffect(() => {
@@ -100,16 +95,15 @@ function KeyDialog({ plugin, onChange, onClosed }: DialogProps) {
   // Closing the dialog itself, rather than just removing it, returns keyboard focus to the tile
   const close = () => dialog.current?.close()
 
-  const save = async (request: Promise<void>, newEnding: string | null, problem: string) => {
-    setSaving(true)
+  const save = async (request: Promise<void>, newEnding: string | null, problem: (status?: number) => string) => {
     setError('')
     try {
       await request
       onChange(newEnding)
       close()
-    } catch {
-      setError(problem)
-      setSaving(false)
+    } catch (e) {
+      setError(problem(e instanceof ApiError ? e.status : undefined))
+      setBusy(null)
     }
   }
 
@@ -121,7 +115,12 @@ function KeyDialog({ plugin, onChange, onClosed }: DialogProps) {
       setError(`That doesn't look like a full ${plugin.name} key. ${format?.hint ?? ''}`)
       return
     }
-    save(saveKey(plugin.id, trimmed), trimmed.slice(-4), "Your key wasn't saved. Try again.")
+    setBusy('testing')
+    save(saveKey(plugin.id, trimmed), trimmed.slice(-4), (status) => {
+      if (status === 400) return `${plugin.name} didn't accept this key. Check that it's active, or paste another one.`
+      if (status === 502) return `We couldn't reach ${plugin.name} to test your key, so it wasn't saved. Try again.`
+      return "Your key wasn't saved. Try again."
+    })
   }
 
   const closeOnBackdrop = (event: MouseEvent) => {
@@ -160,7 +159,7 @@ function KeyDialog({ plugin, onChange, onClosed }: DialogProps) {
           </p>
         )}
         <div className="dialog-actions">
-          <button disabled={saving || !key.trim()}>{saving ? 'Saving…' : ending ? 'Replace key' : 'Add key'}</button>
+          <button disabled={!!busy || !key.trim()}>{busy === 'testing' ? 'Testing key…' : ending ? 'Replace key' : 'Add key'}</button>
           <button type="button" className="secondary" onClick={close}>
             Cancel
           </button>
@@ -168,8 +167,11 @@ function KeyDialog({ plugin, onChange, onClosed }: DialogProps) {
             <button
               type="button"
               className="remove"
-              disabled={saving}
-              onClick={() => save(removeKey(plugin.id), null, "The plug-in wasn't removed. Try again.")}
+              disabled={!!busy}
+              onClick={() => {
+                setBusy('removing')
+                save(removeKey(plugin.id), null, () => "The plug-in wasn't removed. Try again.")
+              }}
             >
               Remove plug-in
             </button>

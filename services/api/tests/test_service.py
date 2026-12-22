@@ -9,9 +9,12 @@ from jimmy_common import db, idle
 
 
 def test_migrations_run_once(client):
-    db.migrate("api", Path(api.main.__file__).parent / "migrations")  # would fail on CREATE TABLE if run again
+    folder = Path(api.main.__file__).parent / "migrations"
+    db.migrate("api", folder)  # would fail on CREATE TABLE if run again
     with db.connect() as conn:
-        assert conn.execute("SELECT count(*) AS n FROM schema_migrations").fetchone()["n"] == 1
+        assert conn.execute("SELECT count(*) AS n FROM schema_migrations").fetchone()["n"] == len(
+            list(folder.glob("*.sql"))
+        )
 
 
 def test_idle_only_after_the_wait_and_never_during_a_job(monkeypatch):

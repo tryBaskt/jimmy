@@ -57,13 +57,18 @@ label {
 }
 
 input,
-button {
+textarea,
+select,
+button,
+.button {
   min-height: 44px;
   border-radius: 6px;
   font: inherit;
 }
 
-input {
+input,
+textarea,
+select {
   width: 100%;
   min-width: 0;
   padding: 0 12px;
@@ -72,11 +77,18 @@ input {
   background: #fff;
 }
 
-input[aria-invalid='true'] {
+textarea {
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
   border-color: var(--error);
 }
 
-button {
+button,
+.button {
   padding: 0 16px;
   border: 1px solid var(--ink);
   font-weight: 550;
@@ -84,6 +96,12 @@ button {
   color: #fff;
   background: var(--ink);
   cursor: pointer;
+}
+
+a.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
 }
 
 button.secondary {
@@ -146,6 +164,80 @@ main {
 .status {
   margin-top: 40px;
   color: var(--muted);
+}
+
+.page-header,
+.idea-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.watchlist {
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.watchlist li {
+  padding: 20px 0 24px;
+  border-top: 1px solid var(--line);
+}
+
+.watchlist p {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+
+.watchlist .remove {
+  margin-right: -16px;
+}
+
+.watchlist dl {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  font-size: 15px;
+}
+
+.watchlist dl div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+}
+
+.watchlist dt,
+.optional {
+  color: var(--muted);
+}
+
+.watchlist dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.optional {
+  font-weight: 400;
+}
+
+.writing::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: var(--link);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .tiles {
@@ -240,6 +332,10 @@ dialog {
   border: 0;
   border-radius: 20px;
   color: inherit;
+}
+
+dialog.wide {
+  width: min(560px, calc(100% - 32px));
 }
 
 dialog::backdrop {
