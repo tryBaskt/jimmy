@@ -1,10 +1,7 @@
-.git
-**/.venv
-**/node_modules
+# Only the backend code goes into images
+*
+!libs
+!services
 **/__pycache__
-**/.ruff_cache
-samples
-web
-infra
-.github
-.env
+**/tests
+**/.local-db

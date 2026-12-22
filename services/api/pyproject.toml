@@ -1,17 +1,17 @@
 [project]
 name = "jimmy-api"
 version = "0.1.0"
-description = "Jimmy HTTP API (AWS Lambda behind API Gateway)"
-requires-python = ">=3.12"
-# Runs on the Lambda Python runtime, which already includes boto3; the deployment zip is just src/.
-dependencies = []
+description = "Jimmy's main backend service"
+requires-python = ">=3.14"
+dependencies = ["jimmy-common", "fastapi>=0.115", "uvicorn>=0.30"]
 
 [project.optional-dependencies]
-dev = ["ruff>=0.8", "boto3>=1.35"]
+dev = ["httpx>=0.27", "moto[ecs,kms]>=5", "pytest>=8", "ruff>=0.12"]
+local = ["moto[kms]>=5", "pixeltable-pgserver>=0.5"]
 
-[tool.ruff]
-line-length = 120
-target-version = "py312"
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+[tool.hatch.build.targets.wheel]
+packages = ["src/api"]
