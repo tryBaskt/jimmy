@@ -8,13 +8,18 @@ import boto3
 import psycopg
 from psycopg.rows import dict_row
 
+from jimmy_common import data_api
 
-def connect() -> psycopg.Connection:
+
+def connect() -> psycopg.Connection | data_api.Connection:
     """Open a connection. Host and database name come from the standard PGHOST and PGDATABASE variables.
 
     One connection per request, with no pool: an open connection would stop Aurora from pausing when idle.
     The login is read each time because RDS changes the password every 7 days.
+    Lambdas have DB_CLUSTER_ARN instead of a host, and use the Data API.
     """
+    if "DB_CLUSTER_ARN" in os.environ:
+        return data_api.Connection()
     login = {}
     if secret := os.environ.get("DB_SECRET_ARN"):
         value = json.loads(boto3.client("secretsmanager").get_secret_value(SecretId=secret)["SecretString"])

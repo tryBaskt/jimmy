@@ -6,10 +6,11 @@ Terraform for Jimmy, deployed only by GitHub Actions. The branch is the environm
 |---|---|
 | `envs/` | One settings file per environment |
 | `stacks/platform` | What every service shares: network, Aurora, ECS cluster, image repositories, and the KMS key |
-| `stacks/api` | The main backend service, and the S3 bucket for research papers |
+| `stacks/api` | The main backend service, the S3 bucket for research papers, and the queues, Lambdas, and schedules for watchlist checks and email scans |
 | `stacks/gateway` | API Gateway, and the Lambda that starts services and passes requests on |
 | `stacks/frontend` | CloudFront and the S3 buckets for the website and plug-in logos |
 | `modules/ecs-service` | One ECS service. Every backend service uses it. |
+| `modules/queue-worker` | An SQS queue, and the Lambda that works through it. It runs from the service's image, outside the network, and uses the database through Aurora's Data API. |
 | `bootstrap/` | What GitHub Actions needs before its first deploy |
 
 Services start at 0 tasks. The Lambda starts one on the first request, and it stops itself after 15 idle minutes.
@@ -25,7 +26,8 @@ aws cloudformation deploy --stack-name jimmy-dev2-github-deploy --template-file 
 Run the same command again after changing that file, before merging anything that needs the change. It also holds the limit on
 what any service may be allowed to do, so a service that needs a new kind of AWS access needs it added there too.
 
-The GitHub environment needs one secret, `AWS_ACCOUNT_ID` (dev2 has it). Then merge to `dev2`.
+The GitHub environment needs three secrets: `AWS_ACCOUNT_ID`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET` (dev2 has them). In the
+Google Cloud console, that client must allow the redirect address `<website>/plug-ins`. Then merge to `dev2`.
 
 ## Add a service
 

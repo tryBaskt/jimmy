@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
-import { ApiError, listPlugins, removeKey, saveKey, type Plugin } from './api'
+import {
+  ApiError,
+  connectEmailAccount,
+  listEmailAccounts,
+  listPlugins,
+  removeKey,
+  saveKey,
+  type EmailAccount,
+  type Plugin,
+} from '../api'
+import { GmailDialog } from './GmailDialog'
+import { Logo } from './Logo'
 
 // Checks for the providers whose key format we know, to catch a key pasted into the wrong window.
 // A plug-in that isn't here works without one.
@@ -15,13 +26,54 @@ const KEY_FORMATS: Record<string, { isKey: (key: string) => boolean; hint: strin
 export function PlugIns() {
   const [plugins, setPlugins] = useState<Plugin[] | null>(null)
   const [failed, setFailed] = useState(false)
-  const [open, setOpen] = useState<Plugin | null>(null)
+  const [accounts, setAccounts] = useState<EmailAccount[]>([])
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [connecting, setConnecting] = useState(false)
+  const [connectError, setConnectError] = useState('')
+  const open = plugins?.find((plugin) => plugin.id === openId)
 
   const load = () => {
     setFailed(false)
-    listPlugins().then(setPlugins, () => setFailed(true))
+    Promise.all([listPlugins(), listEmailAccounts()]).then(
+      ([plugins, accounts]) => {
+        setPlugins(plugins)
+        setAccounts(accounts)
+      },
+      () => setFailed(true),
+    )
   }
-  useEffect(load, [])
+
+  // Google sends the user back here with a code, or with an error if they cancelled
+  const finishGoogleSignIn = async (answer: URLSearchParams) => {
+    setOpenId('gmail')
+    const [code, state] = [answer.get('code'), answer.get('state')]
+    if (!code || !state) {
+      setConnectError("Your account wasn't connected.")
+      return
+    }
+    setConnecting(true)
+    try {
+      await connectEmailAccount(code, state)
+      setAccounts(await listEmailAccounts())
+    } catch (e) {
+      setConnectError(
+        e instanceof ApiError && e.status === 400
+          ? "Google sign-in didn't finish. Try again, and let Jimmy read your email when Google asks."
+          : "Your account wasn't connected. Try again.",
+      )
+    }
+    setConnecting(false)
+  }
+
+  useEffect(() => {
+    load()
+    const answer = new URLSearchParams(window.location.search)
+    if (answer.has('state')) {
+      // The code only works once, so don't leave it in the address
+      window.history.replaceState(window.history.state, '', window.location.pathname)
+      finishGoogleSignIn(answer)
+    }
+  }, [])
 
   const setEnding = (id: string, ending: string | null) =>
     setPlugins((current) => current && current.map((p) => (p.id === id ? { ...p, key_last4: ending } : p)))
@@ -38,37 +90,53 @@ export function PlugIns() {
       <ul className="tiles">
         {plugins?.map((plugin) => (
           <li key={plugin.id}>
-            <button className="tile" onClick={() => setOpen(plugin)}>
+            <button className="tile" onClick={() => setOpenId(plugin.id)}>
               <Logo plugin={plugin} />
               <span className="tile-text">
                 <span className="tile-name">{plugin.name}</span>
                 <span className="tile-offers">{plugin.description}</span>
-                {plugin.key_last4 ? (
-                  <span className="tile-added">
-                    <svg viewBox="0 0 16 16" aria-hidden="true">
-                      <path d="M3 8.5l3.2 3.2L13 4.8" />
-                    </svg>
-                    Key added, ends in {plugin.key_last4}
-                  </span>
+                {plugin.id === 'gmail' ? (
+                  <TileStatus
+                    added={accounts.length && `${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'} connected`}
+                    action="Connect"
+                  />
                 ) : (
-                  <span className="tile-action">Add key</span>
+                  <TileStatus added={plugin.key_last4 && `Key added, ends in ${plugin.key_last4}`} action="Add key" />
                 )}
               </span>
             </button>
           </li>
         ))}
       </ul>
-      {open && (
-        <KeyDialog plugin={open} onChange={(ending) => setEnding(open.id, ending)} onClosed={() => setOpen(null)} />
+      {open?.id === 'gmail' && (
+        <GmailDialog
+          plugin={open}
+          accounts={accounts}
+          hasKey={!!plugins?.some((plugin) => ['anthropic', 'openai'].includes(plugin.id) && plugin.key_last4)}
+          connecting={connecting}
+          connectError={connectError}
+          onChange={setAccounts}
+          onClosed={() => {
+            setOpenId(null)
+            setConnectError('')
+          }}
+        />
+      )}
+      {open && open.id !== 'gmail' && (
+        <KeyDialog plugin={open} onChange={(ending) => setEnding(open.id, ending)} onClosed={() => setOpenId(null)} />
       )}
     </>
   )
 }
 
-function Logo({ plugin }: { plugin: Plugin }) {
+function TileStatus({ added, action }: { added: string | 0 | null; action: string }) {
+  if (!added) return <span className="tile-action">{action}</span>
   return (
-    <span className="logo" style={{ background: plugin.background_color }}>
-      <img src={`/logos/${plugin.logo_file}`} alt="" />
+    <span className="tile-added">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3 8.5l3.2 3.2L13 4.8" />
+      </svg>
+      {added}
     </span>
   )
 }
@@ -134,7 +202,7 @@ function KeyDialog({ plugin, onChange, onClosed }: DialogProps) {
         <h2 id="key-title">{ending ? `Your ${plugin.name} key` : `Add your ${plugin.name} key`}</h2>
         <p>
           {ending ? `The current key ends in ${ending}. Paste a new one to replace it.` : 'Paste a key from your account.'}{' '}
-          <a href={plugin.key_url} target="_blank" rel="noreferrer">
+          <a href={plugin.key_url ?? undefined} target="_blank" rel="noreferrer">
             Get a key from {plugin.name}
           </a>
         </p>

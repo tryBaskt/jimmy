@@ -1,3 +1,5 @@
+import base64
+import io
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -7,6 +9,8 @@ import boto3
 import httpx
 import psycopg
 import pytest
+from botocore.exceptions import ClientError
+from fake_data_api import FakeDataApi
 from fastapi.testclient import TestClient
 from moto import mock_aws
 
@@ -43,21 +47,96 @@ def client(monkeypatch):
         monkeypatch.setenv("KMS_KEY_ID", boto3.client("kms").create_key()["KeyMetadata"]["KeyId"])
         monkeypatch.setenv("PAPERS_BUCKET", "papers")
         boto3.client("s3").create_bucket(Bucket="papers")
+        sqs = boto3.client("sqs")
+        for name in ("WATCHLIST_CHECKS", "EMAIL_SCANS"):
+            url = sqs.create_queue(QueueName=name)["QueueUrl"]
+            arn = sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
+            monkeypatch.setenv(f"{name}_QUEUE_URL", url)
+            monkeypatch.setenv(f"{name}_QUEUE_ARN", arn)
+        boto3.client("scheduler").create_schedule_group(Name="scans")
+        monkeypatch.setenv("SCAN_SCHEDULE_GROUP", "scans")
+        monkeypatch.setenv("SCAN_SCHEDULE_ROLE_ARN", "arn:aws:iam::123456789012:role/scans")
+        google = json.dumps({"client_id": "jimmy", "client_secret": "made-up"})
+        boto3.client("secretsmanager").create_secret(Name="google", SecretString=google)
+        monkeypatch.setenv("GOOGLE_SECRET_ID", "google")
+        monkeypatch.setenv("WEB_URL", "https://jimmy.test")
         from api.main import app
-        from api.watchlist_checks import worker
-
-        # Tests run the waiting checks themselves, with worker.run_pending()
-        monkeypatch.setattr(worker, "_running", True)
 
         with TestClient(app, headers={"x-user-id": "ana"}) as test_client:
             yield test_client
 
 
 @pytest.fixture(autouse=True)
+def data_api(monkeypatch):
+    """Lambdas use this for the database."""
+    fake = FakeDataApi()
+    real_client = boto3.client
+    monkeypatch.setattr(
+        "jimmy_common.data_api.boto3.client",
+        lambda name, **options: fake if name == "rds-data" else real_client(name, **options),
+    )
+    return fake
+
+
+@pytest.fixture
+def run_queue(client, monkeypatch):
+    """Runs a Lambda's waiting messages, and the ones they lead to, the way AWS does. Returns how many ran."""
+
+    class Context:
+        milliseconds = 900_000
+
+        def get_remaining_time_in_millis(self):
+            return self.milliseconds
+
+    def run(handler, queue, only=None):
+        sqs, url, ran = boto3.client("sqs"), os.environ[f"{queue}_QUEUE_URL"], 0
+        while ran != only:
+            found = sqs.receive_message(QueueUrl=url, MessageSystemAttributeNames=["ApproximateReceiveCount"])
+            if "Messages" not in found:
+                break
+            [message] = found["Messages"]
+            record = {
+                "messageId": message["MessageId"],
+                "receiptHandle": message["ReceiptHandle"],
+                "body": message["Body"],
+                "attributes": message["Attributes"],
+            }
+            with monkeypatch.context() as patch:
+                patch.setenv("DB_CLUSTER_ARN", "arn:cluster")
+                patch.setenv("DB_SECRET_ARN", "arn:secret")
+                failed = handler({"Records": [record]}, run.context)["batchItemFailures"]
+            # Don't make the test wait for the next try
+            if failed:
+                sqs.change_message_visibility(QueueUrl=url, ReceiptHandle=message["ReceiptHandle"], VisibilityTimeout=0)
+            else:
+                sqs.delete_message(QueueUrl=url, ReceiptHandle=message["ReceiptHandle"])
+            ran += 1
+        return ran
+
+    run.context = Context()
+    return run
+
+
+@pytest.fixture
+def run_checks(run_queue):
+    from api.watchlist_checks import worker
+
+    return lambda only=None: run_queue(worker.handler, "WATCHLIST_CHECKS", only)
+
+
+@pytest.fixture(autouse=True)
 def kimi(monkeypatch):
-    """Stands in for Kimi K3 on Bedrock. Set `answer` to what it says, or to an error."""
+    """Stands in for Bedrock. Set `answer` to what Kimi K3 says, or to an error. Titan's `vector` is the same for every
+    paper unless changed, so they all look alike."""
 
     class Kimi:
+        vector = [1.0] + [0.0] * 1023
+
+        def invoke_model(self, modelId, body):
+            if self.vector is None:
+                raise ClientError({"Error": {"Code": "ThrottlingException", "Message": ""}}, "InvokeModel")
+            return {"body": io.BytesIO(json.dumps({"embedding": self.vector}).encode())}
+
         def __init__(self):
             self.answer = {"valid": True, "reason": "", "name": "Luxury slowdown"}
             self.calls = []
@@ -73,7 +152,7 @@ def kimi(monkeypatch):
     fake = Kimi()
     real_client = boto3.client
     monkeypatch.setattr(
-        "api.kimi.boto3.client",
+        "boto3.client",
         lambda name, **options: fake if name == "bedrock-runtime" else real_client(name, **options),
     )
     return fake
@@ -120,7 +199,8 @@ def llm(monkeypatch):
         def reply(self, path):
             if self.status != 200:
                 return {"type": "error", "error": self.error}
-            text = self.answer if isinstance(self.answer, str) else json.dumps(self.answer)
+            answer = self.answer(self.calls[-1][2]) if callable(self.answer) else self.answer
+            text = answer if isinstance(answer, str) else json.dumps(answer)
             if path == "/v1/messages":
                 return {
                     "id": "m",
@@ -237,3 +317,73 @@ def add_paper(ana, kimi, make_pdf):
         return ana.post("/research-papers", json={"upload_id": upload_id, "file_name": name}, headers=headers)
 
     return add
+
+
+@pytest.fixture
+def google(monkeypatch):
+    """Stands in for Google's sign-in and Gmail. `emails` holds what's in the mailbox: when each came, and its content."""
+
+    class Google:
+        HTTPError = httpx.HTTPError
+        Response = httpx.Response
+
+        def __init__(self):
+            self.address, self.scope = "ana@example.com", "https://www.googleapis.com/auth/gmail.readonly"
+            self.token_answer = None  # a (status, body) to answer instead of tokens
+            self.emails, self.reads, self.fail_reads = {}, [], 0
+
+        def post(self, url, data, timeout):
+            assert (url, data["client_id"], data["client_secret"]) == (
+                "https://oauth2.googleapis.com/token",
+                "jimmy",
+                "made-up",
+            )
+            if self.token_answer:
+                status, body = self.token_answer
+                return httpx.Response(status, json=body)
+            tokens = {"access_token": "access", "scope": self.scope}
+            if data["grant_type"] == "authorization_code":
+                assert (data["code"], data["redirect_uri"]) == ("good", "https://jimmy.test/plug-ins")
+                tokens["refresh_token"] = f"refresh {self.address}"
+            else:
+                assert data["refresh_token"] == f"refresh {self.address}"
+            return httpx.Response(200, json=tokens)
+
+        def get(self, url, params, headers, timeout):
+            assert headers == {"authorization": "Bearer access"}
+            path = url.removeprefix("https://gmail.googleapis.com/gmail/v1/users/me")
+            if path == "/profile":
+                return httpx.Response(200, json={"emailAddress": self.address})
+            if path == "/messages":
+                # Two pages, to check that both are read
+                ids, start = list(self.emails), int(params.get("pageToken", 0))
+                more = {"nextPageToken": str(start + 2)} if start + 2 < len(ids) else {}
+                return httpx.Response(200, json={"messages": [{"id": id} for id in ids[start : start + 2]], **more})
+            id = path.removeprefix("/messages/")
+            self.reads.append(id)
+            if self.fail_reads:
+                self.fail_reads -= 1
+                return httpx.Response(500)
+            received_at, raw = self.emails[id]
+            milliseconds = str(int(received_at.timestamp() * 1000))
+            encoded = base64.urlsafe_b64encode(raw).decode().rstrip("=")
+            return httpx.Response(200, json={"internalDate": milliseconds, "raw": encoded})
+
+    fake = Google()
+    monkeypatch.setattr("api.email_accounts.google.httpx", fake)
+    monkeypatch.setattr("api.email_accounts.google.time.sleep", lambda _: None)
+    return fake
+
+
+@pytest.fixture
+def connect(client, google):
+    """Connects a Gmail account the way the web app does."""
+
+    def connect(address="ana@example.com", user="ana"):
+        headers = {"x-user-id": user}
+        google.address = address
+        url = client.post("/email-accounts/sign-in-link", json={"provider": "GMAIL"}, headers=headers).json()["url"]
+        state = httpx.URL(url).params["state"]
+        return client.post("/email-accounts", json={"code": "good", "state": state}, headers=headers)
+
+    return connect

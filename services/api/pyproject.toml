@@ -6,8 +6,9 @@ requires-python = ">=3.14"
 dependencies = ["jimmy-common", "fastapi>=0.115", "pypdfium2>=5.16", "uvicorn>=0.30"]
 
 [project.optional-dependencies]
-dev = ["moto[ecs,kms,s3]>=5", "pytest>=8", "ruff>=0.12"]
-local = ["moto[kms]>=5", "pixeltable-pgserver>=0.5"]
+lambda = ["awslambdaric>=4"]
+dev = ["moto[ecs,kms,s3,scheduler,secretsmanager,sqs]>=5", "pytest>=8", "ruff>=0.12"]
+local = ["moto[kms,scheduler,secretsmanager,sqs]>=5", "pixeltable-pgserver>=0.5"]
 
 [build-system]
 requires = ["hatchling"]

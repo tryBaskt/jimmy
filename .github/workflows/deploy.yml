@@ -50,7 +50,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
   api:
-    name: API service (image and ECS)
+    name: API service (image, ECS, and Lambdas)
     needs: [platform, frontend]
     runs-on: ubuntu-24.04-arm # the services run on ARM, which costs less
     environment: ${{ github.ref_name }}
@@ -62,12 +62,25 @@ jobs:
           environment: ${{ github.ref_name }}
           aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           aws-region: ${{ env.AWS_REGION }}
-      - uses: ./.github/actions/deploy-stack
+      - id: stack
+        uses: ./.github/actions/deploy-stack
         with:
           stack: api
           environment: ${{ github.ref_name }}
           aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           aws-region: ${{ env.AWS_REGION }}
+
+      - name: Save the Google client in Secrets Manager
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          SECRET_ID: ${{ fromJSON(steps.stack.outputs.outputs-json).google_secret_id.value }}
+        run: |
+          set -euo pipefail
+          : "${GOOGLE_CLIENT_ID:?Add it to the GitHub environment}" "${GOOGLE_CLIENT_SECRET:?Add it to the GitHub environment}"
+          jq -n '{client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET}' > "$RUNNER_TEMP/google.json"
+          aws secretsmanager put-secret-value --secret-id "$SECRET_ID" --secret-string "file://$RUNNER_TEMP/google.json" > /dev/null
+          rm "$RUNNER_TEMP/google.json"
 
   gateway:
     name: Gateway (API Gateway and Lambda)

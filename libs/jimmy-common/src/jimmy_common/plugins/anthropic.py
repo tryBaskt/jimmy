@@ -7,7 +7,8 @@ from jimmy_common.plugins.models import Model
 
 log = logging.getLogger(__name__)
 
-RETRIES = 4
+# With the time limit in plugins.ask, the longest wait still fits in a Lambda's 15 minutes
+RETRIES = 2
 
 
 def key_check(api_key: str) -> tuple[str, dict[str, str]]:
@@ -23,10 +24,12 @@ def has_model(model: str) -> bool:
     return model.startswith("claude-")
 
 
-def ask(api_key: str, model: str, instructions: str, text: str, answer_format: dict) -> str:
+def ask(
+    api_key: str, model: str, instructions: str, text: str, answer_format: dict, timeout: float, retries: int | None
+) -> str:
     import anthropic  # slow to load, and most requests to the service don't need it
 
-    client = anthropic.Anthropic(api_key=api_key, max_retries=RETRIES, timeout=300)
+    client = anthropic.Anthropic(api_key=api_key, max_retries=RETRIES if retries is None else retries, timeout=timeout)
     try:
         response = client.messages.create(
             model=model,

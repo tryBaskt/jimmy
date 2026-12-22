@@ -85,33 +85,41 @@ def list_for_paper(conn: psycopg.Connection, paper_id: UUID) -> list[Check]:
     return [Check(**row) for row in rows]
 
 
-def next_pending(conn: psycopg.Connection, limit: int) -> list[UUID]:
-    """Oldest first, taking turns between users so that one long list doesn't hold up everyone else."""
-    rows = conn.execute(
-        """
-        SELECT c.id
-        FROM watchlist_check c JOIN research_papers p ON p.id = c.research_paper_id
-        WHERE c.status = 'PENDING'
-        ORDER BY row_number() OVER (PARTITION BY p.user_id ORDER BY c.created_at, c.id), c.created_at
-        LIMIT %s
-        """,
-        (limit,),
-    ).fetchall()
-    return [row["id"] for row in rows]
-
-
-def get_pending(conn: psycopg.Connection, check_id: UUID) -> dict | None:
-    """What's needed to run the check, or None if it's no longer PENDING."""
+def mark_sent(conn: psycopg.Connection) -> list[dict]:
+    """Every check that isn't on the queue yet, now marked as sent. Send them before the transaction ends."""
     return conn.execute(
         """
-        SELECT c.llm_model, p.user_id, p.s3_key, w.description, w.counts, w.does_not_count
-        FROM watchlist_check c
-        JOIN research_papers p ON p.id = c.research_paper_id
-        JOIN research_watchlist w ON w.id = c.watchlist_id
-        WHERE c.id = %s AND c.status = 'PENDING'
+        UPDATE watchlist_check c SET sent_at = now()
+        FROM research_papers p
+        WHERE p.id = c.research_paper_id
+          AND c.id IN (
+              SELECT id FROM watchlist_check WHERE status = 'PENDING' AND sent_at IS NULL FOR UPDATE SKIP LOCKED
+          )
+        RETURNING c.id, p.user_id
+        """
+    ).fetchall()
+
+
+def claim(conn: psycopg.Connection, check_id: UUID) -> dict | None:
+    """What's needed to run the check, or None if it isn't PENDING or another Lambda is running it.
+
+    A Lambda can't run for longer than 15 minutes, so a claim older than that was cut off.
+    """
+    return conn.execute(
+        """
+        UPDATE watchlist_check c SET claimed_at = now()
+        FROM research_papers p, research_watchlist w
+        WHERE c.id = %s AND c.status = 'PENDING' AND p.id = c.research_paper_id AND w.id = c.watchlist_id
+          AND (c.claimed_at IS NULL OR c.claimed_at < now() - interval '15 minutes')
+        RETURNING c.llm_model, p.user_id, p.s3_key, w.description, w.counts, w.does_not_count
         """,
         (check_id,),
     ).fetchone()
+
+
+def release(conn: psycopg.Connection, check_id: UUID) -> None:
+    """Let the next try claim it."""
+    conn.execute("UPDATE watchlist_check SET claimed_at = NULL WHERE id = %s", (check_id,))
 
 
 # Both leave the row alone if its idea was removed while the check was running

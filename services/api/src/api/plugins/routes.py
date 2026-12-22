@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, StringConstraints
 
+from api.email_accounts import schedules
 from api.plugins import llm_access
 from jimmy_common import db, keys, plugins
 from jimmy_common.service import UserId
@@ -18,7 +19,7 @@ class Plugin(BaseModel):
     description: str
     logo_file: str
     background_color: str
-    key_url: str
+    key_url: str | None  # None for a plug-in that doesn't use a key
     key_last4: str | None  # None when the user hasn't connected it
 
 
@@ -53,7 +54,9 @@ def list_models(user_id: UserId) -> llm_access.LlmAccess:
 def save_key(plugin_id: str, body: NewKey, user_id: UserId) -> None:
     """Test the user's key, then add or replace it. Also reconnects a plug-in they removed earlier."""
     with db.connect() as conn:
-        if not conn.execute("SELECT 1 FROM plugins WHERE id = %s AND enabled", (plugin_id,)).fetchone():
+        if not conn.execute(
+            "SELECT 1 FROM plugins WHERE id = %s AND enabled AND key_url IS NOT NULL", (plugin_id,)
+        ).fetchone():
             raise HTTPException(404, "No such plug-in")
     try:
         plugins.check_key(plugin_id, body.api_key)
@@ -73,6 +76,7 @@ def save_key(plugin_id: str, body: NewKey, user_id: UserId) -> None:
             """,
             (user_id, plugin_id, encrypted_key, body.api_key[-4:]),
         )
+    schedules.update(user_id)
 
 
 @router.delete("/{plugin_id}/key", status_code=204)
@@ -87,3 +91,4 @@ def remove_key(plugin_id: str, user_id: UserId) -> None:
             """,
             (user_id, plugin_id),
         )
+    schedules.update(user_id)

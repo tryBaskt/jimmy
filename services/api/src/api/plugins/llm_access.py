@@ -3,7 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 from botocore.exceptions import ClientError
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from jimmy_common import db, keys, plugins
 
@@ -22,6 +22,44 @@ class LlmAccess(BaseModel):
 
 class NoKey(Exception):
     """The user has no key saved for this provider."""
+
+
+# What users see when their key doesn't work, for the errors in jimmy_common/plugins/errors.py
+ERRORS = {
+    plugins.KeyRejected: "The provider rejected your saved key.",
+    plugins.OutOfCredit: "Your account with the provider is out of credit.",
+    plugins.RateLimited: "Your account with the provider reached its rate limit.",
+    plugins.ModelUnavailable: "Your key can't use the model this needs.",
+    plugins.ProviderUnavailable: "The provider didn't give an answer.",
+}
+# The ones that can pass by waiting
+TEMPORARY = (plugins.RateLimited, plugins.ProviderUnavailable)
+
+# What reads a user's email and compares papers that look alike. The first one the user has a key for is used.
+RESEARCH_MODELS = {"anthropic": "claude-opus-5-5", "openai": "gpt-6.2-sol"}
+
+
+class ResearchModel(BaseModel):
+    plugin_id: str
+    api_key: str = Field(repr=False)
+    model: str
+
+    def ask(self, instructions: str, text: str, answer_format: dict, **options) -> str:
+        """Like `plugins.ask`."""
+        return plugins.ask(self.plugin_id, self.api_key, self.model, instructions, text, answer_format, **options)
+
+
+def research_model(user_id: str) -> ResearchModel | None:
+    """None if the user has no key for either."""
+    connected = {plugin["id"]: plugin for plugin in _connected(user_id, list(RESEARCH_MODELS))}
+    for plugin_id, model in RESEARCH_MODELS.items():
+        if plugin_id in connected:
+            return ResearchModel(plugin_id=plugin_id, api_key=_decrypt(connected[plugin_id], user_id), model=model)
+    return None
+
+
+def has_research_key(user_id: str) -> bool:
+    return bool(_connected(user_id, list(RESEARCH_MODELS)))
 
 
 def list_models(user_id: str) -> LlmAccess:
@@ -60,10 +98,10 @@ def _connected(user_id: str, plugin_ids: list[str]) -> list[dict]:
             SELECT p.id, p.name, u.encrypted_key
             FROM plugins p
             JOIN user_plugins u ON u.plugin_id = p.id AND u.user_id = %s AND u.status = 'ACTIVE'
-            WHERE p.enabled AND p.id = ANY(%s)
+            WHERE p.enabled AND p.id = ANY(%s::text[])
             ORDER BY p.created_at, p.name
             """,
-            (user_id, plugin_ids),
+            (user_id, f"{{{','.join(plugin_ids)}}}"),
         ).fetchall()
 
 

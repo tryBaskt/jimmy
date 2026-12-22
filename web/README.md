@@ -5,7 +5,8 @@ Jimmy's frontend: React and TypeScript, built with Vite. Users sign in with emai
 and a Plug-ins page (`/plug-ins`),
 with the nav bar on the left. Plug-ins is a grid of company logos; clicking one
 opens a window to add or replace that company's API key, or remove the plug-in. The list comes from the API, and only the
-last 4 characters of a saved key ever come back. While the backend starts up, the page waits and tries again. No sign-up,
+last 4 characters of a saved key ever come back. Gmail opens a window to connect accounts with Google's sign-in, choose
+how often they're scanned for research papers, and remove them. While the backend starts up, the page waits and tries again. No sign-up,
 password reset, or sign-out yet.
 
 Watchlist lists the ideas a user wants to watch for in research. When the page opens, it asks the API which LLMs the user's keys
@@ -15,7 +16,7 @@ and names each new idea: if it's refused, the reason shows under it, and if not,
 
 Research papers is a grid of the papers a user has uploaded, each with the watchlist ideas it matches by at least 50%. Picking a PDF (up to 25 MB) sends it straight to S3, and then the API checks
 that it's a research paper: if not, the page says why and nothing is saved. Clicking a paper opens a window that shows how well
-it matches each watchlist idea, with quotes. While checks are running, the page asks for new results every 3 seconds.
+it matches each watchlist idea, with quotes. Users with a connected email account also have a Scan email button, which looks for new papers right away. While checks are running, the page asks for new results every 3 seconds.
 
 To run it, start the API first (see [services/README.md](../services/README.md)). Locally, everyone who signs in is the
 same user.

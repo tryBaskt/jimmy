@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -58 2100 1280" width="2100" height="1280" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
+<title>Jimmy logic flows</title>
+<defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="20" y="-58" width="2100" height="1280" fill="#fff"/>
+<rect x="50" y="692" width="980" height="500" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="50.0" y="680.0" font-size="16" text-anchor="start"><tspan font-weight="700">Duplicate check, for uploads and emails</tspan></text>
+<rect x="50" y="0" width="980" height="632" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="50.0" y="-12.0" font-size="16" text-anchor="start"><tspan font-weight="700">Research paper checks</tspan></text>
+<rect x="1110" y="0" width="980" height="764" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="1110.0" y="-12.0" font-size="16" text-anchor="start"><tspan font-weight="700">Research papers from email</tspan></text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="790.0,512.0 836.0,512.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1574.0,80.0 1626.0,80.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="540.0,796.0 540.0,836.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="540.0,900.0 540.0,940.0" marker-end="url(#h)"/>
+<rect x="528.0" y="909.0" width="24" height="22" fill="#fff"/>
+<text x="540.0" y="925.0" font-size="14" text-anchor="middle">no</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="790.0,868.0 850.0,868.0" marker-end="url(#h)"/>
+<rect x="804.5" y="857.0" width="31" height="22" fill="#fff"/>
+<text x="820.0" y="873.0" font-size="14" text-anchor="middle">yes</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="540.0,1004.0 540.0,1044.0" marker-end="url(#h)"/>
+<rect x="524.5" y="1013.0" width="31" height="22" fill="#fff"/>
+<text x="540.0" y="1029.0" font-size="14" text-anchor="middle">yes</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="290.0,972.0 230.0,972.0" marker-end="url(#h)"/>
+<rect x="248.0" y="961.0" width="24" height="22" fill="#fff"/>
+<text x="260.0" y="977.0" font-size="14" text-anchor="middle">no</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="790.0,1098.0 928.0,1098.0 928.0,900.0" marker-end="url(#h)"/>
+<rect x="843.5" y="1087.0" width="31" height="22" fill="#fff"/>
+<text x="859.0" y="1103.0" font-size="14" text-anchor="middle">yes</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="290.0,1098.0 152.0,1098.0 152.0,1004.0" marker-end="url(#h)"/>
+<rect x="170.5" y="1087.0" width="101" height="22" fill="#fff"/>
+<text x="221.0" y="1103.0" font-size="14" text-anchor="middle">no, or unsure</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="214.0,124.0 214.0,164.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="214.0,228.0 214.0,268.0" marker-end="url(#h)"/>
+<rect x="198.5" y="237.0" width="31" height="22" fill="#fff"/>
+<text x="214.0" y="253.0" font-size="14" text-anchor="middle">yes</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="354.0,196.0 420.0,196.0" marker-end="url(#h)"/>
+<rect x="375.0" y="185.0" width="24" height="22" fill="#fff"/>
+<text x="387.0" y="201.0" font-size="14" text-anchor="middle">no</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="866.0,124.0 866.0,164.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="866.0,228.0 866.0,268.0" marker-end="url(#h)"/>
+<rect x="850.5" y="237.0" width="31" height="22" fill="#fff"/>
+<text x="866.0" y="253.0" font-size="14" text-anchor="middle">yes</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="726.0,196.0 660.0,196.0" marker-end="url(#h)"/>
+<rect x="681.0" y="185.0" width="24" height="22" fill="#fff"/>
+<text x="693.0" y="201.0" font-size="14" text-anchor="middle">no</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="214.0,356.0 214.0,372.0 540.0,372.0 540.0,388.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="866.0,356.0 866.0,372.0 540.0,372.0 540.0,388.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="540.0,444.0 540.0,468.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1846.0,120.0 1846.0,136.0 1274.0,136.0 1274.0,152.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1846.0,120.0 1846.0,192.0 1926.0,192.0 1926.0,264.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1274.0,240.0 1274.0,264.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1414.0,296.0 1447.0,296.0 1447.0,256.0 1480.0,256.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1414.0,296.0 1447.0,296.0 1447.0,340.0 1480.0,340.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1274.0,328.0 1274.0,414.0 1600.0,414.0 1600.0,500.0" marker-end="url(#h)"/>
+<rect x="1421.5" y="403.0" width="31" height="22" fill="#fff"/>
+<text x="1437.0" y="419.0" font-size="14" text-anchor="middle">PDF</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1926.0,328.0 1926.0,414.0 1600.0,414.0 1600.0,500.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1850.0,532.0 1910.0,532.0" marker-end="url(#h)"/>
+<rect x="1868.0" y="521.0" width="24" height="22" fill="#fff"/>
+<text x="1880.0" y="537.0" font-size="14" text-anchor="middle">no</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1600.0,564.0 1600.0,648.0" marker-end="url(#h)"/>
+<rect x="1584.5" y="595.0" width="31" height="22" fill="#fff"/>
+<text x="1600.0" y="611.0" font-size="14" text-anchor="middle">yes</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="540.0,556.0 540.0,564.0" marker-end="url(#h)"/>
+<rect x="1626.0" y="40.0" width="440.0" height="80.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1846.0" y="63.6" font-size="16" text-anchor="middle">Save the emails in a temporary S3 folder. If the scan</text>
+<text x="1846.0" y="85.2" font-size="16" text-anchor="middle">fails, the retry starts from these. Each one is deleted</text>
+<text x="1846.0" y="106.8" font-size="16" text-anchor="middle">when it's done, or after a day.</text>
+<rect x="290.0" y="732.0" width="500.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="540.0" y="758.4" font-size="16" text-anchor="middle">Kimi K3 has confirmed that</text>
+<text x="540.0" y="780.0" font-size="16" text-anchor="middle">the new file is a research paper</text>
+<rect x="290.0" y="836.0" width="500.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="540.0" y="862.4" font-size="16" text-anchor="middle">Does the user already have</text>
+<text x="540.0" y="884.0" font-size="16" text-anchor="middle">the same file or the same text?</text>
+<rect x="290.0" y="940.0" width="500.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="540.0" y="966.4" font-size="16" text-anchor="middle">Make its vector, and find the user's 3 closest papers.</text>
+<text x="540.0" y="988.0" font-size="16" text-anchor="middle">Are any similar enough?</text>
+<rect x="290.0" y="1044.0" width="500.0" height="108.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="540.0" y="1070.8" font-size="16" text-anchor="middle">Opus 5.5 or GPT-6.2 Sol, on the user's key, compares it</text>
+<text x="540.0" y="1092.4" font-size="16" text-anchor="middle">with each one, and is shown the lines that differ. Is it</text>
+<text x="540.0" y="1114.0" font-size="16" text-anchor="middle">obviously the same report? A new date, rating, price</text>
+<text x="540.0" y="1135.6" font-size="16" text-anchor="middle">target, or estimate means no. No key: save it as new.</text>
+<rect x="850.0" y="836.0" width="156.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="928.0" y="862.4" font-size="16" text-anchor="middle">Duplicate: link to</text>
+<text x="928.0" y="884.0" font-size="16" text-anchor="middle">the saved paper</text>
+<rect x="74.0" y="940.0" width="156.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="152.0" y="966.4" font-size="16" text-anchor="middle">Save it as</text>
+<text x="152.0" y="988.0" font-size="16" text-anchor="middle">a new paper</text>
+<text x="74.0" y="38.0" font-size="16" text-anchor="start"><tspan font-weight="700">When a paper is uploaded</tspan></text>
+<text x="726.0" y="38.0" font-size="16" text-anchor="start"><tspan font-weight="700">When an idea is added</tspan></text>
+<rect x="74.0" y="60.0" width="280.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="214.0" y="86.4" font-size="16" text-anchor="middle">Browser uploads the file</text>
+<text x="214.0" y="108.0" font-size="16" text-anchor="middle">to a temporary S3 folder</text>
+<rect x="74.0" y="164.0" width="280.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="214.0" y="190.4" font-size="16" text-anchor="middle">Kimi K3 checks:</text>
+<text x="214.0" y="212.0" font-size="16" text-anchor="middle">is this a research paper?</text>
+<rect x="74.0" y="268.0" width="280.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="214.0" y="295.6" font-size="16" text-anchor="middle">Unless it's a duplicate, save</text>
+<text x="214.0" y="317.2" font-size="16" text-anchor="middle">the file and its row, with a</text>
+<text x="214.0" y="338.8" font-size="16" text-anchor="middle">PENDING check per active idea</text>
+<rect x="420.0" y="152.0" width="240.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="540.0" y="179.6" font-size="16" text-anchor="middle">Save nothing and show why.</text>
+<text x="540.0" y="201.2" font-size="16" text-anchor="middle">A paper's temporary file</text>
+<text x="540.0" y="222.8" font-size="16" text-anchor="middle">is deleted.</text>
+<rect x="726.0" y="60.0" width="280.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="866.0" y="97.2" font-size="16" text-anchor="middle">User adds an idea</text>
+<rect x="726.0" y="164.0" width="280.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="866.0" y="190.4" font-size="16" text-anchor="middle">Kimi K3 checks:</text>
+<text x="866.0" y="212.0" font-size="16" text-anchor="middle">is this a valid idea?</text>
+<rect x="726.0" y="268.0" width="280.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="866.0" y="295.6" font-size="16" text-anchor="middle">Name and save the idea,</text>
+<text x="866.0" y="317.2" font-size="16" text-anchor="middle">with a PENDING check</text>
+<text x="866.0" y="338.8" font-size="16" text-anchor="middle">for each saved paper</text>
+<rect x="290.0" y="388.0" width="500.0" height="56.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="540.0" y="410.4" font-size="16" text-anchor="middle">The API puts one message per check on the SQS queue.</text>
+<text x="540.0" y="432.0" font-size="16" text-anchor="middle">When it starts, it sends any that were missed.</text>
+<rect x="290.0" y="564.0" width="500.0" height="52.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="540.0" y="584.4" font-size="16" text-anchor="middle">Save each result and mark the check</text>
+<text x="540.0" y="606.0" font-size="16" text-anchor="middle">DONE or FAILED</text>
+<rect x="1134.0" y="32.0" width="440.0" height="96.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1354.0" y="52.8" font-size="16" text-anchor="middle"><tspan font-weight="700">Only runs with an Anthropic or OpenAI key saved</tspan></text>
+<text x="1354.0" y="74.4" font-size="16" text-anchor="middle">A schedule, or the user clicking Scan email, puts a</text>
+<text x="1354.0" y="96.0" font-size="16" text-anchor="middle">message for the email account on the SQS queue. The</text>
+<text x="1354.0" y="117.6" font-size="16" text-anchor="middle">Lambda fetches its emails since the last finished scan.</text>
+<rect x="1134.0" y="152.0" width="280.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1274.0" y="190.4" font-size="16" text-anchor="middle">Opus 5.5 or GPT-6.2 Sol, on the</text>
+<text x="1274.0" y="212.0" font-size="16" text-anchor="middle">user's key, picks out research links</text>
+<rect x="1786.0" y="264.0" width="280.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1926.0" y="290.4" font-size="16" text-anchor="middle">PDFs attached</text>
+<text x="1926.0" y="312.0" font-size="16" text-anchor="middle">to the email</text>
+<rect x="1134.0" y="264.0" width="280.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1274.0" y="290.4" font-size="16" text-anchor="middle">Remove repeats,</text>
+<text x="1274.0" y="312.0" font-size="16" text-anchor="middle">then open each link</text>
+<rect x="1480.0" y="224.0" width="240.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1600.0" y="250.4" font-size="16" text-anchor="middle">Login, or no PDF:</text>
+<text x="1600.0" y="272.0" font-size="16" text-anchor="middle">skip it</text>
+<rect x="1480.0" y="308.0" width="240.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1600.0" y="334.4" font-size="16" text-anchor="middle">Site is down: try again</text>
+<text x="1600.0" y="356.0" font-size="16" text-anchor="middle">once a day, for 3 days</text>
+<rect x="1350.0" y="500.0" width="500.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1600.0" y="526.4" font-size="16" text-anchor="middle">Kimi K3 checks:</text>
+<text x="1600.0" y="548.0" font-size="16" text-anchor="middle">is this a research paper?</text>
+<rect x="1910.0" y="500.0" width="156.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1988.0" y="537.2" font-size="16" text-anchor="middle">Save nothing</text>
+<rect x="1350.0" y="648.0" width="500.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1600.0" y="675.6" font-size="16" text-anchor="middle">If it's a duplicate, link to the paper the user has.</text>
+<text x="1600.0" y="697.2" font-size="16" text-anchor="middle">If not, save it like an upload, with a PENDING check</text>
+<text x="1600.0" y="718.8" font-size="16" text-anchor="middle">for each active idea, sent to the watchlist checks queue.</text>
+<rect x="290.0" y="468.0" width="500.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="540.0" y="495.6" font-size="16" text-anchor="middle">The Lambda runs each check, up to 5 at a time,</text>
+<text x="540.0" y="517.2" font-size="16" text-anchor="middle">on its idea's own model with the user's key.</text>
+<text x="540.0" y="538.8" font-size="16" text-anchor="middle">It skips any that are no longer PENDING.</text>
+<rect x="836.0" y="468.0" width="180.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="926.0" y="495.6" font-size="16" text-anchor="middle">Temporary error:</text>
+<text x="926.0" y="517.2" font-size="16" text-anchor="middle">try up to 3 times,</text>
+<text x="926.0" y="538.8" font-size="16" text-anchor="middle">then FAILED</text>
+</svg>

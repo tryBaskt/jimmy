@@ -22,7 +22,7 @@ def shown(client, user_id="ana"):
 
 
 def test_lists_the_plugins(client):
-    assert shown(client) == {"anthropic": None, "openai": None, "bigdata": None}
+    assert shown(client) == {"anthropic": None, "openai": None, "bigdata": None, "gmail": None}
 
 
 def test_saved_key_is_encrypted_and_only_its_ending_comes_back(client):
@@ -103,5 +103,5 @@ def test_a_failed_replacement_keeps_the_old_key(client, provider):
     assert keys.decrypt(row()["encrypted_key"], "ana", "anthropic") == KEY
 
 
-def test_every_plugin_in_the_database_has_its_file(client):
-    assert set(shown(client)) == set(plugins.PLUGINS)
+def test_every_plugin_with_a_key_has_its_file(client):
+    assert set(shown(client)) - {"gmail"} == set(plugins.PLUGINS)

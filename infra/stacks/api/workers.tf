@@ -1,0 +1,152 @@
+# Work that takes too long for a request. The API puts it on a queue, and Lambdas do it, even after the API has stopped.
+
+locals {
+  image = "${local.platform.repository_urls["api"]}:${var.release}"
+  # A queue's address, without waiting for the queue: the email scans Lambda sends to its own
+  queue_url = "https://sqs.${var.region}.amazonaws.com/${local.account_id}/${local.name}"
+}
+
+# --- Papers compared with watchlist ideas ---
+
+module "watchlist_checks" {
+  source      = "../../modules/queue-worker"
+  name        = "watchlist-checks"
+  environment = var.environment
+  image       = local.image
+  handler     = "api.watchlist_checks.worker.handler"
+  platform    = local.platform
+  memory      = 1024
+  at_once     = 5
+
+  extra_environment = {
+    PAPERS_BUCKET              = aws_s3_bucket.research_papers.id
+    WATCHLIST_CHECKS_QUEUE_URL = "${local.queue_url}-watchlist-checks"
+  }
+  extra_policy_json = data.aws_iam_policy_document.research_papers.json
+}
+
+# --- Research papers from email ---
+
+module "email_scans" {
+  source      = "../../modules/queue-worker"
+  name        = "email-scans"
+  environment = var.environment
+  image       = local.image
+  handler     = "api.email_scans.worker.handler"
+  platform    = local.platform
+  memory      = 2048 # it reads several emails at once, each up to 25 MB
+  at_once     = 5
+
+  extra_environment = {
+    PAPERS_BUCKET              = aws_s3_bucket.research_papers.id
+    GOOGLE_SECRET_ID           = aws_secretsmanager_secret.google.arn
+    EMAIL_SCANS_QUEUE_URL      = "${local.queue_url}-email-scans"
+    WATCHLIST_CHECKS_QUEUE_URL = module.watchlist_checks.queue_url
+  }
+  extra_policy_json = data.aws_iam_policy_document.email_scans.json
+}
+
+data "aws_iam_policy_document" "email_scans" {
+  source_policy_documents = [
+    data.aws_iam_policy_document.bedrock.json,
+    data.aws_iam_policy_document.google.json,
+    data.aws_iam_policy_document.research_papers.json,
+  ]
+
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = [module.watchlist_checks.queue_arn, "arn:aws:sqs:${var.region}:${local.account_id}:${local.name}-email-scans"]
+  }
+}
+
+# The API adds a schedule here for each email account, as often as its user chose
+resource "aws_scheduler_schedule_group" "email_scans" {
+  name = "${local.name}-email-scans"
+}
+
+resource "aws_scheduler_schedule" "retry_links" {
+  name                = "retry-links"
+  description         = "Tries links in emails again if their site was down"
+  group_name          = aws_scheduler_schedule_group.email_scans.name
+  schedule_expression = "rate(1 day)"
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = module.email_scans.queue_arn
+    role_arn = aws_iam_role.email_scan_schedules.arn
+    input    = jsonencode({ retry_links = true })
+  }
+
+  depends_on = [aws_iam_role_policy.email_scan_schedules]
+}
+
+data "aws_iam_policy_document" "scheduler" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["scheduler.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "email_scan_schedules" {
+  name                 = "${local.name}-email-scan-schedules"
+  assume_role_policy   = data.aws_iam_policy_document.scheduler.json
+  permissions_boundary = "arn:aws:iam::${local.account_id}:policy/${local.name}-boundary"
+}
+
+data "aws_iam_policy_document" "email_scan_schedules" {
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = [module.email_scans.queue_arn]
+  }
+}
+
+resource "aws_iam_role_policy" "email_scan_schedules" {
+  name   = "send"
+  role   = aws_iam_role.email_scan_schedules.id
+  policy = data.aws_iam_policy_document.email_scan_schedules.json
+}
+
+# --- Google sign-in ---
+
+# The deploy workflow fills this from the GitHub environment's GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
+resource "aws_secretsmanager_secret" "google" {
+  name        = "${local.name}-google-sign-in"
+  description = "Jimmy's Google client, which users connect Gmail through (client_id and client_secret)"
+}
+
+data "aws_iam_policy_document" "google" {
+  statement {
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [aws_secretsmanager_secret.google.arn]
+  }
+}
+
+# --- What the API needs to hand work over ---
+
+data "aws_iam_policy_document" "hand_over" {
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = [module.watchlist_checks.queue_arn, module.email_scans.queue_arn]
+  }
+
+  statement {
+    actions   = ["scheduler:CreateSchedule", "scheduler:DeleteSchedule", "scheduler:GetSchedule", "scheduler:UpdateSchedule"]
+    resources = ["arn:aws:scheduler:${var.region}:${local.account_id}:schedule/${aws_scheduler_schedule_group.email_scans.name}/*"]
+  }
+
+  statement {
+    actions   = ["iam:PassRole"]
+    resources = [aws_iam_role.email_scan_schedules.arn]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["scheduler.amazonaws.com"]
+    }
+  }
+}
