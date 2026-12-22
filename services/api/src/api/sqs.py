@@ -17,18 +17,13 @@ class TryAgain(Exception):
     """The work failed for now, such as when a provider is down."""
 
 
-def send(queue_url: str, messages: list[tuple[dict, str]], delay_seconds: int = 0) -> None:
+def send(queue_url: str, messages: list[tuple[dict, str]]) -> None:
     """Send (message, user ID) pairs. SQS uses the user ID to give users turns."""
     for batch in batched(messages, 10):
         answer = boto3.client("sqs").send_message_batch(
             QueueUrl=queue_url,
             Entries=[
-                {
-                    "Id": str(number),
-                    "MessageBody": json.dumps(message),
-                    "MessageGroupId": user_id,
-                    "DelaySeconds": delay_seconds,
-                }
+                {"Id": str(number), "MessageBody": json.dumps(message), "MessageGroupId": user_id}
                 for number, (message, user_id) in enumerate(batch)
             ],
         )

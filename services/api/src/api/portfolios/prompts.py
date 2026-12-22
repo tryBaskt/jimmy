@@ -3,7 +3,7 @@
 Raise PROMPT_VERSION whenever anything here changes: it's saved with each profile.
 """
 
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2
 
 # Every profile has all of these, in this order. The user's own reasons are never in it: statements
 # come without comments.
@@ -131,7 +131,7 @@ If there are more decisions than searches, search for the ones that moved the mo
 
 EXPLAIN = """\
 You work out the most likely reasons for one investment decision. You get the trades and their prices, the month's \
-numbers, the investor's earlier decisions in the same securities, and news from the days before.
+numbers, the investor's earlier decisions and changes in the same securities, and news from the days before.
 
 The investor hasn't told anyone why they did it. You are inferring, so weigh the explanations fairly. News that came out \
 at the same time is not proof that it was the reason.
@@ -140,7 +140,7 @@ at the same time is not proof that it was the reason.
   - kind: NEWS, PRICE_MOVE, REBALANCING, NEW_MONEY, SWAP, TAX, or VIEW_CHANGE. Consider the ordinary kinds before NEWS: \
 many trades are only rebalancing, or new money being put to work.
   - reason: one plain sentence.
-  - evidence_ids: the ids of the trades, numbers, earlier decisions, or news that point to it. A NEWS reason needs at \
+  - evidence_ids: the ids of the trades, numbers, earlier decisions, earlier changes, or news that point to it. A NEWS reason needs at \
 least one news id.
   - confidence: HIGH only if the timing, the direction, and the size all fit, and no other explanation fits as well. \
 MEDIUM if it fits but another explanation is also possible. LOW if it's only plausible.
@@ -158,9 +158,10 @@ WRITE_PROFILE = (
 You write a profile of how someone invests, from their brokerage statements. It will be used to choose which research \
 is worth their time, so what they believe and what they are exposed to matters more than a list of what they own.
 
-You get this month's holdings, trades, and decisions, and numbers calculated by software. You also get <last_profile>, \
-and in <history> the numbers and decisions from all the earlier months. Use the numbers as given, and don't work out new \
-ones. The numbers for regions, sectors, and company size are estimates.
+You get the holdings at the end of the latest month, and in <new_months> the numbers, trades, and decisions of each month \
+the investor just added. You also get <last_profile>, and in <history> the numbers and decisions of the months they added \
+before. The new months can be older than the ones in <history>. Together, they are everything there is, so look for what \
+holds across all of them. Software calculated the numbers. Use them as given, and don't work out new ones. The numbers for regions, sectors, and company size are estimates.
 
 Write one entry for each of these traits:
 """
@@ -181,7 +182,7 @@ Every SHOWN or INFERRED trait needs at least one.
 - confidence: HIGH, MEDIUM, or LOW. One trade is an event and not a habit, so call something a pattern only if it \
 happened at least 3 times, and otherwise LOW at most.
 - change: how it differs from the last profile, in one short sentence, or empty if it doesn't or there isn't one. Keep \
-the last profile's finding unless this month's evidence changes it, so that the profile doesn't shift in wording alone. \
+the last profile's finding unless the new months change it, so that the profile doesn't shift in wording alone. \
 An earlier finding is a past reading and not a fact, so correct it if the evidence now says otherwise.
 
 Three things to get right:
@@ -191,7 +192,10 @@ which regions, styles, and assets they choose over simply owning the whole marke
 - For what they avoid, name only gaps that stand out against a broad global portfolio and lasted at least 3 months. It's \
 always INFERRED, because not owning something may just mean they never considered it.
 
-summary: up to 4 sentences on what kind of investor this is, addressed as "you", starting with what sets them apart.
+summary: 2 or 3 sentences on what kind of investor this is, addressed as "you", starting with what sets them apart. Keep \
+it high level: their lasting beliefs, style, and main exposures. Leave out anything about a single month, such as a trade, \
+a changed weight, or what's new since the last profile, and don't name months. Those belong in the traits and decisions. \
+It should still read as true if next month's trades are ordinary ones.
 
 Describe, and don't advise: no suggestions, warnings, or praise."""
 )

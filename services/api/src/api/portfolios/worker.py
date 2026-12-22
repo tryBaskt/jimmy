@@ -1,13 +1,18 @@
-"""Reads the statements and writes the profiles. The API puts a portfolio on a queue when it gets a new statement, and a
-Lambda reads its oldest one, then puts the portfolio back on the queue if there are more."""
+"""The slow work, in a Lambda that takes one message at a time from a queue. There are two kinds:
+
+- `report_id`: read one statement. An upload's statements are read side by side.
+- `portfolio_id`: write the profile for an upload whose statements have all been read.
+"""
 
 import logging
 import os
+from collections.abc import Callable
 from uuid import UUID
 
 from api import sqs
 from api.plugins import llm_access
 from api.portfolios import profiles, prompts, reports, storage
+from api.portfolios.statement import Statement, find_problems, month_of
 from jimmy_common import db, plugins
 
 log = logging.getLogger(__name__)
@@ -17,71 +22,100 @@ class NotStatement(Exception):
     """The file isn't a statement of an investment account."""
 
 
-# What users see when a report can't be read
+class NothingRead(Exception):
+    """None of the upload's statements could be read."""
+
+
+# What users see when something fails
 ERRORS = llm_access.ERRORS | {
     llm_access.NoKey: "You don't have an Anthropic or OpenAI key saved.",
     NotStatement: "This isn't a brokerage statement.",
+    NothingRead: "None of the statements could be read.",
 }
 UNEXPECTED = "Something went wrong."
 
 
-def send_waiting(delay_seconds: int = 0) -> None:
-    """Call this after adding a report. Sends any that aren't on the queue yet, including ones missed earlier."""
+def send_waiting() -> None:
+    """Call this after any change to the uploads or reports. Sends all the work that is ready and isn't on the queue
+    yet, including any missed earlier."""
     try:
         with db.connect() as conn:
-            messages = [({"portfolio_id": str(p["id"])}, p["user_id"]) for p in reports.mark_sent(conn)]
-            sqs.send(os.environ["PORTFOLIO_REPORTS_QUEUE_URL"], messages, delay_seconds)
+            sqs.send(os.environ["PORTFOLIO_REPORTS_QUEUE_URL"], reports.mark_sent(conn))
     except Exception:
-        # The report is already saved, and it's sent the next time
-        log.exception("Could not send the waiting portfolio reports")
+        # It's all saved in the tables, and it's sent the next time
+        log.exception("Could not send the waiting portfolio work")
 
 
 def handler(event: dict, _context) -> dict:
     """The Lambda."""
-    return sqs.receive(
-        event,
-        os.environ["PORTFOLIO_REPORTS_QUEUE_URL"],
-        lambda message, tries: run(UUID(message["portfolio_id"]), tries),
-    )
 
-
-def run(portfolio_id: UUID, tries: int = 1) -> None:
-    with db.connect() as conn:
-        if tries > sqs.MAX_TRIES:
-            report = {"id": reports.find_cut_off(conn, portfolio_id)}
+    def work(message: dict, tries: int) -> None:
+        if "report_id" in message:
+            read_report(UUID(message["report_id"]), tries)
         else:
-            report = reports.claim_next(conn, portfolio_id)
-    if not report or not report["id"]:  # nothing left, or already running, and then it sends the next one itself
-        return
-    month, problem, status = None, None, "DONE"
-    try:
-        if tries > sqs.MAX_TRIES:
-            raise RuntimeError("Cut off every time")
-        month, problem = _read(portfolio_id, report)
-    except llm_access.TEMPORARY as error:
-        if tries < sqs.MAX_TRIES:
-            with db.connect() as conn:
-                reports.release(conn, report["id"])
-            raise sqs.TryAgain from error
-        status, problem = "FAILED", ERRORS[type(error)]
-    except tuple(ERRORS) as error:
-        status, problem = "FAILED", ERRORS[type(error)]
-    except Exception:
-        log.exception("Portfolio report %s failed", report["id"])
-        status, problem = "FAILED", UNEXPECTED
+            write_profile(UUID(message["portfolio_id"]), tries)
+
+    return sqs.receive(event, os.environ["PORTFOLIO_REPORTS_QUEUE_URL"], work)
+
+
+def read_report(report_id: UUID, tries: int = 1) -> None:
     with db.connect() as conn:
-        reports.finish(conn, portfolio_id, report["id"], status, month, problem)
+        report = reports.claim_report(conn, report_id)
+    if not report:
+        return
+
+    def release():
+        with db.connect() as conn:
+            reports.release_report(conn, report_id)
+
+    found, problem = _try(lambda: _read(report), tries, release)
+    with db.connect() as conn:
+        if found:
+            problems = find_problems(found)
+            problem = f"Doesn't add up: {', and '.join(problems)}." if problems else None
+            reports.finish_report(conn, report_id, "DONE", month_of(found), problem)
+        else:
+            reports.finish_report(conn, report_id, "FAILED", None, problem)
     send_waiting()
 
 
-def _read(portfolio_id: UUID, report: dict) -> tuple[str, str | None]:
-    """Write the profile. Returns the statement's month, and what didn't add up, if anything."""
-    from api.portfolios import workflow  # slow to load, and the API doesn't need it
+def _read(report: dict) -> Statement:
+    from api.portfolios import reading  # slow to load, and the API doesn't need it
 
-    user_id = report["user_id"]
-    model = llm_access.research_model(user_id)
-    if not model:
-        raise llm_access.NoKey
+    found = reading.run(_model(report["user_id"]), storage.read_report(report["s3_key"]))
+    if not found:
+        raise NotStatement
+    storage.save_reading(report["id"], found.model_dump_json())
+    return found
+
+
+def write_profile(portfolio_id: UUID, tries: int = 1) -> None:
+    with db.connect() as conn:
+        find = reports.find_cut_off_upload if tries > sqs.MAX_TRIES else reports.claim_upload
+        upload = find(conn, portfolio_id)
+        report_ids = reports.list_read(conn, upload["id"]) if upload else []
+    if not upload:  # already written, or another Lambda is writing one, and then it sends the next one itself
+        return
+
+    def release():
+        with db.connect() as conn:
+            reports.release_upload(conn, upload["id"])
+
+    _, problem = _try(lambda: _write(portfolio_id, upload, report_ids), tries, release)
+    with db.connect() as conn:
+        reports.finish_upload(conn, portfolio_id, upload["id"], problem)
+    for report_id in report_ids:
+        storage.delete_reading(report_id)
+    send_waiting()
+
+
+def _write(portfolio_id: UUID, upload: dict, report_ids: list[UUID]) -> None:
+    from api.portfolios import workflow
+
+    if not report_ids:
+        raise NothingRead
+    user_id = upload["user_id"]
+    model = _model(user_id)
     try:
         news_key = llm_access.key_for(user_id, "bigdata")
     except llm_access.NoKey, plugins.KeyRejected:
@@ -89,19 +123,44 @@ def _read(portfolio_id: UUID, report: dict) -> tuple[str, str | None]:
     result = workflow.run(
         model=model,
         news_key=news_key,
-        file=storage.read_report(report["s3_key"]),
-        history=profiles.list_for_portfolio(portfolio_id),
+        statements=[Statement.model_validate_json(storage.read_reading(report_id)) for report_id in report_ids],
+        saved=profiles.list_for_portfolio(portfolio_id),
     )
-    if not result:
-        raise NotStatement
     profiles.save(
         portfolio_id=portfolio_id,
         user_id=user_id,
-        report_id=report["id"],
+        upload_id=upload["id"],
         report_month=result.month,
         months_covered=result.months_covered,
         prompt_version=prompts.PROMPT_VERSION,
         llm_model=model.model,
         profile=result.profile,
     )
-    return result.month, f"Doesn't add up: {', and '.join(result.problems)}." if result.problems else None
+
+
+def _model(user_id: str) -> llm_access.ResearchModel:
+    model = llm_access.research_model(user_id)
+    if not model:
+        raise llm_access.NoKey
+    return model
+
+
+def _try[Result](
+    work: Callable[[], Result], tries: int, release: Callable[[], None]
+) -> tuple[Result | None, str | None]:
+    """Returns what `work` does, and what to tell the user if it failed. Raises sqs.TryAgain if it's worth another try."""
+    if tries > sqs.MAX_TRIES:
+        log.error("A Lambda was cut off every time")
+        return None, UNEXPECTED
+    try:
+        return work(), None
+    except llm_access.TEMPORARY as error:
+        if tries < sqs.MAX_TRIES:
+            release()
+            raise sqs.TryAgain from error
+        return None, ERRORS[type(error)]
+    except tuple(ERRORS) as error:
+        return None, ERRORS[type(error)]
+    except Exception:
+        log.exception("Portfolio work failed")
+        return None, UNEXPECTED

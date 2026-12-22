@@ -170,31 +170,32 @@
 <text x="74.0" y="930.9" font-size="14" text-anchor="start">{</text>
 <text x="82.4" y="949.8" font-size="14" text-anchor="start">"api_key": "sk-ant-..."</text>
 <text x="74.0" y="968.7" font-size="14" text-anchor="start">}</text>
-<text x="1459.9" y="1502.0" font-size="12" text-anchor="start">jimmy-dev2-portfolio-reports(</text>
-<text x="1459.9" y="1518.2" font-size="12" text-anchor="start">id,</text>
-<text x="1459.9" y="1534.4" font-size="12" text-anchor="start">portfolio_id: the portfolio it was uploaded to,</text>
-<text x="1459.9" y="1550.6" font-size="12" text-anchor="start">file_name,</text>
-<text x="1459.9" y="1566.8" font-size="12" text-anchor="start">s3_key,</text>
-<text x="1459.9" y="1583.0" font-size="12" text-anchor="start">file_hash: unique per portfolio,</text>
-<text x="1459.9" y="1599.2" font-size="12" text-anchor="start">report_month: empty until read,</text>
-<text x="1459.9" y="1615.4" font-size="12" text-anchor="start">status: PENDING | DONE | FAILED,</text>
-<text x="1459.9" y="1631.6" font-size="12" text-anchor="start">problem: what failed, or didn't add up,</text>
-<text x="1459.9" y="1647.8" font-size="12" text-anchor="start">created_at,</text>
-<text x="1459.9" y="1664.0" font-size="12" text-anchor="start">updated_at</text>
-<text x="1459.9" y="1680.2" font-size="12" text-anchor="start">)</text>
+<text x="1815.9" y="1502.0" font-size="12" text-anchor="start">jimmy-dev2-portfolio-reports(</text>
+<text x="1815.9" y="1518.2" font-size="12" text-anchor="start">id,</text>
+<text x="1815.9" y="1534.4" font-size="12" text-anchor="start">portfolio_id: the portfolio it was uploaded to,</text>
+<text x="1815.9" y="1550.6" font-size="12" text-anchor="start">upload_id: from portfolio-uploads,</text>
+<text x="1815.9" y="1566.8" font-size="12" text-anchor="start">file_name,</text>
+<text x="1815.9" y="1583.0" font-size="12" text-anchor="start">s3_key,</text>
+<text x="1815.9" y="1599.2" font-size="12" text-anchor="start">file_hash: unique per portfolio,</text>
+<text x="1815.9" y="1615.4" font-size="12" text-anchor="start">report_month: empty until read,</text>
+<text x="1815.9" y="1631.6" font-size="12" text-anchor="start">status: PENDING | DONE | FAILED,</text>
+<text x="1815.9" y="1647.8" font-size="12" text-anchor="start">problem: what failed, or didn't add up,</text>
+<text x="1815.9" y="1664.0" font-size="12" text-anchor="start">created_at,</text>
+<text x="1815.9" y="1680.2" font-size="12" text-anchor="start">updated_at</text>
+<text x="1815.9" y="1696.4" font-size="12" text-anchor="start">)</text>
 <text x="1103.9" y="1812.0" font-size="12" text-anchor="start">jimmy-dev2-portfolio-profiles(</text>
 <text x="1103.9" y="1828.2" font-size="12" text-anchor="start">portfolio_id: partition key, from portfolios,</text>
 <text x="1103.9" y="1844.4" font-size="12" text-anchor="start">created_at: sort key,</text>
 <text x="1103.9" y="1860.6" font-size="12" text-anchor="start">user_id,</text>
-<text x="1103.9" y="1876.8" font-size="12" text-anchor="start">report_id: the report that led to it, from portfolio-reports,</text>
-<text x="1103.9" y="1893.0" font-size="12" text-anchor="start">report_month,</text>
-<text x="1103.9" y="1909.2" font-size="12" text-anchor="start">months_covered: how many reports are behind it,</text>
+<text x="1103.9" y="1876.8" font-size="12" text-anchor="start">upload_id: the upload that led to it, from portfolio-uploads,</text>
+<text x="1103.9" y="1893.0" font-size="12" text-anchor="start">report_month: the latest one,</text>
+<text x="1103.9" y="1909.2" font-size="12" text-anchor="start">months_covered: how many months are behind it,</text>
 <text x="1103.9" y="1925.4" font-size="12" text-anchor="start">prompt_version: goes up whenever any prompt changes,</text>
 <text x="1103.9" y="1941.6" font-size="12" text-anchor="start">llm_model,</text>
 <text x="1103.9" y="1957.8" font-size="12" text-anchor="start">profile: always in the same format</text>
 <text x="1103.9" y="1974.0" font-size="12" text-anchor="start">)</text>
 <text x="1103.9" y="1990.2" font-size="12" text-anchor="start"></text>
-<text x="1103.9" y="2006.4" font-size="12" text-anchor="start">A new report adds a new profile. Old ones never change.</text>
+<text x="1103.9" y="2006.4" font-size="12" text-anchor="start">A new upload adds a new profile. Old ones never change.</text>
 <text x="1103.9" y="2022.6" font-size="12" text-anchor="start">The newest one is the one users see.</text>
 <text x="74.0" y="1022.0" font-size="16" text-anchor="start"><tspan font-weight="700">3. Remove a plug-in: DELETE /plugins/{id}/key</tspan></text>
 <text x="1459.9" y="1812.0" font-size="12" text-anchor="start"><tspan font-weight="700">profile, the same format every time</tspan></text>
@@ -213,12 +214,15 @@
 <text x="1467.1" y="2022.6" font-size="12" text-anchor="start">"holdings": [</text>
 <text x="1474.3" y="2038.8" font-size="12" text-anchor="start">{"symbol", "name", "weight_pct", "about"}</text>
 <text x="1467.1" y="2055.0" font-size="12" text-anchor="start">],</text>
-<text x="1467.1" y="2071.2" font-size="12" text-anchor="start">"numbers": {"Largest 5 holdings": "59%", ...},</text>
-<text x="1467.1" y="2087.4" font-size="12" text-anchor="start">"decisions": [</text>
-<text x="1474.3" y="2103.6" font-size="12" text-anchor="start">{"title", "changes", "summary",</text>
-<text x="1477.9" y="2119.8" font-size="12" text-anchor="start">"reasons", "sources"}</text>
-<text x="1467.1" y="2136.0" font-size="12" text-anchor="start">]</text>
-<text x="1459.9" y="2152.2" font-size="12" text-anchor="start">}</text>
+<text x="1467.1" y="2071.2" font-size="12" text-anchor="start">"months": [  // one for each month in the upload</text>
+<text x="1474.3" y="2087.4" font-size="12" text-anchor="start">{</text>
+<text x="1481.5" y="2103.6" font-size="12" text-anchor="start">"month": "2026-10",</text>
+<text x="1481.5" y="2119.8" font-size="12" text-anchor="start">"numbers": {"Largest 5 holdings": "59%", ...},</text>
+<text x="1481.5" y="2136.0" font-size="12" text-anchor="start">"decisions": [{"title", "changes", "summary",</text>
+<text x="1535.5" y="2152.2" font-size="12" text-anchor="start">"reasons", "sources"}]</text>
+<text x="1474.3" y="2168.4" font-size="12" text-anchor="start">}</text>
+<text x="1467.1" y="2184.6" font-size="12" text-anchor="start">]</text>
+<text x="1459.9" y="2200.8" font-size="12" text-anchor="start">}</text>
 <text x="1103.9" y="1502.0" font-size="12" text-anchor="start">jimmy-dev2-portfolios(</text>
 <text x="1103.9" y="1518.2" font-size="12" text-anchor="start">id,</text>
 <text x="1103.9" y="1534.4" font-size="12" text-anchor="start">user_id,</text>
@@ -242,7 +246,8 @@
 <rect x="900.0" y="550.0" width="280.0" height="64.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="1040.0" y="576.4" font-size="16" text-anchor="middle">Lambda</text>
 <text x="1040.0" y="598.0" font-size="16" text-anchor="middle">portfolio profiles, with LangGraph</text>
-<text x="1040.0" y="634.0" font-size="12" text-anchor="middle">One report at a time for each portfolio</text>
+<text x="1040.0" y="634.0" font-size="12" text-anchor="middle">Reads reports side by side, then writes one</text>
+<text x="1040.0" y="650.2" font-size="12" text-anchor="middle">profile per upload</text>
 <text x="74.0" y="3605.0" font-size="16" text-anchor="start"><tspan font-weight="700">1. List portfolios: GET /portfolios</tspan></text>
 <text x="74.0" y="3635.0" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="3653.9" font-size="14" text-anchor="start">Lists the user's portfolios, each with its name and latest statement month.</text>
@@ -258,19 +263,29 @@
 <text x="74.0" y="3957.0" font-size="16" text-anchor="start"><tspan font-weight="700">4. Upload the file: POST to that link</tspan></text>
 <text x="74.0" y="3987.0" font-size="14" text-anchor="start">Request body: the PDF</text>
 <text x="74.0" y="4005.9" font-size="14" text-anchor="start">Goes straight from the browser to S3, without the Authorization header.</text>
-<text x="74.0" y="4053.0" font-size="16" text-anchor="start"><tspan font-weight="700">5. Add the report: POST /portfolios/{id}/reports</tspan></text>
+<text x="74.0" y="4053.0" font-size="16" text-anchor="start"><tspan font-weight="700">5. Add the reports as one upload: POST /portfolios/{id}/uploads</tspan></text>
 <text x="74.0" y="4083.0" font-size="14" text-anchor="start">Request body</text>
 <text x="74.0" y="4101.9" font-size="14" text-anchor="start">{</text>
-<text x="82.4" y="4120.8" font-size="14" text-anchor="start">"upload_id": "9b41d7e0-...",</text>
-<text x="82.4" y="4139.7" font-size="14" text-anchor="start">"file_name": "october.pdf"</text>
-<text x="74.0" y="4158.6" font-size="14" text-anchor="start">}</text>
-<text x="74.0" y="4177.5" font-size="14" text-anchor="start">Saves the report as PENDING, and puts a message on the SQS queue. The Lambda then reads it and writes a new profile.</text>
-<text x="74.0" y="4196.4" font-size="14" text-anchor="start">A file that's already in the portfolio isn't added again.</text>
+<text x="82.4" y="4120.8" font-size="14" text-anchor="start">"files": [{"file_id": "9b41d7e0-...", "file_name": "october.pdf"}, ...]</text>
+<text x="74.0" y="4139.7" font-size="14" text-anchor="start">}</text>
+<text x="74.0" y="4158.6" font-size="14" text-anchor="start">Saves the upload and its reports as PENDING, and puts a message for each report on the SQS queue. The Lambda reads them,</text>
+<text x="74.0" y="4177.5" font-size="14" text-anchor="start">and writes one new profile once all of them are read. Files that can't be read, or are already in the portfolio, are left out.</text>
 <text x="74.0" y="4261.0" font-size="16" text-anchor="start"><tspan font-weight="700">6. Open one: GET /portfolios/{id}</tspan></text>
 <text x="74.0" y="1272.4" font-size="16" text-anchor="start"><tspan font-weight="700">1. List the watchlist: GET /watchlist</tspan></text>
 <text x="74.0" y="4291.0" font-size="14" text-anchor="start">No request body</text>
-<text x="74.0" y="4309.9" font-size="14" text-anchor="start">Returns the newest profile, the decisions from all of its profiles, and its reports with their status and a link to each PDF.</text>
-<text x="74.0" y="4328.8" font-size="14" text-anchor="start">The page asks again every few seconds while any report is PENDING.</text>
+<text x="74.0" y="4309.9" font-size="14" text-anchor="start">Returns the newest profile, the decisions from every month, and its reports with their status and a link to each PDF.</text>
+<text x="74.0" y="4328.8" font-size="14" text-anchor="start">The page asks again every few seconds while any upload is PENDING.</text>
+<text x="1459.9" y="1502.0" font-size="12" text-anchor="start">jimmy-dev2-portfolio-uploads(</text>
+<text x="1459.9" y="1518.2" font-size="12" text-anchor="start">id,</text>
+<text x="1459.9" y="1534.4" font-size="12" text-anchor="start">portfolio_id: the portfolio it was uploaded to,</text>
+<text x="1459.9" y="1550.6" font-size="12" text-anchor="start">status: PENDING | DONE | FAILED,</text>
+<text x="1459.9" y="1566.8" font-size="12" text-anchor="start">problem: why its profile wasn't written,</text>
+<text x="1459.9" y="1583.0" font-size="12" text-anchor="start">created_at,</text>
+<text x="1459.9" y="1599.2" font-size="12" text-anchor="start">updated_at</text>
+<text x="1459.9" y="1615.4" font-size="12" text-anchor="start">)</text>
+<text x="1459.9" y="1631.6" font-size="12" text-anchor="start"></text>
+<text x="1459.9" y="1647.8" font-size="12" text-anchor="start">One upload can have many reports. It gets one profile,</text>
+<text x="1459.9" y="1664.0" font-size="12" text-anchor="start">once all of them have been read.</text>
 <text x="74.0" y="1302.4" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="1352.4" font-size="16" text-anchor="start"><tspan font-weight="700">2. Add an idea: POST /watchlist</tspan></text>
 <text x="74.0" y="1382.4" font-size="14" text-anchor="start">Request body (counts and does_not_count are optional)</text>

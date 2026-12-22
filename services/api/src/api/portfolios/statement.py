@@ -112,7 +112,7 @@ PERIOD = re.compile(rf"(?:{DATE}|[A-Z][a-z]{{2,8}}\.? \d{{1,2}})\s*(?:to|through
 
 
 def find_month(pages: list[str]) -> str | None:
-    """A quick guess at the month from the first pages, to put several statements in order. Reading one corrects it."""
+    """A quick guess at the month from the first pages, to show until the statement has been read."""
     text = "\n".join(pages[:3])
     dates = PERIOD.findall(text) or re.findall(DATE, text)
     months = [month for found in dates if (month := _month(found))]

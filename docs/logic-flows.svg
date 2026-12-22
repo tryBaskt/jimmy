@@ -7,7 +7,7 @@
 <rect x="1110" y="824" width="980" height="256" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="1110.0" y="812.0" font-size="16" text-anchor="start"><tspan font-weight="700">Sign-up</tspan></text>
 <rect x="50" y="1252" width="2040" height="440" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
-<text x="50.0" y="1240.0" font-size="16" text-anchor="start"><tspan font-weight="700">Portfolio profile: a LangGraph graph in a Lambda, one report at a time for each portfolio, oldest month first</tspan></text>
+<text x="50.0" y="1240.0" font-size="16" text-anchor="start"><tspan font-weight="700">Portfolio profile: LangGraph graphs in a Lambda. An upload's reports are read side by side, then one profile is written for all of them</tspan></text>
 <rect x="50" y="0" width="980" height="632" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="-12.0" font-size="16" text-anchor="start"><tspan font-weight="700">Research paper checks</tspan></text>
 <rect x="1110" y="0" width="980" height="764" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
@@ -114,25 +114,25 @@
 <text x="1354.0" y="1002.4" font-size="16" text-anchor="middle">The website asks the API to save the user</text>
 <text x="1354.0" y="1024.0" font-size="16" text-anchor="middle">in the users table</text>
 <rect x="74.0" y="1284.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="294.0" y="1319.6" font-size="16" text-anchor="middle">The user uploads monthly reports (PDFs)</text>
-<text x="294.0" y="1341.2" font-size="16" text-anchor="middle">to a portfolio. The API saves them, and puts</text>
+<text x="294.0" y="1319.6" font-size="16" text-anchor="middle">The user uploads one or more monthly reports (PDFs).</text>
+<text x="294.0" y="1341.2" font-size="16" text-anchor="middle">The API saves them as one upload, and puts</text>
 <text x="294.0" y="1362.8" font-size="16" text-anchor="middle">one message per report on an SQS queue.</text>
 <rect x="566.0" y="1284.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="786.0" y="1319.6" font-size="16" text-anchor="middle"><tspan font-weight="700">AI reads the report</tspan></text>
-<text x="786.0" y="1341.2" font-size="16" text-anchor="middle">Positions and trades. They're used</text>
-<text x="786.0" y="1362.8" font-size="16" text-anchor="middle">for this run, and never saved.</text>
+<text x="786.0" y="1319.6" font-size="16" text-anchor="middle"><tspan font-weight="700">AI reads each report</tspan></text>
+<text x="786.0" y="1341.2" font-size="16" text-anchor="middle">Positions and trades. They're kept until</text>
+<text x="786.0" y="1362.8" font-size="16" text-anchor="middle">the profile is written, and then deleted.</text>
 <rect x="1058.0" y="1284.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
 <text x="1278.0" y="1319.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Code checks that it adds up</tspan></text>
 <text x="1278.0" y="1341.2" font-size="16" text-anchor="middle">Positions must match the report's own total.</text>
 <text x="1278.0" y="1362.8" font-size="16" text-anchor="middle">If not, the AI reads it once more. Then it's flagged.</text>
 <rect x="1550.0" y="1284.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="1770.0" y="1319.6" font-size="16" text-anchor="middle"><tspan font-weight="700">AI describes new holdings</tspan></text>
+<text x="1770.0" y="1319.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Once every report is read: AI describes new holdings</tspan></text>
 <text x="1770.0" y="1341.2" font-size="16" text-anchor="middle">Asset class, regions, sectors, and style.</text>
 <text x="1770.0" y="1362.8" font-size="16" text-anchor="middle">Only those that aren't in the last profile.</text>
 <rect x="1550.0" y="1424.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="1770.0" y="1459.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Code calculates, and picks meaningful changes</tspan></text>
+<text x="1770.0" y="1459.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Code calculates each month, and picks its changes</tspan></text>
 <text x="1770.0" y="1481.2" font-size="16" text-anchor="middle">Trades that moved a weight by 2 points or more.</text>
-<text x="1770.0" y="1502.8" font-size="16" text-anchor="middle">With none, go straight to the profile.</text>
+<text x="1770.0" y="1502.8" font-size="16" text-anchor="middle">With none in any month, go straight to the profile.</text>
 <rect x="1058.0" y="1424.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
 <text x="1278.0" y="1470.4" font-size="16" text-anchor="middle"><tspan font-weight="700">AI groups the changes into decisions</tspan></text>
 <text x="1278.0" y="1492.0" font-size="16" text-anchor="middle">and plans which are worth a search</text>
@@ -145,8 +145,8 @@
 <text x="294.0" y="1481.2" font-size="16" text-anchor="middle">Likely reasons, or "not clear". It can ask for</text>
 <text x="294.0" y="1502.8" font-size="16" text-anchor="middle">one more search, if any are left.</text>
 <rect x="74.0" y="1564.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="294.0" y="1599.6" font-size="16" text-anchor="middle"><tspan font-weight="700">AI writes the next profile</tspan></text>
-<text x="294.0" y="1621.2" font-size="16" text-anchor="middle">From this report, and the portfolio's</text>
+<text x="294.0" y="1599.6" font-size="16" text-anchor="middle"><tspan font-weight="700">AI writes one profile for the upload</tspan></text>
+<text x="294.0" y="1621.2" font-size="16" text-anchor="middle">From all of its months, and the portfolio's</text>
 <text x="294.0" y="1642.8" font-size="16" text-anchor="middle">earlier profiles</text>
 <rect x="566.0" y="1564.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
 <text x="786.0" y="1599.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Code checks the evidence, and saves</tspan></text>

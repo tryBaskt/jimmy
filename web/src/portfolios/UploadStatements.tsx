@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { addStatement, ApiError, uploadStatement, type PortfolioDetails } from '../api'
+import { addUpload, ApiError, uploadStatement, type PortfolioDetails } from '../api'
 
 const MAX_BYTES = 25 * 1024 * 1024
+// The most the API takes in one upload
+const MAX_FILES = 24
 
 /** The portfolio's name, with the button beside it and any problems below. Picking files uploads them straight away. */
 export function UploadStatements({ portfolio, onAdded }: { portfolio: PortfolioDetails; onAdded: () => void }) {
@@ -12,19 +14,19 @@ export function UploadStatements({ portfolio, onAdded }: { portfolio: PortfolioD
   const [problems, setProblems] = useState<string[]>([])
 
   const upload = async (files: File[]) => {
+    if (files.length > MAX_FILES) return setProblems([`Upload at most ${MAX_FILES} statements at a time.`])
     const found: string[] = []
     setUploading(true)
     setNeedsKey(false)
     setProblems([])
 
-    // They're all uploaded before any is added, so that the API has them all when it picks the oldest month to start with
-    const uploaded: { id: string; name: string }[] = []
+    const uploaded: { file_id: string; file_name: string }[] = []
     for (const file of files) {
       if (file.type !== 'application/pdf') found.push(`${file.name} isn't a PDF.`)
       else if (file.size > MAX_BYTES) found.push(`${file.name} is larger than 25 MB.`)
       else
         try {
-          uploaded.push({ id: await uploadStatement(portfolio.id, file), name: file.name })
+          uploaded.push({ file_id: await uploadStatement(portfolio.id, file), file_name: file.name })
         } catch (e) {
           if (e instanceof ApiError && e.status === 409) {
             setNeedsKey(true)
@@ -33,14 +35,12 @@ export function UploadStatements({ portfolio, onAdded }: { portfolio: PortfolioD
           found.push(`${file.name} didn't upload. Try again.`)
         }
     }
-    for (const { id, name } of uploaded)
+    if (uploaded.length)
       try {
-        await addStatement(portfolio.id, id, name)
-      } catch (e) {
-        const status = e instanceof ApiError ? e.status : undefined
-        if (e instanceof ApiError && status === 400) found.push(`${name} wasn't added. ${e.detail}`)
-        else if (status === 409) found.push(`You already added ${name}.`)
-        else found.push(`Something went wrong. Reload the page to see if ${name} was added.`)
+        const refused = await addUpload(portfolio.id, uploaded)
+        found.push(...refused.map(({ file_name, reason }) => `${file_name} wasn't added. ${reason}`))
+      } catch {
+        found.push('Something went wrong. Reload the page to see if your statements were added.')
       }
 
     setProblems(found)

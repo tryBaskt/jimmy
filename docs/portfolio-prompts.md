@@ -1,7 +1,7 @@
 # Portfolio profile: prompts
 
-A user uploads monthly statements, and Jimmy writes a new profile of how
-they invest after each one.
+A user uploads one or more monthly statements together, and Jimmy writes one
+new profile of how they invest once all of them have been read.
 
 ## Which step does what
 
@@ -17,7 +17,9 @@ they invest after each one.
 | 8. Write the next profile | **Prompt 6** | |
 | 9. Check that every claim points to something real, and save the profile | Code | |
 
-Step 5 is skipped in a month without meaningful changes, and so are 6 and 7.
+Steps 1 and 2 run for each statement, side by side. The rest run once for the upload, when every statement has been read. A statement
+that fails is left out, and if they all fail, there's no new profile. Steps 5 to 7 run for each month at the same time, and are
+skipped for a month without meaningful changes.
 
 **Meaningful** means the user traded it, and either:
 - it's a new position or a full exit of at least 2% of the portfolio, or
@@ -30,26 +32,27 @@ the start.
 
 ## What is saved
 
-Positions and trades are used for the run and then dropped. What stays is the PDF in S3, and:
+Positions and trades are kept in S3 until the profile is written, and then deleted. What stays is the PDF in S3, and:
 
 | Table | Where | What it holds |
 |---|---|---|
 | `portfolios` | Postgres (RDS) | One row for each portfolio, with the name the user gave it |
-| `portfolio_reports` | Postgres (RDS) | Each uploaded file, and whether it's been read |
-| `jimmy-dev2-portfolio-profiles` | DynamoDB | A new profile after each statement. Old ones never change. |
+| `portfolio_uploads` | Postgres (RDS) | The statements a user uploaded together, and whether their profile has been written |
+| `portfolio_reports` | Postgres (RDS) | Each uploaded file, the upload it was part of, and whether it's been read |
+| `jimmy-dev2-portfolio-profiles` | DynamoDB | A new profile after each upload. Old ones never change. |
 
 The user uploads each statement to a portfolio they've named. If a PDF covers more than one account, each is checked on its own, and
-together they count as that portfolio.
+together they count as that portfolio. So do two statements for the same month in one upload.
 
 Anything with a strict format goes in Postgres. A profile is mostly written by a model, so it's one document in DynamoDB. It holds the
-summary, the traits, the holdings with their weights, the main numbers, and that month's decisions.
+summary, the traits, the holdings with their weights, and the main numbers and decisions of each month in the upload.
 
 **Every profile has the same format**, with the same 24 traits in the same order, so that a model can read earlier profiles and
 compare them. A trait with nothing to say is still there, with the status `NEEDS_MORE` or `NOT_AVAILABLE`.
 
 **`prompt_version`** is one number for the whole set of prompts, kept next to them in the code. It goes up when any prompt changes,
 and is saved with each profile. The model that wrote it is saved too. Prompts can change, but the format shouldn't: if it has to,
-earlier profiles need converting.
+earlier profiles need converting. `profiles.py` does that for version 1, which wrote one profile for each statement.
 
 ## Rules for every prompt
 
@@ -71,8 +74,8 @@ Their full text is in [prompts.py](../services/api/src/api/portfolios/prompts.py
 | 2. Read it again (`READ_AGAIN`) | The PDF, the first answer, and what doesn't add up | The same as prompt 1 |
 | 3. Describe holdings (`DESCRIBE`) | Symbols and names | What each one is, its asset class, regions, sectors, company size, styles, currency, and what moves its price |
 | 4. Group the changes (`GROUP`) | The month's meaningful changes, and how many searches are left | Decisions, each with a title, its changes, and a search if one is worth it. Code sets the dates: from 14 days before the first trade to the day of the last one. |
-| 5. Explain one decision (`EXPLAIN`) | Its trades, the month's numbers, earlier decisions in the same securities, and the news | Up to 3 reasons with evidence and confidence, a summary, and one more search if it needs it |
-| 6. Write the next profile (`WRITE_PROFILE`) | This month's holdings, numbers, trades, and decisions, the last profile, and the numbers and decisions of all the earlier ones | A summary and the 24 traits |
+| 5. Explain one decision (`EXPLAIN`) | Its trades, the month's numbers, earlier decisions and changes in the same securities, and the news | Up to 3 reasons with evidence and confidence, a summary, and one more search if it needs it |
+| 6. Write the next profile (`WRITE_PROFILE`) | The latest holdings, the numbers, trades, and decisions of each month in the upload, the last profile, and the numbers and decisions of the months added before | A summary and the 24 traits |
 
 An empty string stands for anything missing, because the models' JSON schemas allow only a few fields to be null.
 

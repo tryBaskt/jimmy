@@ -7,7 +7,7 @@ import pytest
 from made_up import ABOUT, OCTOBER, SEPTEMBER
 
 from api import pdf
-from api.portfolios import prompts, routes, worker
+from api.portfolios import prompts, worker
 
 
 @pytest.fixture
@@ -117,20 +117,25 @@ def with_news(ana, bigdata):
 
 
 @pytest.fixture
-def portfolio(ana, monkeypatch):
-    monkeypatch.setattr(routes, "WAIT_FOR_MORE_SECONDS", 0)
+def portfolio(ana):
     return ana.post("/portfolios", json={"name": "Long-term"}).json()["id"]
 
 
 @pytest.fixture
-def add_report(ana, portfolio, make_pdf):
-    """Uploads a statement the way the web app does."""
+def add_upload(ana, portfolio, make_pdf):
+    """Uploads statements together, the way the web app does. Returns why any were refused, by file name. Give a file to
+    use it instead of a made-up statement for that month."""
 
-    def add(month, file=None):
-        upload_id = ana.post(f"/portfolios/{portfolio}/reports/upload-link").json()["upload_id"]
-        file = file or make_pdf(f"{month} statement\n{month}-01 to {month}-28")
-        boto3.client("s3").put_object(Bucket="reports", Key=f"temporary/ana/{upload_id}.pdf", Body=file)
-        return ana.post(f"/portfolios/{portfolio}/reports", json={"upload_id": upload_id, "file_name": f"{month}.pdf"})
+    def add(*months, **files):
+        uploaded = []
+        for name in [*months, *files]:
+            file_id = ana.post(f"/portfolios/{portfolio}/reports/upload-link").json()["upload_id"]
+            file = files.get(name) or make_pdf(f"{name} statement\n{name[:7]}-01 to {name[:7]}-28")
+            boto3.client("s3").put_object(Bucket="reports", Key=f"temporary/ana/{file_id}.pdf", Body=file)
+            uploaded.append({"file_id": file_id, "file_name": f"{name}.pdf"})
+        answer = ana.post(f"/portfolios/{portfolio}/uploads", json={"files": uploaded})
+        assert answer.status_code == 200
+        return {refusal["file_name"]: refusal["reason"] for refusal in answer.json()["refused"]}
 
     return add
 
