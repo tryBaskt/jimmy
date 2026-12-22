@@ -11,14 +11,15 @@ from uuid import UUID
 
 from botocore.exceptions import BotoCoreError, ClientError
 
-from api import kimi, sqs
+from api import kimi, pdf, sqs
 from api.email_accounts import google
 from api.email_scans import saved_emails, scans
 from api.email_scans.download import NoPdf, SiteDown, download_pdf
 from api.email_scans.find_links import find_links
 from api.email_scans.parse import Email, parse
 from api.plugins import llm_access
-from api.research_papers import intake, paper_check, pdf, storage
+from api.research_papers import intake, paper_check
+from api.uploads import MAX_BYTES
 from api.watchlist_checks import worker as watchlist_checks
 from jimmy_common import db, keys
 
@@ -218,7 +219,7 @@ def _read_email(account: dict, scan_id: UUID, message_id: str, model: llm_access
 
 def _attached(email: Email, paper: dict) -> bytes:
     file = email.pdfs[paper["file_name"]]
-    if len(file) > storage.MAX_BYTES:
+    if len(file) > MAX_BYTES:
         raise NoPdf("The file is over 25 MB.")
     return file
 

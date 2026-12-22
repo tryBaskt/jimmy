@@ -25,6 +25,36 @@ module "watchlist_checks" {
   extra_policy_json = data.aws_iam_policy_document.research_papers.json
 }
 
+# --- Portfolio profiles from monthly statements ---
+
+module "portfolio_reports" {
+  source      = "../../modules/queue-worker"
+  name        = "portfolio-reports"
+  environment = var.environment
+  image       = local.image
+  handler     = "api.portfolios.worker.handler"
+  platform    = local.platform
+  memory      = 1024
+  at_once     = 5
+
+  extra_environment = {
+    PORTFOLIO_REPORTS_BUCKET    = aws_s3_bucket.portfolio_reports.id
+    PORTFOLIO_REPORTS_QUEUE_URL = "${local.queue_url}-portfolio-reports"
+    PORTFOLIO_PROFILES_TABLE    = aws_dynamodb_table.portfolio_profiles.name
+  }
+  extra_policy_json = data.aws_iam_policy_document.portfolio_reports.json
+}
+
+data "aws_iam_policy_document" "portfolio_reports" {
+  source_policy_documents = [data.aws_iam_policy_document.portfolios.json]
+
+  # To itself, for the portfolio's next statement
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = ["arn:aws:sqs:${var.region}:${local.account_id}:${local.name}-portfolio-reports"]
+  }
+}
+
 # --- Research papers from email ---
 
 module "email_scans" {
@@ -132,7 +162,7 @@ data "aws_iam_policy_document" "google" {
 data "aws_iam_policy_document" "hand_over" {
   statement {
     actions   = ["sqs:SendMessage"]
-    resources = [module.watchlist_checks.queue_arn, module.email_scans.queue_arn]
+    resources = [module.watchlist_checks.queue_arn, module.portfolio_reports.queue_arn, module.email_scans.queue_arn]
   }
 
   statement {

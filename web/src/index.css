@@ -621,6 +621,221 @@ button.remove:hover {
   gap: 6px;
 }
 
+.back {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+.tabs {
+  display: flex;
+  gap: 28px;
+  margin-top: 28px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  margin-bottom: -1px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-weight: 400;
+  color: var(--muted);
+  background: none;
+}
+
+.tabs button[aria-selected='true'] {
+  border-color: var(--ink);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.lead {
+  max-width: 44ch;
+  margin-top: 36px;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.trait-group {
+  margin-top: 48px;
+}
+
+.trait-group h2 {
+  padding-bottom: 14px;
+}
+
+.trait {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+  gap: 0 32px;
+  align-items: start;
+  padding: 18px 0 20px;
+  border-top: 1px solid var(--line);
+}
+
+.trait h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.trait small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.trait-finding {
+  max-width: 62ch;
+  overflow-wrap: anywhere;
+}
+
+.trait-change {
+  margin-top: 8px;
+}
+
+.trait-change b {
+  font-weight: 600;
+  color: var(--connected);
+}
+
+button.link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 24px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--link);
+  background: none;
+}
+
+.trait-evidence {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.trait-evidence li {
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+
+.trait-evidence span {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.needs-more {
+  margin-top: 40px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.decision-month {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 0 32px;
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+}
+
+.decision-month:first-child {
+  border-top: 0;
+}
+
+.decision + .decision {
+  margin-top: 32px;
+}
+
+.decision h3 {
+  max-width: 52ch;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.decision p {
+  max-width: 68ch;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.decision ul {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 4px;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.decision li {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) 44px 32px 44px;
+}
+
+.decision li > :nth-child(2) {
+  text-align: right;
+}
+
+.decision li > :nth-child(3) {
+  text-align: center;
+}
+
+.decision b {
+  font-weight: 600;
+}
+
+.decision .sources {
+  font-size: 15px;
+}
+
+.statements {
+  width: 100%;
+  margin-top: 20px;
+  border-collapse: collapse;
+}
+
+.statements th {
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--muted);
+}
+
+.statements th,
+.statements td {
+  padding: 14px 16px 14px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.statements td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+.statements th:first-child {
+  width: 200px;
+}
+
+.statements th:nth-child(2) {
+  width: 260px;
+}
+
 @media (max-width: 760px) {
   .layout {
     flex-direction: column;
@@ -662,6 +877,34 @@ button.remove:hover {
 
   .checks li {
     grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .trait {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 16px;
+  }
+
+  .trait-finding {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .trait-evidence li {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .decision-month {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .statements th:first-child {
+    width: 28%;
+  }
+
+  .statements th:nth-child(2) {
+    width: 38%;
   }
 
   .tiles {

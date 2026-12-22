@@ -79,6 +79,53 @@ export interface Check {
   error: string | null
 }
 
+export interface PortfolioSummary {
+  id: string
+  name: string
+  /** Such as 2026-10. null until it has a statement. */
+  latest_month: string | null
+}
+
+export interface Trait {
+  status: 'SHOWN' | 'INFERRED' | 'NEEDS_MORE' | 'NOT_AVAILABLE'
+  finding: string
+  confidence: 'HIGH' | 'MEDIUM' | 'LOW'
+  /** The page is null for evidence that isn't on one page, such as a calculated number */
+  evidence: { text: string; month: string; page: number | null }[]
+  /** What's new since the last profile */
+  change: string | null
+}
+
+export interface Decision {
+  title: string
+  changes: { symbol: string; name: string; before_pct: number; after_pct: number }[]
+  summary: string
+  sources: { headline: string; source: string; date: string; url: string | null }[]
+}
+
+export interface Statement {
+  id: string
+  file_name: string
+  /** Opens the PDF, for an hour */
+  url: string
+  /** null until it's read, if the API couldn't tell */
+  report_month: string | null
+  status: 'PENDING' | 'DONE' | 'FAILED'
+  /** Why it failed, or what doesn't add up */
+  problem: string | null
+}
+
+export interface PortfolioDetails {
+  id: string
+  name: string
+  /** The latest month's. null until a statement has been read. */
+  profile: { month: string; summary: string; traits: Record<string, Trait> } | null
+  /** Newest month first */
+  decisions: { month: string; decisions: Decision[] }[]
+  /** Newest month first */
+  reports: Statement[]
+}
+
 // When running locally, Vite passes /api on to services/api/local.py
 const API_URL = import.meta.env.VITE_API_URL ?? '/api'
 
@@ -173,8 +220,8 @@ export const removeIdea = async (id: string) => {
 export const listPapers = async (): Promise<Paper[]> => (await request('GET', '/research-papers')).json()
 
 /** Sends the file straight to S3, since it can be too big for the API. Returns its upload ID. */
-export const uploadPaper = async (file: File): Promise<string> => {
-  const { upload_id, url, fields } = await (await request('POST', '/research-papers/upload-link')).json()
+const upload = async (linkPath: string, file: File): Promise<string> => {
+  const { upload_id, url, fields } = await (await request('POST', linkPath)).json()
   const form = new FormData()
   for (const [name, value] of Object.entries<string>(fields)) form.append(name, value)
   // S3 ignores anything after the file
@@ -184,9 +231,29 @@ export const uploadPaper = async (file: File): Promise<string> => {
   return upload_id
 }
 
+export const uploadPaper = (file: File) => upload('/research-papers/upload-link', file)
+
 /** The API checks that it's a research paper first. It answers 400 with the reason if it isn't. */
 export const addPaper = async (uploadId: string, fileName: string): Promise<Paper> =>
   (await request('POST', '/research-papers', { upload_id: uploadId, file_name: fileName })).json()
 
 export const listChecks = async (paperId: string): Promise<Check[]> =>
   (await request('GET', `/research-papers/${paperId}/checks`)).json()
+
+export const listPortfolios = async (): Promise<PortfolioSummary[]> => (await request('GET', '/portfolios')).json()
+
+/** The API answers 409 if the user already has a portfolio with this name. */
+export const createPortfolio = async (name: string): Promise<PortfolioSummary> =>
+  (await request('POST', '/portfolios', { name })).json()
+
+export const getPortfolio = async (id: string): Promise<PortfolioDetails> =>
+  (await request('GET', `/portfolios/${id}`)).json()
+
+/** The API answers 409 if the user has no Anthropic or OpenAI key. */
+export const uploadStatement = (portfolioId: string, file: File) =>
+  upload(`/portfolios/${portfolioId}/reports/upload-link`, file)
+
+/** The API reads it later, and the portfolio's reports say when it's done. */
+export const addStatement = async (portfolioId: string, uploadId: string, fileName: string) => {
+  await request('POST', `/portfolios/${portfolioId}/reports`, { upload_id: uploadId, file_name: fileName })
+}

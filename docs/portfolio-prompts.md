@@ -1,0 +1,89 @@
+# Portfolio profile: prompts
+
+A user uploads monthly statements, and Jimmy writes a new profile of how
+they invest after each one.
+
+## Which step does what
+
+| Step | Done by | Bigdata.com |
+|---|---|---|
+| 1. Read the statement | **Prompt 1** | |
+| 2. Check that it adds up. If not, read it again once | Code, then **prompt 2** | |
+| 3. Describe holdings that aren't in the last profile | **Prompt 3** | |
+| 4. Calculate the numbers, and pick the meaningful changes | Code | |
+| 5. Group the changes into decisions, and plan the searches | **Prompt 4** | |
+| 6. Search | Code | At most 3 searches a month |
+| 7. Explain each decision | **Prompt 5** | At most 1 more search each, within the 3 |
+| 8. Write the next profile | **Prompt 6** | |
+| 9. Check that every claim points to something real, and save the profile | Code | |
+
+Step 5 is skipped in a month without meaningful changes, and so are 6 and 7.
+
+**Meaningful** means the user traded it, and either:
+- it's a new position or a full exit of at least 2% of the portfolio, or
+- the trading moved its weight by at least 2 points, not counting its share of any money added or taken out.
+
+Price moves, reinvested dividends, and regular deposits spread over everything don't count.
+
+One statement is enough to find these. It lists the closing positions and the month's trades, so code works out what was held at
+the start.
+
+## What is saved
+
+Positions and trades are used for the run and then dropped. What stays is the PDF in S3, and:
+
+| Table | Where | What it holds |
+|---|---|---|
+| `portfolios` | Postgres (RDS) | One row for each portfolio, with the name the user gave it |
+| `portfolio_reports` | Postgres (RDS) | Each uploaded file, and whether it's been read |
+| `jimmy-dev2-portfolio-profiles` | DynamoDB | A new profile after each statement. Old ones never change. |
+
+The user uploads each statement to a portfolio they've named. If a PDF covers more than one account, each is checked on its own, and
+together they count as that portfolio.
+
+Anything with a strict format goes in Postgres. A profile is mostly written by a model, so it's one document in DynamoDB. It holds the
+summary, the traits, the holdings with their weights, the main numbers, and that month's decisions.
+
+**Every profile has the same format**, with the same 24 traits in the same order, so that a model can read earlier profiles and
+compare them. A trait with nothing to say is still there, with the status `NEEDS_MORE` or `NOT_AVAILABLE`.
+
+**`prompt_version`** is one number for the whole set of prompts, kept next to them in the code. It goes up when any prompt changes,
+and is saved with each profile. The model that wrote it is saved too. Prompts can change, but the format shouldn't: if it has to,
+earlier profiles need converting.
+
+## Rules for every prompt
+
+- **Code does the arithmetic.** Prompts 4 to 6 get finished numbers, and are told not to work out their own.
+- **Every claim has an id.** For each run, code gives every position, trade, number, and source an id such as `T14`. Claims cite ids,
+  and code drops claims whose ids don't exist. It then saves each one as short text with its month and page, such as "Gold fund, 12% of the portfolio" from page 2 of October.
+- **"Unknown" is a good answer.** There's no commentary, so a reason is always inferred, never stated by the user.
+- **Private details stay out of Bigdata.com.** Searches are about the market. They never mention the user, their account, or their amounts.
+- **The format is enforced by a JSON schema**, as in the watchlist checks, so the prompts describe what each field means and not how to write JSON.
+- They're written to work with both Claude and GPT models, on the user's own key.
+
+## The prompts
+
+Their full text is in [prompts.py](../services/api/src/api/portfolios/prompts.py).
+
+| Prompt | Gets | Returns |
+|---|---|---|
+| 1. Read the statement (`READ`) | The PDF | For each account: the period, the opening and closing value, the cash, the positions, and the activity |
+| 2. Read it again (`READ_AGAIN`) | The PDF, the first answer, and what doesn't add up | The same as prompt 1 |
+| 3. Describe holdings (`DESCRIBE`) | Symbols and names | What each one is, its asset class, regions, sectors, company size, styles, currency, and what moves its price |
+| 4. Group the changes (`GROUP`) | The month's meaningful changes, and how many searches are left | Decisions, each with a title, its changes, and a search if one is worth it. Code sets the dates: from 14 days before the first trade to the day of the last one. |
+| 5. Explain one decision (`EXPLAIN`) | Its trades, the month's numbers, earlier decisions in the same securities, and the news | Up to 3 reasons with evidence and confidence, a summary, and one more search if it needs it |
+| 6. Write the next profile (`WRITE_PROFILE`) | This month's holdings, numbers, trades, and decisions, the last profile, and the numbers and decisions of all the earlier ones | A summary and the 24 traits |
+
+An empty string stands for anything missing, because the models' JSON schemas allow only a few fields to be null.
+
+### The traits, and what these statements can show
+
+| Trait | From these statements |
+|---|---|
+| Asset mix, regions, sectors, company size, currency, concentration | Shown |
+| Turnover | Shown, by code |
+| Trading behavior, performance drivers | Shown for one month, and across months from earlier profiles |
+| Style, approach, themes, type of company favored, macro views, hidden bets, what they avoid | Inferred |
+| Objective (instead of mandate), key beliefs | Inferred only, because there's no commentary |
+| Holding period, style drift, changing views, risk, behavior under stress | Need several months |
+| Catalysts | Only where a decision's likely reason was an event |

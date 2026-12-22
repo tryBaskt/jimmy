@@ -5,6 +5,8 @@ import { Login } from './account/Login'
 import { SignUp } from './account/SignUp'
 import { saveUser } from './api'
 import { PlugIns } from './plug-ins/PlugIns'
+import { Portfolio } from './portfolios/Portfolio'
+import { Portfolios } from './portfolios/Portfolios'
 import { ResearchPapers } from './ResearchPapers'
 import { Watchlist } from './Watchlist'
 
@@ -43,6 +45,7 @@ export function App() {
   return (
     <div className="layout">
       <nav>
+        <NavLink to="/portfolios">Portfolios</NavLink>
         <NavLink to="/watchlist">Watchlist</NavLink>
         <NavLink to="/research-papers">Research papers</NavLink>
         <NavLink to="/plug-ins">Plug-ins</NavLink>
@@ -53,6 +56,8 @@ export function App() {
       <main>
         <Routes>
           <Route path="/" element={null} />
+          <Route path="/portfolios" element={<Portfolios />} />
+          <Route path="/portfolios/:id" element={<Portfolio />} />
           <Route path="/watchlist" element={<Watchlist />} />
           <Route path="/research-papers" element={<ResearchPapers />} />
           <Route path="/plug-ins" element={<PlugIns />} />

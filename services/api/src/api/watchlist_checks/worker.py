@@ -4,9 +4,9 @@ import logging
 import os
 from uuid import UUID
 
-from api import sqs
+from api import pdf, sqs
 from api.plugins import llm_access
-from api.research_papers import pdf, storage
+from api.research_papers import storage
 from api.watchlist_checks import checks
 from api.watchlist_checks.compare import compare
 from jimmy_common import db, plugins

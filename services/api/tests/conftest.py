@@ -48,7 +48,22 @@ def client(monkeypatch):
         monkeypatch.setenv("PAPERS_BUCKET", "papers")
         boto3.client("s3").create_bucket(Bucket="papers")
         sqs = boto3.client("sqs")
-        for name in ("WATCHLIST_CHECKS", "EMAIL_SCANS"):
+        monkeypatch.setenv("PORTFOLIO_REPORTS_BUCKET", "reports")
+        boto3.client("s3").create_bucket(Bucket="reports")
+        monkeypatch.setenv("PORTFOLIO_PROFILES_TABLE", "profiles")
+        boto3.client("dynamodb").create_table(
+            TableName="profiles",
+            BillingMode="PAY_PER_REQUEST",
+            KeySchema=[
+                {"AttributeName": "portfolio_id", "KeyType": "HASH"},
+                {"AttributeName": "created_at", "KeyType": "RANGE"},
+            ],
+            AttributeDefinitions=[
+                {"AttributeName": "portfolio_id", "AttributeType": "S"},
+                {"AttributeName": "created_at", "AttributeType": "S"},
+            ],
+        )
+        for name in ("WATCHLIST_CHECKS", "EMAIL_SCANS", "PORTFOLIO_REPORTS"):
             url = sqs.create_queue(QueueName=name)["QueueUrl"]
             arn = sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
             monkeypatch.setenv(f"{name}_QUEUE_URL", url)
