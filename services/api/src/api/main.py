@@ -1,5 +1,4 @@
-from pathlib import Path
-
+from api import migrate
 from api.email_accounts import routes as email_accounts
 from api.plugins import routes as plugins
 from api.portfolios import routes as portfolios
@@ -16,7 +15,7 @@ def send_waiting() -> None:
     portfolio_reports.send_waiting()
 
 
-app = create_app("api", Path(__file__).parent / "migrations", on_start=send_waiting)
+app = create_app("api", migrate.FOLDER, on_start=send_waiting)
 app.include_router(users.router)
 app.include_router(plugins.router)
 app.include_router(watchlist.router)

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 
 import boto3
@@ -9,6 +10,9 @@ import psycopg
 from psycopg.rows import dict_row
 
 from jimmy_common import data_api
+
+# A statement, up to its semicolon. Semicolons inside text and comments don't count.
+STATEMENT = re.compile(r"(?:'[^']*'|--[^\n]*|[^;'])+")
 
 
 def connect() -> psycopg.Connection | data_api.Connection:
@@ -40,5 +44,11 @@ def migrate(service: str, folder: Path) -> None:
         done = {row["file"] for row in db.execute("SELECT file FROM schema_migrations WHERE service = %s", (service,))}
         for path in sorted(folder.glob("*.sql")):
             if path.name not in done:
-                db.execute(path.read_text())
+                for statement in _split(path.read_text()):
+                    db.execute(statement)
                 db.execute("INSERT INTO schema_migrations (service, file) VALUES (%s, %s)", (service, path.name))
+
+
+def _split(sql: str) -> list[str]:
+    """The file's statements: the Data API only takes one at a time. It can't split functions written with $$."""
+    return [part for part in STATEMENT.findall(sql) if re.sub(r"--[^\n]*", "", part).strip()]

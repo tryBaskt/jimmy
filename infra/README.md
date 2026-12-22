@@ -6,7 +6,7 @@ Terraform for Jimmy, deployed only by GitHub Actions. The branch is the environm
 |---|---|
 | `envs/` | One settings file per environment |
 | `stacks/platform` | What every service shares: network, Aurora, ECS cluster, image repositories, and the KMS key |
-| `stacks/api` | The main backend service, the S3 buckets for research papers and portfolio statements, the DynamoDB table for portfolio profiles, the queues and Lambdas for watchlist and portfolio checks, email scans, and portfolio profiles, and the schedules for email scans |
+| `stacks/api` | The main backend service, the S3 buckets for research papers and portfolio statements, the DynamoDB table for portfolio profiles, the queues and Lambdas for watchlist and portfolio checks, email scans, and portfolio profiles, the Lambda that updates the tables on each deploy (`migrations.tf`), and the schedules for email scans |
 | `stacks/gateway` | API Gateway, and the Lambda that starts services and passes requests on |
 | `stacks/frontend` | CloudFront and the S3 buckets for the website and plug-in logos |
 | `modules/ecs-service` | One ECS service. Every backend service uses it. |

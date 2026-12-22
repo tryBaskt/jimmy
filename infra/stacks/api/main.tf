@@ -20,7 +20,7 @@ module "service" {
   source      = "../../modules/ecs-service"
   name        = "api"
   environment = var.environment
-  release     = var.release
+  release     = local.ready_release
   platform    = local.platform
 
   extra_environment = {

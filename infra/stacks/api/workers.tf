@@ -1,7 +1,7 @@
 # Work that takes too long for a request. The API puts it on a queue, and Lambdas do it, even after the API has stopped.
 
 locals {
-  image = "${local.platform.repository_urls["api"]}:${var.release}"
+  image = "${local.platform.repository_urls["api"]}:${local.ready_release}"
   # A queue's address, without waiting for the queue: the email scans Lambda sends to its own
   queue_url = "https://sqs.${var.region}.amazonaws.com/${local.account_id}/${local.name}"
 }
