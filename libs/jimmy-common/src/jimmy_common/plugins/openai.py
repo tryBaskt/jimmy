@@ -1,5 +1,6 @@
 """OpenAI: GPT models."""
 
+import base64
 import logging
 import re
 
@@ -49,16 +50,29 @@ def has_model(model: str) -> bool:
 
 
 def ask(
-    api_key: str, model: str, instructions: str, text: str, answer_format: dict, timeout: float, retries: int | None
+    api_key: str,
+    model: str,
+    instructions: str,
+    text: str,
+    answer_format: dict,
+    timeout: float,
+    retries: int | None,
+    pdf: bytes | None,
 ) -> str:
     import openai  # slow to load, and most requests to the service don't need it
 
+    question = text
+    if pdf:
+        data = f"data:application/pdf;base64,{base64.b64encode(pdf).decode()}"
+        # High detail, so that small print in charts can be read
+        file = {"type": "input_file", "filename": "paper.pdf", "file_data": data, "detail": "high"}
+        question = [{"role": "user", "content": [file, {"type": "input_text", "text": text}]}]
     client = openai.OpenAI(api_key=api_key, max_retries=RETRIES if retries is None else retries, timeout=timeout)
     try:
         response = client.responses.create(
             model=model,
             instructions=instructions,
-            input=text,
+            input=question,
             max_output_tokens=16_000,  # includes the model's thinking
             text={"format": {"type": "json_schema", "name": "answer", "schema": answer_format, "strict": True}},
             store=False,

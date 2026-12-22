@@ -6,7 +6,7 @@ from uuid import UUID
 
 from api import sqs
 from api.plugins import llm_access
-from api.research_papers import storage
+from api.research_papers import pdf, storage
 from api.watchlist_checks import checks
 from api.watchlist_checks.compare import compare
 from jimmy_common import db, plugins
@@ -77,4 +77,5 @@ def _compare(check: dict) -> checks.Result:
         raise plugins.ModelUnavailable
     api_key = llm_access.key_for(check["user_id"], plugin_id)
     idea = {"idea": check["description"], "counts": check["counts"], "does_not_count": check["does_not_count"]}
-    return compare(plugin_id, api_key, model, storage.read_pages(check["s3_key"]), idea)
+    paper = pdf.copy_to_send(storage.read_pdf(check["s3_key"]))
+    return compare(plugin_id, api_key, model, paper, storage.read_pages(check["s3_key"]), idea)

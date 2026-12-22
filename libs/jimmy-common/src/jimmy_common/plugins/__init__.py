@@ -4,7 +4,7 @@ a free request that only reads, given as its address and the headers that carry 
 For an LLM provider, that request is its list of models, and the file also has:
 - `read_models`, which picks out the LLMs
 - `has_model`, which says if a model is this provider's
-- `ask`, which sends text to a model and returns JSON in the format asked for
+- `ask`, which sends text, and a PDF if there is one, to a model and returns JSON in the format asked for
 """
 
 import logging
@@ -60,13 +60,14 @@ def ask(
     answer_format: dict,
     timeout: float = 240,
     retries: int | None = None,
+    pdf: bytes | None = None,
 ) -> str:
     """Ask the user's own model, on their key. Returns JSON that fits `answer_format`, a JSON schema.
 
     Raises any of the errors in errors.py. The provider's library waits and tries again first where that can help.
-    `timeout` is in seconds, for each try.
+    `timeout` is in seconds, for each try. The model gets the text of each page of the PDF, and a picture of it.
     """
-    return PLUGINS[plugin_id].ask(api_key, model, instructions, text, answer_format, timeout, retries)
+    return PLUGINS[plugin_id].ask(api_key, model, instructions, text, answer_format, timeout, retries, pdf)
 
 
 def _get(plugin_id: str, api_key: str) -> httpx.Response:

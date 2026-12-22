@@ -53,6 +53,10 @@ def save_paper(user_id: str, file: bytes, pages: list[str]) -> str:
     return key
 
 
+def read_pdf(key: str) -> bytes:
+    return _s3().get_object(Bucket=_bucket(), Key=key)["Body"].read()
+
+
 def read_pages(key: str) -> list[str]:
     return json.loads(_s3().get_object(Bucket=_bucket(), Key=_text_key(key))["Body"].read())
 

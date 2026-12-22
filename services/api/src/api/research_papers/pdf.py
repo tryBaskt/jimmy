@@ -1,11 +1,14 @@
-"""Gets the text out of a PDF."""
+"""Gets the text out of a PDF, and makes the copy that models read."""
 
+import io
 from threading import Lock
 
 import pypdfium2
 
 # About 130 full pages, or 100,000 tokens. Keeps a very long paper within what every model can read, and its cost down.
 MAX_CHARACTERS = 400_000
+# The most that Claude models with a smaller context window accept
+MAX_PAGES_TO_SEND = 100
 
 # The PDF library can only do one thing at a time
 _lock = Lock()
@@ -39,3 +42,13 @@ def read_pages(file: bytes) -> list[str]:
     if not any(pages):
         raise Unreadable("It has no text we can read, which usually means it's a scan.")
     return pages
+
+
+def copy_to_send(file: bytes) -> bytes:
+    """The first MAX_PAGES_TO_SEND pages, without encryption: providers refuse encrypted files, and research is often
+    encrypted to stop editing, even when it opens without a password."""
+    with _lock, pypdfium2.PdfDocument(file) as document, pypdfium2.PdfDocument.new() as copy:
+        copy.import_pages(document, list(range(min(len(document), MAX_PAGES_TO_SEND))))
+        output = io.BytesIO()
+        copy.save(output)
+        return output.getvalue()
