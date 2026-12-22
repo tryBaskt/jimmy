@@ -6,7 +6,7 @@ Terraform for Jimmy, deployed only by GitHub Actions. The branch is the environm
 |---|---|
 | `envs/` | One settings file per environment |
 | `stacks/platform` | What every service shares: network, Aurora, ECS cluster, image repositories, and the KMS key |
-| `stacks/api` | The main backend service |
+| `stacks/api` | The main backend service, and the S3 bucket for research papers |
 | `stacks/gateway` | API Gateway, and the Lambda that starts services and passes requests on |
 | `stacks/frontend` | CloudFront and the S3 buckets for the website and plug-in logos |
 | `modules/ecs-service` | One ECS service. Every backend service uses it. |

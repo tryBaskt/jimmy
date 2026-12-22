@@ -221,6 +221,147 @@ main {
   font-weight: 400;
 }
 
+.papers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 24px;
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+button.paper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+  color: inherit;
+  background: #fff;
+}
+
+button.paper:hover {
+  border-color: var(--field-line);
+  background: var(--panel);
+}
+
+.paper-name {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.paper-name + .paper-match {
+  margin-top: 8px;
+}
+
+.paper-match {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.paper-match span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.paper-match b {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.paper-date {
+  margin-top: auto;
+  padding-top: 10px;
+  color: var(--muted);
+}
+
+dialog.results {
+  width: min(760px, calc(100% - 32px));
+}
+
+.results-header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 24px 28px 16px;
+  background: #fff;
+}
+
+.results-header h2 {
+  min-width: 0;
+  padding-top: 9px;
+  overflow-wrap: anywhere;
+}
+
+.upload-problem {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+
+.paper-failed {
+  padding: 0 28px 28px;
+}
+
+.checks {
+  margin: 0;
+  padding: 0 28px 12px;
+  list-style: none;
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 68ch);
+  gap: 0 16px;
+  padding: 12px 0 20px;
+}
+
+.checks h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.match {
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.direction {
+  font-weight: 550;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+blockquote {
+  margin: 12px 0 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+  font-size: 15px;
+}
+
+blockquote footer {
+  color: var(--muted);
+}
+
 .writing::after {
   content: '';
   display: inline-block;
@@ -405,6 +546,33 @@ button.remove:hover {
 
   main {
     padding: 28px 24px;
+  }
+
+  .papers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  button.paper {
+    min-height: 190px;
+    padding: 14px;
+  }
+
+  .paper-name {
+    font-size: 16px;
+  }
+
+  /* Stays on screen while scrolling, so a long name is cut to leave room for the results */
+  .results-header h2 {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 17px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .checks li {
+    grid-template-columns: 56px minmax(0, 1fr);
   }
 
   .tiles {

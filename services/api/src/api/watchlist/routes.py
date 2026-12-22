@@ -7,8 +7,10 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException
 from pydantic import AfterValidator, BaseModel, StringConstraints
 
-from api import idea_check
-from api.plugins import list_models
+from api import kimi
+from api.plugins import llm_access
+from api.watchlist import idea_check
+from api.watchlist_checks import checks, worker
 from jimmy_common import db
 from jimmy_common.service import UserId
 
@@ -25,7 +27,7 @@ class NewIdea(BaseModel):
     description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
     counts: Detail = None
     does_not_count: Detail = None
-    llm_model: str  # checks research for this idea later
+    llm_model: str  # checks research papers for this idea
 
 
 class Idea(NewIdea):
@@ -48,9 +50,12 @@ def list_ideas(user_id: UserId) -> list[Idea]:
 
 @router.post("", status_code=201)
 def add_idea(body: NewIdea, user_id: UserId) -> Idea:
-    """Check the idea and that the user's keys can use the model, then name the idea and save it."""
+    """Check the idea and that the user's keys can use the model, then name the idea and save it.
+
+    Every paper the user already has is then checked against it, in the background.
+    """
     with ThreadPoolExecutor() as pool:
-        access = pool.submit(list_models, user_id)
+        access = pool.submit(llm_access.list_models, user_id)
         name = pool.submit(idea_check.name_idea, body.description, body.counts, body.does_not_count)
     access = access.result()
     if body.llm_model not in [model.id for model in access.models]:
@@ -61,22 +66,29 @@ def add_idea(body: NewIdea, user_id: UserId) -> Idea:
         name = name.result()
     except idea_check.NotAnIdea as refusal:
         raise HTTPException(400, str(refusal))
-    except idea_check.CheckUnavailable:
+    except kimi.KimiUnavailable:
         raise HTTPException(502, "Couldn't check the idea")
     with db.connect() as conn:
-        return conn.execute(
+        checks.lock_user(conn, user_id)
+        idea = conn.execute(
             "INSERT INTO research_watchlist (user_id, name, description, counts, does_not_count, llm_model)"
             f" VALUES (%s, %s, %s, %s, %s, %s) RETURNING {COLUMNS}",
             (user_id, name, body.description, body.counts, body.does_not_count, body.llm_model),
         ).fetchone()
+        checks.add_for_idea(conn, user_id, idea["id"])
+    worker.wake()
+    return idea
 
 
 @router.delete("/{idea_id}", status_code=204)
 def remove_idea(idea_id: UUID, user_id: UserId) -> None:
-    """Mark the idea INACTIVE."""
+    """Mark the idea INACTIVE, and its checks WATCHLIST_DELETED."""
     with db.connect() as conn:
-        conn.execute(
+        checks.lock_user(conn, user_id)
+        removed = conn.execute(
             "UPDATE research_watchlist SET status = 'INACTIVE', updated_at = now()"
-            " WHERE id = %s AND user_id = %s AND status = 'ACTIVE'",
+            " WHERE id = %s AND user_id = %s AND status = 'ACTIVE' RETURNING id",
             (idea_id, user_id),
-        )
+        ).fetchone()
+        if removed:
+            checks.mark_idea_deleted(conn, idea_id)

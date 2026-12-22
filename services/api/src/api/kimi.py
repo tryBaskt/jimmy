@@ -1,0 +1,43 @@
+"""Kimi K3, on Bedrock, which checks what users add. Its calls go on Jimmy's AWS bill, not the user's key."""
+
+import json
+import logging
+
+import boto3
+from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
+from pydantic import BaseModel
+
+log = logging.getLogger(__name__)
+
+MODEL = "us.moonshotai.kimi-k3"
+
+
+class KimiUnavailable(Exception):
+    """Kimi didn't give a usable answer."""
+
+
+def ask[Answer: BaseModel](instructions: str, data: dict, answer_type: type[Answer]) -> Answer:
+    """Send the data as JSON, and get an answer with the fields of `answer_type`."""
+    # Bedrock often turns away calls made close together, so try again. The gateway waits 24 seconds in all.
+    config = Config(connect_timeout=2, read_timeout=6, retries={"mode": "standard", "total_max_attempts": 3})
+    answer_format = {**answer_type.model_json_schema(), "additionalProperties": False}
+    try:
+        response = boto3.client("bedrock-runtime", config=config).converse(
+            modelId=MODEL,
+            system=[{"text": instructions}],
+            messages=[{"role": "user", "content": [{"text": json.dumps(data, ensure_ascii=False)}]}],
+            inferenceConfig={"maxTokens": 3000},
+            outputConfig={
+                "textFormat": {
+                    "type": "json_schema",
+                    "structure": {"jsonSchema": {"name": "answer", "schema": json.dumps(answer_format)}},
+                }
+            },
+        )
+        # Its thinking comes back too, in a block without text
+        text = "".join(block.get("text", "") for block in response["output"]["message"]["content"])
+        return answer_type.model_validate_json(text)
+    except (BotoCoreError, ClientError, ValueError) as error:
+        log.warning("Kimi didn't answer: %s", type(error).__name__)
+        raise KimiUnavailable from error

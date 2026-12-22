@@ -1,7 +1,10 @@
 """The plug-ins, one file each. Every file has a `key_check` that says how to test a user's key with the provider:
 a free request that only reads, given as its address and the headers that carry the key.
 
-For an LLM provider, that request is its list of models, and the file also has `read_models` to pick out the LLMs.
+For an LLM provider, that request is its list of models, and the file also has:
+- `read_models`, which picks out the LLMs
+- `has_model`, which says if a model is this provider's
+- `ask`, which sends text to a model and returns JSON in the format asked for
 """
 
 import logging
@@ -9,7 +12,17 @@ import logging
 import httpx
 
 from jimmy_common.plugins import anthropic, bigdata, openai
+from jimmy_common.plugins.errors import KeyRejected, ModelUnavailable, OutOfCredit, ProviderUnavailable, RateLimited
 from jimmy_common.plugins.models import Model
+
+__all__ = [
+    "KeyRejected",
+    "Model",
+    "ModelUnavailable",
+    "OutOfCredit",
+    "ProviderUnavailable",
+    "RateLimited",
+]
 
 log = logging.getLogger(__name__)
 
@@ -18,22 +31,14 @@ PLUGINS = {"anthropic": anthropic, "bigdata": bigdata, "openai": openai}
 LLM_PLUGINS = [plugin_id for plugin_id, plugin in PLUGINS.items() if hasattr(plugin, "read_models")]
 
 
-class KeyRejected(Exception):
-    """The provider says the key is wrong, turned off, or not allowed to do this."""
-
-
-class ProviderUnavailable(Exception):
-    """The provider didn't give an answer either way."""
-
-
 def check_key(plugin_id: str, api_key: str) -> None:
     """Return if the key works, and raise if it doesn't."""
-    _ask(plugin_id, api_key)
+    _get(plugin_id, api_key)
 
 
 def list_models(plugin_id: str, api_key: str) -> list[Model]:
     """The LLMs this key can use, newest first. Raises like `check_key` if the key doesn't work."""
-    response = _ask(plugin_id, api_key)
+    response = _get(plugin_id, api_key)
     try:
         return PLUGINS[plugin_id].read_models(response.json()["data"])
     except (ValueError, KeyError, TypeError) as error:
@@ -41,7 +46,20 @@ def list_models(plugin_id: str, api_key: str) -> list[Model]:
         raise ProviderUnavailable from error
 
 
-def _ask(plugin_id: str, api_key: str) -> httpx.Response:
+def provider_of(model: str) -> str | None:
+    """The plug-in id of the LLM provider that has this model."""
+    return next((plugin_id for plugin_id in LLM_PLUGINS if PLUGINS[plugin_id].has_model(model)), None)
+
+
+def ask(plugin_id: str, api_key: str, model: str, instructions: str, text: str, answer_format: dict) -> str:
+    """Ask the user's own model, on their key. Returns JSON that fits `answer_format`, a JSON schema.
+
+    Raises any of the errors in errors.py. The provider's library waits and tries again first where that can help.
+    """
+    return PLUGINS[plugin_id].ask(api_key, model, instructions, text, answer_format)
+
+
+def _get(plugin_id: str, api_key: str) -> httpx.Response:
     url, headers = PLUGINS[plugin_id].key_check(api_key)
     try:
         response = httpx.get(url, headers=headers, timeout=10)

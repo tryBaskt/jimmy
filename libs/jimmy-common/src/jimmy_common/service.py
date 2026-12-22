@@ -2,7 +2,7 @@
 
 import asyncio
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -12,12 +12,17 @@ from fastapi import Depends, FastAPI, Header, Request
 from jimmy_common import db, idle
 
 
-def create_app(name: str, migrations: Path) -> FastAPI:
-    """An app that updates its tables on start, answers /health, and shuts itself down when idle."""
+def create_app(name: str, migrations: Path, on_start: Callable[[], None] | None = None) -> FastAPI:
+    """An app that updates its tables on start, answers /health, and shuts itself down when idle.
+
+    `on_start` runs once the tables are ready.
+    """
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(db.migrate, name, migrations)
+        if on_start:
+            on_start()
         # Only ECS sets this, so nothing shuts down when running locally
         task = asyncio.create_task(idle.shut_down_when_idle()) if "ECS_SERVICE" in os.environ else None
         yield

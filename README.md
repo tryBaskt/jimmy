@@ -1,7 +1,7 @@
 # Jimmy
 
-AI research platform for portfolio managers, being rebuilt from the ground up. So far, users can sign in and plug in their
-own Anthropic, OpenAI, and Bigdata.com accounts.
+AI research platform for portfolio managers, being rebuilt from the ground up. So far, users can sign in, plug in their
+own Anthropic, OpenAI, and Bigdata.com accounts, keep a watchlist of ideas, and upload research papers to check against it.
 
 | Folder | What it is |
 |---|---|
