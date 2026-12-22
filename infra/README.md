@@ -22,6 +22,9 @@ Run once, by someone with admin access to AWS. It makes the Terraform state buck
 aws cloudformation deploy --stack-name jimmy-dev2-github-deploy --template-file infra/bootstrap/github-deploy.yml --parameter-overrides Environment=dev2 --capabilities CAPABILITY_NAMED_IAM --region us-east-1 --profile siby_baskt
 ```
 
+Run the same command again after changing that file, before merging anything that needs the change. It also holds the limit on
+what any service may be allowed to do, so a service that needs a new kind of AWS access needs it added there too.
+
 The GitHub environment needs one secret, `AWS_ACCOUNT_ID` (dev2 has it). Then merge to `dev2`.
 
 ## Add a service

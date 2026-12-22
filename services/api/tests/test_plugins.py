@@ -1,8 +1,9 @@
+import httpx
 import psycopg
 import pytest
 from psycopg.rows import dict_row
 
-from jimmy_common import keys
+from jimmy_common import keys, plugins
 
 KEY = "sk-ant-made-up-test-key-0000a1b2"
 OTHER_KEY = "sk-ant-made-up-test-key-0000e5f6"
@@ -16,8 +17,8 @@ def row(user_id="ana", plugin_id="anthropic"):
 
 
 def shown(client, user_id="ana"):
-    plugins = client.get("/plugins", headers={"x-user-id": user_id}).json()
-    return {plugin["id"]: plugin["key_last4"] for plugin in plugins}
+    listed = client.get("/plugins", headers={"x-user-id": user_id}).json()
+    return {plugin["id"]: plugin["key_last4"] for plugin in listed}
 
 
 def test_lists_the_plugins(client):
@@ -76,3 +77,31 @@ def test_rejects_bad_keys_and_unknown_or_disabled_plugins(client):
 def test_needs_a_user(client):
     client.headers.pop("x-user-id")
     assert client.get("/plugins").status_code == 422
+
+
+def test_the_key_is_tested_with_its_provider_before_saving(client, provider):
+    client.put("/plugins/anthropic/key", json={"api_key": KEY})
+    [(url, headers)] = provider.calls
+    assert url.startswith("https://api.anthropic.com/")
+    assert headers["x-api-key"] == KEY
+
+
+@pytest.mark.parametrize(
+    ("answer", "status"),
+    [(401, 400), (403, 400), (500, 502), (429, 502), (httpx.ConnectTimeout("slow"), 502)],
+)
+def test_a_key_that_does_not_pass_is_never_saved(client, provider, answer, status):
+    provider.answer = answer
+    assert client.put("/plugins/anthropic/key", json={"api_key": KEY}).status_code == status
+    assert row() is None
+
+
+def test_a_failed_replacement_keeps_the_old_key(client, provider):
+    client.put("/plugins/anthropic/key", json={"api_key": KEY})
+    provider.answer = 401
+    client.put("/plugins/anthropic/key", json={"api_key": OTHER_KEY})
+    assert keys.decrypt(row()["encrypted_key"], "ana", "anthropic") == KEY
+
+
+def test_every_plugin_in_the_database_has_its_file(client):
+    assert set(shown(client)) == set(plugins.PLUGINS)

@@ -1,0 +1,56 @@
+"""The plug-ins, one file each. Every file has a `key_check` that says how to test a user's key with the provider:
+a free request that only reads, given as its address and the headers that carry the key.
+
+For an LLM provider, that request is its list of models, and the file also has `read_models` to pick out the LLMs.
+"""
+
+import logging
+
+import httpx
+
+from jimmy_common.plugins import anthropic, bigdata, openai
+from jimmy_common.plugins.models import Model
+
+log = logging.getLogger(__name__)
+
+# By plug-in id, the same as in the plugins table
+PLUGINS = {"anthropic": anthropic, "bigdata": bigdata, "openai": openai}
+LLM_PLUGINS = [plugin_id for plugin_id, plugin in PLUGINS.items() if hasattr(plugin, "read_models")]
+
+
+class KeyRejected(Exception):
+    """The provider says the key is wrong, turned off, or not allowed to do this."""
+
+
+class ProviderUnavailable(Exception):
+    """The provider didn't give an answer either way."""
+
+
+def check_key(plugin_id: str, api_key: str) -> None:
+    """Return if the key works, and raise if it doesn't."""
+    _ask(plugin_id, api_key)
+
+
+def list_models(plugin_id: str, api_key: str) -> list[Model]:
+    """The LLMs this key can use, newest first. Raises like `check_key` if the key doesn't work."""
+    response = _ask(plugin_id, api_key)
+    try:
+        return PLUGINS[plugin_id].read_models(response.json()["data"])
+    except (ValueError, KeyError, TypeError) as error:
+        log.warning("Could not read the models %s sent: %s", plugin_id, type(error).__name__)
+        raise ProviderUnavailable from error
+
+
+def _ask(plugin_id: str, api_key: str) -> httpx.Response:
+    url, headers = PLUGINS[plugin_id].key_check(api_key)
+    try:
+        response = httpx.get(url, headers=headers, timeout=10)
+    except httpx.HTTPError as error:
+        log.warning("Could not reach %s: %s", plugin_id, type(error).__name__)
+        raise ProviderUnavailable from error
+    if response.status_code in (401, 403):
+        raise KeyRejected
+    if response.status_code != 200:
+        log.warning("%s answered %s", plugin_id, response.status_code)
+        raise ProviderUnavailable
+    return response

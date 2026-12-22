@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { Login } from './Login'
 import { PlugIns } from './PlugIns'
+import { Watchlist } from './Watchlist'
 
 export function App() {
   // null while checking whether the user is still signed in from last time
@@ -21,11 +22,13 @@ export function App() {
   return (
     <div className="layout">
       <nav>
+        <NavLink to="/watchlist">Watchlist</NavLink>
         <NavLink to="/plug-ins">Plug-ins</NavLink>
       </nav>
       <main>
         <Routes>
           <Route path="/" element={null} />
+          <Route path="/watchlist" element={<Watchlist />} />
           <Route path="/plug-ins" element={<PlugIns />} />
         </Routes>
       </main>

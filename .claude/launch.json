@@ -2,6 +2,6 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "web", "run", "dev"], "port": 5173 },
-    { "name": "api", "runtimeExecutable": ".venv/bin/python", "runtimeArgs": ["services/api/local.py"], "port": 8000 }
+    { "name": "api", "runtimeExecutable": "env", "runtimeArgs": ["AWS_PROFILE=siby_baskt", ".venv/bin/python", "services/api/local.py"], "port": 8000 }
   ]
 }

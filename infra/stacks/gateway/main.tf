@@ -19,7 +19,8 @@ locals {
 
   # First part of the path -> the service that handles it
   routes = {
-    plugins = "api"
+    plugins   = "api"
+    watchlist = "api"
   }
 }
 

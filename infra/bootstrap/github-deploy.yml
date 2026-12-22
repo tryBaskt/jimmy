@@ -59,6 +59,11 @@ Resources:
               - !Sub arn:aws:logs:*:${AWS::AccountId}:log-group:/ecs/jimmy-${Environment}-*
               - !Sub arn:aws:logs:*:${AWS::AccountId}:log-group:/aws/lambda/jimmy-${Environment}-*
           - Effect: Allow
+            Action: bedrock:InvokeModel
+            Resource:
+              - !Sub arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/us.moonshotai.kimi-k3
+              - arn:aws:bedrock:*::foundation-model/moonshotai.kimi-k3
+          - Effect: Allow
             Action:
               - ecr:GetAuthorizationToken
               - ec2:AssignPrivateIpAddresses
