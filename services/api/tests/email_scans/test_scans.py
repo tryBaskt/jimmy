@@ -91,7 +91,7 @@ def test_saves_attached_papers_and_checks_them_against_the_watchlist(
     receive("1", ("Copper.pdf", make_pdf("Copper outlook")))
     receive("2")
     receive("3", ("Too old.pdf", make_pdf("Old")), hours_ago=30)
-    receive("4", ("Too new.pdf", make_pdf("New")), hours_ago=0)
+    receive("4", ("Too new.pdf", make_pdf("New")), hours_ago=-1)
     assert run_scan() == 1
     assert (scans(), papers()) == ([("DONE", 2, None)], [("Copper.pdf", "SAVED", None)])
     assert ([p["file_name"] for p in ana.get("/research-papers").json()], llm.calls) == (["Copper.pdf"], [])
@@ -248,6 +248,24 @@ def test_the_user_can_scan_now(ana, account, receive, run_scan, make_pdf):
     assert status() == ["RUNNING"]
     assert run_scan(send=False) == 1
     assert (status(), scans(), papers()) == (["DONE"], [("DONE", 1, None)], [("One.pdf", "SAVED", None)])
+
+
+def test_an_email_from_seconds_ago_is_found(ana, account, receive, run_scan, make_pdf):
+    with psycopg.connect() as conn:
+        conn.execute("UPDATE email_accounts SET scan_since = now() - interval '30 seconds'")
+    receive("1", ("One.pdf", make_pdf("One")), hours_ago=5 / 3600)
+    ana.post("/email-accounts/scan")
+    run_scan(send=False)
+    assert papers() == [("One.pdf", "SAVED", None)]
+
+
+def test_an_email_that_the_last_scan_just_missed_is_found_once(account, receive, run_scan, make_pdf):
+    receive("1", ("One.pdf", make_pdf("One")), hours_ago=20 / 3600)
+    run_scan()
+    receive("2", ("Late.pdf", make_pdf("Late")), hours_ago=10 / 3600)
+    run_scan()
+    run_scan()
+    assert papers() == [("Late.pdf", "SAVED", None), ("One.pdf", "SAVED", None)]
 
 
 def test_scanning_now_says_what_is_missing(ana, account):
