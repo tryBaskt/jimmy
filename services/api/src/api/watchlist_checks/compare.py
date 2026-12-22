@@ -1,16 +1,13 @@
 """Asks the user's chosen model how well a research paper matches one of their watchlist ideas."""
 
 import json
-import re
-import unicodedata
 from typing import Literal
 
 from pydantic import BaseModel
 
-from api.watchlist_checks.checks import Quote, Result
+from api.research_papers.quotes import MAX_QUOTES, Quote, keep_real
+from api.watchlist_checks.checks import Result
 from jimmy_common import plugins
-
-MAX_QUOTES = 3
 
 INSTRUCTIONS = f"""\
 You compare a research paper with one investment idea that a portfolio manager follows, and say how well it matches.
@@ -81,24 +78,5 @@ def compare(
         match_pct=match_pct,
         direction=None if match_pct == 0 or answer.direction == "NONE" else answer.direction,
         explanation=answer.explanation.strip(),
-        evidence=_real_quotes(answer.evidence, pages) if match_pct else [],
+        evidence=keep_real(answer.evidence, pages) if match_pct else [],
     )
-
-
-def _real_quotes(quotes: list[Quote], pages: list[str]) -> list[Quote]:
-    """Models sometimes make up a quote or give the wrong page. Keep only what's in the paper, with its real page."""
-    letters = [_letters(page) for page in pages]
-    real = []
-    for quote in quotes[:MAX_QUOTES]:
-        wanted = _letters(quote.quote)
-        found = [number for number, page in enumerate(letters, 1) if wanted and wanted in page]
-        if found:
-            page = quote.page if quote.page in found else found[0]
-            real.append(Quote(quote=" ".join(quote.quote.split()), page=page))
-    return real
-
-
-def _letters(text: str) -> str:
-    """Only letters and numbers, because a PDF's text has its own line breaks, hyphens, quotation marks, and joined
-    letters such as \ufb01, which NFKC splits."""
-    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", text)).lower()

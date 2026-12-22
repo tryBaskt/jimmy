@@ -57,8 +57,10 @@ export interface Paper {
   id: string
   file_name: string
   created_at: string
-  /** How many of the user's watchlist ideas are in each state for this paper */
+  /** How many of its checks, against portfolios and watchlist ideas, are in each state */
   checks: { pending: number; done: number; failed: number }
+  /** The names of the portfolios it would interest, best fit first */
+  portfolios: string[]
   /** The ideas it matches by at least 50%, best match first */
   matches: { idea_name: string; match_pct: number }[]
 }
@@ -77,6 +79,26 @@ export interface Check {
   evidence: { quote: string; page: number }[] | null
   /** Why a failed check failed */
   error: string | null
+}
+
+/** Whether a paper would interest the person behind a portfolio. The result is null until the check is done. */
+export interface PortfolioCheck {
+  id: string
+  portfolio_name: string
+  status: 'PENDING' | 'DONE' | 'FAILED'
+  /** 0 to 100 */
+  score: number | null
+  /** The findings in the portfolio's profile that it fits, best fit first. See portfolios/traits.ts. */
+  traits: string[] | null
+  explanation: string | null
+  evidence: { quote: string; page: number }[] | null
+  /** Why a failed check failed */
+  error: string | null
+}
+
+export interface CheckResults {
+  portfolios: PortfolioCheck[]
+  ideas: Check[]
 }
 
 export interface PortfolioSummary {
@@ -242,7 +264,7 @@ export const uploadPaper = (file: File) => upload('/research-papers/upload-link'
 export const addPaper = async (uploadId: string, fileName: string): Promise<Paper> =>
   (await request('POST', '/research-papers', { upload_id: uploadId, file_name: fileName })).json()
 
-export const listChecks = async (paperId: string): Promise<Check[]> =>
+export const listChecks = async (paperId: string): Promise<CheckResults> =>
   (await request('GET', `/research-papers/${paperId}/checks`)).json()
 
 export const listPortfolios = async (): Promise<PortfolioSummary[]> => (await request('GET', '/portfolios')).json()

@@ -1,46 +1,11 @@
 import { useState } from 'react'
 import type { PortfolioDetails, Trait } from '../api'
 import { shortMonth } from './months'
-
-// The API sends these names. services/api/src/api/portfolios/prompts.py says what each one means.
-const GROUPS: Record<string, Record<string, string>> = {
-  'What you believe': {
-    key_beliefs: 'Key beliefs',
-    macro_views: 'Macro views',
-    changing_views: 'Changing views',
-    hidden_bets: 'Hidden bets',
-    catalysts: 'Catalysts',
-  },
-  'How you invest': {
-    objective: 'Objective',
-    style: 'Style',
-    style_drift: 'Style drift',
-    approach: 'Approach',
-    themes: 'Themes',
-    favored_companies: 'Companies you favor',
-    avoided: 'What you avoid',
-  },
-  'What you own': {
-    asset_mix: 'Asset mix',
-    regions: 'Regions',
-    sectors: 'Sectors',
-    company_size: 'Company size',
-    currency: 'Currency',
-    concentration: 'Concentration',
-  },
-  'How you trade': {
-    turnover: 'Turnover',
-    holding_period: 'Holding period',
-    trading_behavior: 'Trading behavior',
-    performance_drivers: 'Performance drivers',
-    risk: 'Risk',
-    stress_behavior: 'Behavior under stress',
-  },
-}
+import { TRAIT_GROUPS } from './traits'
 
 export function Profile({ profile }: { profile: NonNullable<PortfolioDetails['profile']> }) {
   const { traits, month } = profile
-  const needsMore = Object.values(GROUPS)
+  const needsMore = Object.values(TRAIT_GROUPS)
     .flatMap(Object.entries<string>)
     .filter(([id]) => traits[id]?.status === 'NEEDS_MORE')
     .map(([, name]) => name.toLowerCase())
@@ -48,7 +13,7 @@ export function Profile({ profile }: { profile: NonNullable<PortfolioDetails['pr
   return (
     <>
       <p className="lead">{profile.summary}</p>
-      {Object.entries(GROUPS).map(([title, names]) => {
+      {Object.entries(TRAIT_GROUPS).map(([title, names]) => {
         const found = Object.entries(names).filter(([id]) => ['SHOWN', 'INFERRED'].includes(traits[id]?.status))
         if (!found.length) return null
         return (

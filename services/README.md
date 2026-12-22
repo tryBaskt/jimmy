@@ -3,7 +3,7 @@
 Python 3.14.
 
 - `api/`: the main backend service (FastAPI on ECS). It handles users, plug-ins, the watchlist, research papers, email accounts, and portfolios.
-  Three Lambdas run the slow work from the same image: watchlist checks, email scans, and portfolio profiles.
+  Three Lambdas run the slow work from the same image: watchlist and portfolio checks, email scans, and portfolio profiles.
 - `gateway/`: the Lambda between API Gateway and the services. It starts a stopped service, answers 503 while it starts,
   and tells services who is signed in, with their email if the request has an ID token and Cognito has verified it.
 - `../libs/jimmy-common/`: what every service shares: the app setup, idle shutdown, database (also through the Data API, for the
@@ -16,8 +16,9 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `users/` | Who has an account. Cognito keeps their passwords. |
 | `plugins/` | The plug-in requests, and what a user's saved keys give access to (`llm_access.py`) |
 | `watchlist/` | The watchlist requests, and the check that names an idea (`idea_check.py`) |
-| `research_papers/` | The paper requests, the files in S3 (`storage.py`), the check that a file is a research paper (`paper_check.py`), finding papers the user already has (`duplicates.py`), and the steps that add one (`intake.py`) |
-| `watchlist_checks/` | Papers compared with ideas: the table (`checks.py`), the model's instructions (`compare.py`), and the Lambda that runs them (`worker.py`) |
+| `research_papers/` | The paper requests, the files in S3 (`storage.py`), the check that a file is a research paper (`paper_check.py`), finding papers the user already has (`duplicates.py`), keeping only quotes that are really in a paper (`quotes.py`), and the steps that add one (`intake.py`) |
+| `watchlist_checks/` | Papers compared with ideas: the table (`checks.py`), the model's instructions (`compare.py`), and the Lambda that runs these and the portfolio checks (`worker.py`) |
+| `portfolio_checks/` | Papers judged against portfolios: the table (`checks.py`), and the model's instructions (`interest.py`) |
 | `email_accounts/` | The email account requests, Google's sign-in and Gmail (`google.py`), and when each account is scanned (`schedules.py`) |
 | `email_scans/` | Research papers from email: the tables (`scans.py`), reading an email (`parse.py`), the links to open (`find_links.py`), opening them (`download.py`), emails kept for retries (`saved_emails.py`), and the Lambda (`worker.py`) |
 | `portfolios/` | The portfolio requests, the uploads and statements (`reports.py` for the tables, `storage.py` for the files), what a model reads in one (`statement.py`), the arithmetic (`calculate.py`), the prompts (`prompts.py`) and their answers (`answers.py`), what counts as evidence (`facts.py`), the steps as LangGraph graphs (`reading.py` for one statement, `workflow.py` for a profile, and `decisions.py` for one month's changes), the profiles in DynamoDB (`profiles.py`), and the Lambda (`worker.py`) |
@@ -43,8 +44,8 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `DELETE /watchlist/{id}` | Marks the idea `INACTIVE`, and its checks `WATCHLIST_DELETED` |
 | `POST /research-papers/upload-link` | Gives the browser a link that sends one PDF (up to 25 MB) straight to S3. It works for 10 minutes. |
 | `POST /research-papers` | Checks that the uploaded file is a research paper, then saves it. Answers 400 with a reason if it isn't one or can't be read, 404 if nothing was uploaded, 409 if the user already has it, and 502 if it can't be checked; nothing is saved in any of those cases. |
-| `GET /research-papers` | Lists the user's papers, newest first, each with the ideas it matches by at least 50% |
-| `GET /research-papers/{id}/checks` | How well the paper matches each idea, best match first |
+| `GET /research-papers` | Lists the user's papers, newest first, each with the ideas it matches by at least 50%, and the portfolios it scores at least 70 for |
+| `GET /research-papers/{id}/checks` | How well the paper fits each portfolio and matches each idea, best first |
 | `GET /portfolios` | Lists the user's portfolios, each with the latest month it has a statement for |
 | `POST /portfolios` | Makes a portfolio with a name (up to 60 characters). Answers 409 if the user already has one with that name. |
 | `GET /portfolios/{id}` | The latest profile, every month's decisions, and the statements, with a link to each PDF that works for an hour |
@@ -63,6 +64,13 @@ can't be reached, the messages are sent when the service next starts. The model 
 so it sees charts and images as well as the text. With Claude, that takes up to about twice as many
 tokens as the text alone. Quotes that aren't really in the paper's text are dropped, so what a chart shows goes in the explanation.
 A check is tried 3 times if the provider is busy or down.
+
+**Portfolio checks** ask whether a paper would interest the person behind a portfolio, given the beliefs, themes, style, and
+approach in its newest profile. It doesn't have to mention anything they own, or agree with them. They use the same queue and Lambda
+as the watchlist checks, and Claude Opus 5.5, or GPT-6.2 Sol without an Anthropic key. A new paper is checked against each portfolio
+that has a profile, and a new profile is checked against the papers from the last 30 days, replacing their earlier results. Papers are
+highlighted from a score of 70, and only if the model names a finding in the profile that they fit. More is in
+[docs/portfolio-prompts.md](../docs/portfolio-prompts.md#checking-research-papers).
 
 **Duplicate papers** are refused, whether uploaded or found in email. A paper is the same if its file is identical, or its words are,
 leaving out lines that repeat on every page, such as "For J. Smith only". If not, Titan on Bedrock turns the text into a vector, and

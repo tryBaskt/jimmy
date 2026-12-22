@@ -108,6 +108,7 @@ def list_for_portfolio(portfolio_id: UUID) -> list[SavedProfile]:
         .paginate(
             TableName=_table(),
             KeyConditionExpression="portfolio_id = :id",
+            ConsistentRead=True,  # a profile is read right after it's saved
             ExpressionAttributeValues={":id": {"S": str(portfolio_id)}},
         )
     )

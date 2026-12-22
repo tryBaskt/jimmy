@@ -1,4 +1,4 @@
-"""The research papers users upload, and how well each one matches their watchlist."""
+"""The research papers users upload, and how well each one fits their portfolios and watchlist."""
 
 from datetime import datetime
 from typing import Annotated
@@ -9,6 +9,7 @@ from pydantic import BaseModel, StringConstraints
 
 from api import kimi, pdf
 from api.plugins import llm_access
+from api.portfolio_checks import checks as portfolio_checks
 from api.research_papers import intake, paper_check, storage
 from api.watchlist_checks import checks, worker
 from jimmy_common import db, plugins
@@ -51,7 +52,13 @@ class Paper(BaseModel):
     file_name: str
     created_at: datetime
     checks: CheckCounts
+    portfolios: list[str]  # the names of the ones it would interest, best fit first
     matches: list[Match]  # best first
+
+
+class CheckResults(BaseModel):
+    portfolios: list[portfolio_checks.Check]
+    ideas: list[checks.Check]
 
 
 @router.post("/upload-link")
@@ -63,7 +70,7 @@ def create_upload_link(user_id: UserId) -> UploadLink:
 @router.post("", status_code=201)
 def add_paper(body: NewPaper, user_id: UserId) -> Paper:
     """Check that the upload is a research paper the user doesn't have, then save it and start checking it against the
-    watchlist."""
+    portfolios and watchlist."""
     try:
         file = storage.read_upload(user_id, body.upload_id)
     except storage.UploadNotFound:
@@ -90,14 +97,16 @@ def list_papers(user_id: UserId) -> list[Paper]:
 
 
 @router.get("/{paper_id}/checks")
-def list_checks(paper_id: UUID, user_id: UserId) -> list[checks.Check]:
-    """How well the paper matches each idea on the user's watchlist, best match first."""
+def list_checks(paper_id: UUID, user_id: UserId) -> CheckResults:
+    """How well the paper fits each of the user's portfolios and watchlist ideas, best first."""
     with db.connect() as conn:
         if not conn.execute(
             "SELECT 1 FROM research_papers WHERE id = %s AND user_id = %s", (paper_id, user_id)
         ).fetchone():
             raise HTTPException(404, "No such paper")
-        return checks.list_for_paper(conn, paper_id)
+        return CheckResults(
+            portfolios=portfolio_checks.list_for_paper(conn, paper_id), ideas=checks.list_for_paper(conn, paper_id)
+        )
 
 
 def _research_model(user_id: str) -> llm_access.ResearchModel | None:
@@ -118,19 +127,32 @@ def _papers(user_id: str, paper_id: UUID | None = None) -> list[Paper]:
                        'done', count(*) FILTER (WHERE c.status = 'DONE'),
                        'failed', count(*) FILTER (WHERE c.status = 'FAILED')
                    ) AS checks,
-                   coalesce(
-                       json_agg(json_build_object('idea_name', w.name, 'match_pct', c.match_pct)
-                                ORDER BY c.match_pct DESC, w.name)
-                           FILTER (WHERE c.match_pct >= %(good_match)s),
-                       '[]'
+                   (
+                       SELECT coalesce(json_agg(f.name ORDER BY pc.score DESC, f.name), '[]')
+                       FROM portfolio_checks pc JOIN portfolios f ON f.id = pc.portfolio_id
+                       WHERE pc.research_paper_id = p.id AND pc.score >= %(highlight)s
+                   ) AS portfolios,
+                   (
+                       SELECT coalesce(json_agg(json_build_object('idea_name', w.name, 'match_pct', wc.match_pct)
+                                                ORDER BY wc.match_pct DESC, w.name), '[]')
+                       FROM watchlist_check wc JOIN research_watchlist w ON w.id = wc.watchlist_id
+                       WHERE wc.research_paper_id = p.id AND wc.status <> 'WATCHLIST_DELETED'
+                         AND wc.match_pct >= %(good_match)s
                    ) AS matches
             FROM research_papers p
-            LEFT JOIN watchlist_check c ON c.research_paper_id = p.id AND c.status <> 'WATCHLIST_DELETED'
-            LEFT JOIN research_watchlist w ON w.id = c.watchlist_id
+            LEFT JOIN (
+                SELECT research_paper_id, status FROM watchlist_check
+                UNION ALL SELECT research_paper_id, status FROM portfolio_checks
+            ) c ON c.research_paper_id = p.id
             WHERE p.user_id = %(user_id)s AND (%(paper_id)s::uuid IS NULL OR p.id = %(paper_id)s)
             GROUP BY p.id
             ORDER BY p.created_at DESC
             """,
-            {"good_match": GOOD_MATCH_PCT, "user_id": user_id, "paper_id": paper_id},
+            {
+                "good_match": GOOD_MATCH_PCT,
+                "highlight": portfolio_checks.HIGHLIGHT_SCORE,
+                "user_id": user_id,
+                "paper_id": paper_id,
+            },
         ).fetchall()
     return [Paper(**row) for row in rows]

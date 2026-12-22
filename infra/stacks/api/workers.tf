@@ -6,7 +6,7 @@ locals {
   queue_url = "https://sqs.${var.region}.amazonaws.com/${local.account_id}/${local.name}"
 }
 
-# --- Papers compared with watchlist ideas ---
+# --- Papers compared with watchlist ideas and portfolios ---
 
 module "watchlist_checks" {
   source      = "../../modules/queue-worker"
@@ -21,8 +21,18 @@ module "watchlist_checks" {
   extra_environment = {
     PAPERS_BUCKET              = aws_s3_bucket.research_papers.id
     WATCHLIST_CHECKS_QUEUE_URL = "${local.queue_url}-watchlist-checks"
+    PORTFOLIO_PROFILES_TABLE   = aws_dynamodb_table.portfolio_profiles.name
   }
-  extra_policy_json = data.aws_iam_policy_document.research_papers.json
+  extra_policy_json = data.aws_iam_policy_document.watchlist_checks.json
+}
+
+data "aws_iam_policy_document" "watchlist_checks" {
+  source_policy_documents = [data.aws_iam_policy_document.research_papers.json]
+
+  statement {
+    actions   = ["dynamodb:Query"]
+    resources = [aws_dynamodb_table.portfolio_profiles.arn]
+  }
 }
 
 # --- Portfolio profiles from monthly statements ---
@@ -41,6 +51,7 @@ module "portfolio_reports" {
     PORTFOLIO_REPORTS_BUCKET    = aws_s3_bucket.portfolio_reports.id
     PORTFOLIO_REPORTS_QUEUE_URL = "${local.queue_url}-portfolio-reports"
     PORTFOLIO_PROFILES_TABLE    = aws_dynamodb_table.portfolio_profiles.name
+    WATCHLIST_CHECKS_QUEUE_URL  = module.watchlist_checks.queue_url
   }
   extra_policy_json = data.aws_iam_policy_document.portfolio_reports.json
 }
@@ -48,10 +59,10 @@ module "portfolio_reports" {
 data "aws_iam_policy_document" "portfolio_reports" {
   source_policy_documents = [data.aws_iam_policy_document.portfolios.json]
 
-  # To itself, for the portfolio's next statement
+  # To itself, for the portfolio's next profile, and to check papers against a new one
   statement {
     actions   = ["sqs:SendMessage"]
-    resources = ["arn:aws:sqs:${var.region}:${local.account_id}:${local.name}-portfolio-reports"]
+    resources = [module.watchlist_checks.queue_arn, "arn:aws:sqs:${var.region}:${local.account_id}:${local.name}-portfolio-reports"]
   }
 }
 

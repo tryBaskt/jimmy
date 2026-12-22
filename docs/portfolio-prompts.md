@@ -90,3 +90,19 @@ An empty string stands for anything missing, because the models' JSON schemas al
 | Objective (instead of mandate), key beliefs | Inferred only, because there's no commentary |
 | Holding period, style drift, changing views, risk, behavior under stress | Need several months |
 | Catalysts | Only where a decision's likely reason was an event |
+
+## Checking research papers
+
+Each research paper is checked against each portfolio's newest profile, with one more prompt, in
+[interest.py](../services/api/src/api/portfolio_checks/interest.py). It asks whether the paper would interest the person behind the
+portfolio, given how they invest.
+
+- **It gets** the PDF, the profile's summary, the findings that are shown or inferred, with their confidence, and the 15 largest
+  holdings, only as examples.
+- **It returns** the findings the paper fits, a short explanation, a score from 0 to 100, and up to 3 quotes.
+- **The score** measures interest, not agreement. A paper that would suit almost any investor stays below 40.
+- **Code checks the answer.** Quotes must be in the paper, and findings must be in the profile. Without a finding, the score is capped
+  at 69, and papers are highlighted from 70.
+- It never says what to buy, sell, or hold.
+
+`prompt_version` doesn't cover this prompt, because it doesn't change the profiles.

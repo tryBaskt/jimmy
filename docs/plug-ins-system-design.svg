@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -90 2270 4485" width="2270" height="4485" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -90 2660 4485" width="2660" height="4485" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
 <title>Jimmy system design</title>
 <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
-<rect x="20" y="-90" width="2270" height="4485" fill="#fff"/>
+<rect x="20" y="-90" width="2660" height="4485" fill="#fff"/>
 <rect x="50" y="2389.0364971610743" width="980" height="904" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="2377.0" font-size="16" text-anchor="start"><tspan font-weight="700">Email Accounts API</tspan></text>
 <rect x="50" y="705.9999999999999" width="980" height="490" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="694.0" font-size="16" text-anchor="start"><tspan font-weight="700">Plug-ins API</tspan></text>
-<rect x="1079.8639652571571" y="705.9999999999999" width="1180" height="1010" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<rect x="1079.8639652571571" y="705.9999999999999" width="1570" height="1010" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="1079.9" y="694.0" font-size="16" text-anchor="start"><tspan font-weight="700">Database tables (RDS Postgres)</tspan></text>
 <rect x="1270" y="40" width="496" height="590" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="1270.0" y="28.0" font-size="16" text-anchor="start"><tspan font-weight="700">Shared services</tspan></text>
@@ -286,6 +286,30 @@
 <text x="1459.9" y="1631.6" font-size="12" text-anchor="start"></text>
 <text x="1459.9" y="1647.8" font-size="12" text-anchor="start">One upload can have many reports. It gets one profile,</text>
 <text x="1459.9" y="1664.0" font-size="12" text-anchor="start">once all of them have been read.</text>
+<text x="2290.0" y="742.0" font-size="12" text-anchor="start">jimmy-dev2-portfolio-checks(</text>
+<text x="2290.0" y="758.2" font-size="12" text-anchor="start">id,</text>
+<text x="2290.0" y="774.4" font-size="12" text-anchor="start">research_paper_id,</text>
+<text x="2290.0" y="790.6" font-size="12" text-anchor="start">portfolio_id: one check per paper and portfolio,</text>
+<text x="2290.0" y="806.8" font-size="12" text-anchor="start">profile_created_at: the profile it was checked against,</text>
+<text x="2290.0" y="823.0" font-size="12" text-anchor="start">llm_model,</text>
+<text x="2290.0" y="839.2" font-size="12" text-anchor="start">status: PENDING | DONE | FAILED,</text>
+<text x="2290.0" y="855.4" font-size="12" text-anchor="start">score: 0 to 100, empty until done,</text>
+<text x="2290.0" y="871.6" font-size="12" text-anchor="start">traits: the findings in the profile it fits,</text>
+<text x="2290.0" y="887.8" font-size="12" text-anchor="start">explanation: why it would interest them, or wouldn't,</text>
+<text x="2290.0" y="904.0" font-size="12" text-anchor="start">evidence: quotes with page numbers,</text>
+<text x="2290.0" y="920.2" font-size="12" text-anchor="start">error: what failed,</text>
+<text x="2290.0" y="936.4" font-size="12" text-anchor="start">sent_at, claimed_at: when queued, and when started,</text>
+<text x="2290.0" y="952.6" font-size="12" text-anchor="start">created_at,</text>
+<text x="2290.0" y="968.8" font-size="12" text-anchor="start">updated_at</text>
+<text x="2290.0" y="985.0" font-size="12" text-anchor="start">)</text>
+<text x="2290.0" y="1024.0" font-size="12" text-anchor="start"><tspan font-weight="700">score scale: would it interest them?</tspan></text>
+<text x="2290.0" y="1040.2" font-size="12" text-anchor="start">0: nothing to do with how they invest</text>
+<text x="2290.0" y="1056.4" font-size="12" text-anchor="start">1-39: would suit almost any investor</text>
+<text x="2290.0" y="1072.6" font-size="12" text-anchor="start">40-69: loosely fits a theme, or part of their style</text>
+<text x="2290.0" y="1088.8" font-size="12" text-anchor="start">70-89: clearly fits their themes, style, or framework</text>
+<text x="2290.0" y="1105.0" font-size="12" text-anchor="start">90-100: about a core theme, and thinks the way they do</text>
+<text x="2290.0" y="1121.2" font-size="12" text-anchor="start">Measures interest, not agreement.</text>
+<text x="2290.0" y="1137.4" font-size="12" text-anchor="start">Papers are highlighted from 70.</text>
 <text x="74.0" y="1302.4" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="1352.4" font-size="16" text-anchor="start"><tspan font-weight="700">2. Add an idea: POST /watchlist</tspan></text>
 <text x="74.0" y="1382.4" font-size="14" text-anchor="start">Request body (counts and does_not_count are optional)</text>
@@ -355,21 +379,22 @@
 <text x="82.4" y="2016.6" font-size="14" text-anchor="start">"upload_id": "3f0c9a52-...",</text>
 <text x="82.4" y="2035.5" font-size="14" text-anchor="start">"file_name": "Copper outlook 2027.pdf"</text>
 <text x="74.0" y="2054.4" font-size="14" text-anchor="start">}</text>
-<text x="74.0" y="2073.3" font-size="14" text-anchor="start">Before saving, Kimi K3 checks that this is a research paper.</text>
-<text x="74.0" y="2092.2" font-size="14" text-anchor="start">If it is, the paper is saved with a PENDING check for each active idea. If not, nothing is saved.</text>
+<text x="74.0" y="2073.3" font-size="14" text-anchor="start">Before saving, Kimi K3 checks that this is a research paper. If it is, the paper is saved with a PENDING check</text>
+<text x="74.0" y="2092.2" font-size="14" text-anchor="start">for each active idea, and for each portfolio that has a profile. If not, nothing is saved.</text>
 <text x="74.0" y="2156.8" font-size="16" text-anchor="start"><tspan font-weight="700">4. List papers: GET /research-papers</tspan></text>
 <text x="74.0" y="2186.8" font-size="14" text-anchor="start">No request body</text>
-<text x="74.0" y="2205.7" font-size="14" text-anchor="start">Lists the user's papers, newest first, each with the ideas it matches by at least 50%, and how many checks are PENDING, DONE, and FAILED.</text>
-<text x="74.0" y="2252.8" font-size="16" text-anchor="start"><tspan font-weight="700">5. List a paper's check results: GET /research-papers/{id}/checks</tspan></text>
-<text x="74.0" y="2282.8" font-size="14" text-anchor="start">No request body</text>
-<text x="74.0" y="2301.7" font-size="14" text-anchor="start">Lists the paper's check for each active idea, highest match_pct first. The page asks again every few seconds while any are PENDING.</text>
+<text x="74.0" y="2205.7" font-size="14" text-anchor="start">Lists the user's papers, newest first, each with the ideas it matches by at least 50%, the portfolios it scores at least 70 for,</text>
+<text x="74.0" y="2224.6" font-size="14" text-anchor="start">and how many checks are PENDING, DONE, and FAILED.</text>
+<text x="74.0" y="2267.0" font-size="16" text-anchor="start"><tspan font-weight="700">5. List a paper's check results: GET /research-papers/{id}/checks</tspan></text>
+<text x="74.0" y="2297.0" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="2315.9" font-size="14" text-anchor="start">Lists its check for each portfolio and active idea, highest first. The page asks again every few seconds while any are PENDING.</text>
 <rect x="690.0" y="426.0" width="140.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="760.0" y="452.4" font-size="16" text-anchor="middle">SQS</text>
 <text x="760.0" y="474.0" font-size="16" text-anchor="middle">watchlist checks</text>
 <text x="515.0" y="334.0" font-size="12" text-anchor="middle">Starts ECS if it's stopped</text>
 <rect x="900.0" y="426.0" width="280.0" height="64.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="1040.0" y="452.4" font-size="16" text-anchor="middle">Lambda</text>
-<text x="1040.0" y="474.0" font-size="16" text-anchor="middle">watchlist checks</text>
+<text x="1040.0" y="474.0" font-size="16" text-anchor="middle">watchlist and portfolio checks</text>
 <rect x="1294.0" y="360.0" width="212.0" height="76.0" fill="#ede9fe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="1400.0" y="392.4" font-size="16" text-anchor="middle">Anthropic or OpenAI</text>
 <text x="1400.0" y="414.0" font-size="16" text-anchor="middle">on the user's key</text>

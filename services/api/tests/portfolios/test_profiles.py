@@ -379,3 +379,22 @@ def test_writing_that_is_always_cut_off_fails(model, portfolio, add_upload, run_
     worker.write_profile(UUID(portfolio), sqs.MAX_TRIES + 1)
     [report] = details()["reports"]
     assert (report["status"], report["upload_problem"]) == ("DONE", "Something went wrong.")
+
+
+def test_a_new_profile_is_checked_against_recent_papers(ana, model, add_paper, add_upload, run_reports, run_checks):
+    paper = add_paper().json()
+    add_upload("2026-10")
+    run_reports()
+    model.interest = lambda data, _: {"traits": ["style"], "explanation": "Oil.", "score": 90, "evidence": []}
+    assert run_checks() == 1
+    assert ana.get("/research-papers").json()[0]["portfolios"] == ["Long-term"]
+    [check] = ana.get(f"/research-papers/{paper['id']}/checks").json()["portfolios"]
+    assert (check["status"], check["score"]) == ("DONE", 90)
+
+
+def test_an_upload_that_fails_starts_no_checks(ana, model, add_paper, add_upload, run_reports, run_checks):
+    add_paper()
+    model.is_monthly_report = False
+    add_upload("2026-10")
+    run_reports()
+    assert run_checks() == 0
