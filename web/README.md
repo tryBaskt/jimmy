@@ -20,7 +20,7 @@ it matches each watchlist idea, with quotes. Users with a connected email accoun
 
 Portfolios (`src/portfolios/`) is a grid of the user's portfolios. Clicking one opens its page (`/portfolios/<id>`), with three tabs: Profile
 says how the user invests, with the evidence for each finding, Decisions explains each month's meaningful changes, and
-Statements lists the PDFs and whether they've been read. Several statements can be uploaded at once. While any are being read,
+Statements lists the PDFs and whether they've been read. Several statements can be uploaded at once, and lead to one new profile when all of them have been read. Until then,
 the page asks for new results every 3 seconds.
 
 To run it, start the API first (see [services/README.md](../services/README.md)). Locally, everyone who signs in is the

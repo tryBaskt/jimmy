@@ -6,7 +6,7 @@ import { Profile } from './Profile'
 import { Statements } from './Statements'
 import { UploadStatements } from './UploadStatements'
 
-// How often to look for results while statements are being read
+// How often to look for results while statements are being read, or a profile is being written
 const REFRESH_MS = 3_000
 
 const TABS = ['Profile', 'Decisions', 'Statements'] as const
@@ -27,7 +27,7 @@ export function Portfolio() {
   useEffect(load, [id])
 
   useEffect(() => {
-    if (!portfolio?.reports.some((report) => report.status === 'PENDING')) return
+    if (!portfolio?.reports.some((report) => report.upload_status === 'PENDING')) return
     const timer = setTimeout(load, REFRESH_MS)
     return () => clearTimeout(timer)
   }, [portfolio])

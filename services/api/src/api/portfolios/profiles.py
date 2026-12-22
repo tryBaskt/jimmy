@@ -1,4 +1,4 @@
-"""The portfolio profiles, in DynamoDB. Each report adds a new one, and old ones never change.
+"""The portfolio profiles, in DynamoDB. Each upload adds a new one, and old ones never change.
 
 Every profile has the same format, so that a model can read the earlier ones and compare them.
 """
@@ -68,20 +68,25 @@ class Decision(BaseModel):
     sources: list[Source]
 
 
+class MonthOfProfile(BaseModel):
+    month: str
+    numbers: dict[str, str]
+    decisions: list[Decision]
+
+
 class Profile(BaseModel):
     summary: str
     traits: dict[str, Trait]  # all of prompts.TRAITS, in that order
-    holdings: list[Holding]  # largest first
-    numbers: dict[str, str]
-    decisions: list[Decision]
+    holdings: list[Holding]  # in the latest month, largest first
+    months: list[MonthOfProfile]  # the ones in this upload, oldest first. Earlier profiles have the rest.
 
 
 class SavedProfile(BaseModel):
     portfolio_id: UUID
     created_at: datetime
     user_id: str
-    report_id: UUID
-    report_month: str
+    upload_id: UUID
+    report_month: str  # the latest one
     months_covered: int
     prompt_version: int
     llm_model: str
@@ -96,7 +101,7 @@ def save(**fields) -> None:
 
 
 def list_for_portfolio(portfolio_id: UUID) -> list[SavedProfile]:
-    """The newest profile for each month, oldest month first."""
+    """Oldest first. The last one is the one users see."""
     pages = (
         boto3.client("dynamodb")
         .get_paginator("query")
@@ -107,16 +112,30 @@ def list_for_portfolio(portfolio_id: UUID) -> list[SavedProfile]:
         )
     )
     read = TypeDeserializer().deserialize
-    # Oldest first, so a later profile for the same month replaces the earlier one
-    by_month = {}
+    saved = []
     for page in pages:
         for item in page["Items"]:
-            item = json.dumps({name: read(value) for name, value in item.items()}, default=_number)
-            saved = SavedProfile.model_validate_json(item)
+            item = _one_per_upload({name: read(value) for name, value in item.items()})
+            profile = SavedProfile.model_validate_json(json.dumps(item, default=_number))
             # DynamoDB doesn't keep their order
-            saved.profile.traits = {name: saved.profile.traits[name] for name in TRAITS}
-            by_month[saved.report_month] = saved
+            profile.profile.traits = {name: profile.profile.traits[name] for name in TRAITS}
+            saved.append(profile)
+    return saved
+
+
+def all_months(saved: list[SavedProfile]) -> list[MonthOfProfile]:
+    """Every month in the profiles, oldest first. If a month was uploaded again, the newer one counts."""
+    by_month = {month.month: month for profile in saved for month in profile.profile.months}
     return [by_month[month] for month in sorted(by_month)]
+
+
+def _one_per_upload(item: dict) -> dict:
+    """Prompt version 1 wrote a profile for each report, with one month in it. Its upload has the report's ID."""
+    if "report_id" not in item:
+        return item
+    profile = dict(item["profile"])
+    month = {"month": item["report_month"], "numbers": profile.pop("numbers"), "decisions": profile.pop("decisions")}
+    return item | {"upload_id": item["report_id"], "profile": profile | {"months": [month]}}
 
 
 def _number(value: Decimal) -> int | float:

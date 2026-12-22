@@ -61,7 +61,7 @@ def test_accounts_are_put_together():
 
 def test_numbers():
     about = {"OIL": ABOUT, "GOLD": {**ABOUT, "asset_class": "COMMODITY"}}
-    numbers = calculate.numbers(month(*OCTOBER), about, None, False)
+    numbers = calculate.numbers(month(*OCTOBER), about, None)
     assert numbers == {
         "Number of holdings": "2",
         "Largest holding": "OIL, 50%",

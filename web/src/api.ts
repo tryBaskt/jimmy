@@ -113,6 +113,11 @@ export interface Statement {
   status: 'PENDING' | 'DONE' | 'FAILED'
   /** Why it failed, or what doesn't add up */
   problem: string | null
+  /** The statements uploaded together. Their profile is written once they've all been read. */
+  upload_id: string
+  upload_status: 'PENDING' | 'DONE' | 'FAILED'
+  /** Why the profile wasn't written */
+  upload_problem: string | null
 }
 
 export interface PortfolioDetails {
@@ -253,7 +258,9 @@ export const getPortfolio = async (id: string): Promise<PortfolioDetails> =>
 export const uploadStatement = (portfolioId: string, file: File) =>
   upload(`/portfolios/${portfolioId}/reports/upload-link`, file)
 
-/** The API reads it later, and the portfolio's reports say when it's done. */
-export const addStatement = async (portfolioId: string, uploadId: string, fileName: string) => {
-  await request('POST', `/portfolios/${portfolioId}/reports`, { upload_id: uploadId, file_name: fileName })
-}
+/** Adds files that were uploaded together. The API reads them later, and returns the ones it refused, with the reason. */
+export const addUpload = async (
+  portfolioId: string,
+  files: { file_id: string; file_name: string }[],
+): Promise<{ file_name: string; reason: string }[]> =>
+  (await (await request('POST', `/portfolios/${portfolioId}/uploads`, { files })).json()).refused

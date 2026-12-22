@@ -20,7 +20,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `watchlist_checks/` | Papers compared with ideas: the table (`checks.py`), the model's instructions (`compare.py`), and the Lambda that runs them (`worker.py`) |
 | `email_accounts/` | The email account requests, Google's sign-in and Gmail (`google.py`), and when each account is scanned (`schedules.py`) |
 | `email_scans/` | Research papers from email: the tables (`scans.py`), reading an email (`parse.py`), the links to open (`find_links.py`), opening them (`download.py`), emails kept for retries (`saved_emails.py`), and the Lambda (`worker.py`) |
-| `portfolios/` | The portfolio requests, the statements (`reports.py` for the table, `storage.py` for the files), what a model reads in one (`statement.py`), the arithmetic (`calculate.py`), the prompts (`prompts.py`) and their answers (`answers.py`), the steps as a LangGraph graph (`workflow.py`), the profiles in DynamoDB (`profiles.py`), and the Lambda (`worker.py`) |
+| `portfolios/` | The portfolio requests, the uploads and statements (`reports.py` for the tables, `storage.py` for the files), what a model reads in one (`statement.py`), the arithmetic (`calculate.py`), the prompts (`prompts.py`) and their answers (`answers.py`), what counts as evidence (`facts.py`), the steps as LangGraph graphs (`reading.py` for one statement, `workflow.py` for a profile, and `decisions.py` for one month's changes), the profiles in DynamoDB (`profiles.py`), and the Lambda (`worker.py`) |
 | `migrations/` | The tables |
 
 `kimi.py`, `pdf.py`, `sqs.py`, and `uploads.py` are outside them because several folders use them.
@@ -49,7 +49,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `POST /portfolios` | Makes a portfolio with a name (up to 60 characters). Answers 409 if the user already has one with that name. |
 | `GET /portfolios/{id}` | The latest profile, every month's decisions, and the statements, with a link to each PDF that works for an hour |
 | `POST /portfolios/{id}/reports/upload-link` | Gives the browser a link that sends one PDF straight to S3, like the one for papers. Answers 409 if the user has no Anthropic or OpenAI key. |
-| `POST /portfolios/{id}/reports` | Saves the uploaded statement, and puts it on the queue to be read. Answers 400 with a reason if the PDF can't be read, 404 if nothing was uploaded, and 409 if the portfolio already has it. |
+| `POST /portfolios/{id}/uploads` | Saves up to 24 uploaded statements as one upload, and puts them on the queue to be read. Returns the ones it left out, with the reason: the PDF can't be read, or the portfolio already has it. |
 
 The test is a free request that only reads (`key_check` in each plug-in's file). It shows that a key works, not that the account has
 credit left.
@@ -75,13 +75,13 @@ are, and the user's model (Claude Opus 5.5, or GPT-6.2 Sol without an Anthropic 
 Links to a login or a web page are skipped, and links to a site that's down are tried once a day for 3 days. Emails are kept in
 S3 only until the scan finishes, and for a day at most.
 
-**Portfolio profiles** are written after each monthly statement, by the user's own model (Claude Opus 5.5, or GPT-6.2 Sol without an
+**Portfolio profiles** are written once for each upload, when all of its statements have been read, by the user's own model (Claude Opus 5.5, or GPT-6.2 Sol without an
 Anthropic key). A model copies out the positions and trades, and code checks that they add up, calculates the numbers, and finds
 the meaningful changes. Then a model works out the likely reasons and writes the profile. With a Bigdata.com key, it can search the
-news up to 3 times for each statement, only for meaningful changes. Without one, it carries on without news. Positions and trades
-aren't saved, only the PDF and the profile. A portfolio's statements are read one at a time, oldest month first, because each
-profile builds on the ones before. A month added late gets its own profile, but later ones aren't rewritten. The steps
-are in [docs/portfolio-prompts.md](../docs/portfolio-prompts.md). Raise `PROMPT_VERSION` in `prompts.py` whenever a prompt changes.
+news up to 3 times for each month, only for meaningful changes. Without one, it carries on without news. Positions and trades
+are deleted once the profile is written. Statements are read side by side, but a portfolio's profiles are written one at a time,
+because each builds on the ones before. The model first checks that each file is a monthly report. Anything else, such as a
+yearly statement, is skipped, and so is a file that can't be read. The steps are in [docs/portfolio-prompts.md](../docs/portfolio-prompts.md). Raise `PROMPT_VERSION` in `prompts.py` whenever a prompt changes.
 
 Anthropic lists only LLMs, with names. OpenAI lists every kind of model with no type, so `openai.py` picks the LLMs by their id and
 leaves out dated copies, and models from before GPT-4o, which can't answer in the format the checks need. If OpenAI starts naming models differently, update the patterns there.

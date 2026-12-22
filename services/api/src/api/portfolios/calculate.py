@@ -7,7 +7,6 @@ out from those, at closing prices.
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from api.portfolios.profiles import SavedProfile
 from api.portfolios.statement import SIGNS, Statement, key, number
 
 # In percent of the portfolio
@@ -153,8 +152,10 @@ def _meaningful(holdings, closing_total: float) -> list[Change]:
     return sorted(changes, key=lambda change: -change.moved_pct)
 
 
-def numbers(month: Month, about: dict[str, dict], last: SavedProfile | None, is_next_month: bool) -> dict[str, str]:
-    """The month's numbers, by a name that explains itself. No dollar amounts."""
+def numbers(month: Month, about: dict[str, dict], weights_before: dict[str, float] | None) -> dict[str, str]:
+    """The month's numbers, by a name that explains itself. No dollar amounts.
+
+    `weights_before` is each holding's weight at the end of the month before, if that's known."""
     total, holdings = month.closing_total, month.holdings
     answer = {"Number of holdings": str(len(holdings))}
     if holdings:
@@ -200,14 +201,14 @@ def numbers(month: Month, about: dict[str, dict], last: SavedProfile | None, is_
     if month.opening_total:
         gain = month.closing_total - month.opening_total - month.money_added
         answer["Return in the month"] = _show(_pct(gain, month.opening_total))
-        if last and is_next_month:
-            answer |= _drivers(month, last)
+        if weights_before is not None:
+            answer |= _drivers(month, weights_before)
     return answer
 
 
-def _drivers(month: Month, last: SavedProfile) -> dict[str, str]:
-    """What each holding added to the month's return. The last profile says what it was worth at the start."""
-    before = {h.symbol: h.weight_pct * month.opening_total / 100 for h in last.profile.holdings}
+def _drivers(month: Month, weights_before: dict[str, float]) -> dict[str, str]:
+    """What each holding added to the month's return."""
+    before = {symbol: weight * month.opening_total / 100 for symbol, weight in weights_before.items()}
     gains = {
         h.symbol: _pct(h.value - h.net_bought - before.get(h.symbol, 0), month.opening_total) for h in month.holdings
     }

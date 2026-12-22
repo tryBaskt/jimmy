@@ -31,11 +31,30 @@ def read_report(key: str) -> bytes:
     return uploads.s3().get_object(Bucket=_bucket(), Key=key)["Body"].read()
 
 
+# What a model read in a report, until its upload's profile is written. S3 deletes any left in temporary/ after a day.
+
+
+def save_reading(report_id: UUID, reading: str) -> None:
+    uploads.s3().put_object(Bucket=_bucket(), Key=_reading_key(report_id), Body=reading.encode())
+
+
+def read_reading(report_id: UUID) -> str:
+    return uploads.s3().get_object(Bucket=_bucket(), Key=_reading_key(report_id))["Body"].read().decode()
+
+
+def delete_reading(report_id: UUID) -> None:
+    uploads.s3().delete_object(Bucket=_bucket(), Key=_reading_key(report_id))
+
+
 def link_to(key: str) -> str:
     """An address that opens the report in the browser, for an hour."""
     return uploads.s3().generate_presigned_url(
         "get_object", Params={"Bucket": _bucket(), "Key": key}, ExpiresIn=LINK_SECONDS
     )
+
+
+def _reading_key(report_id: UUID) -> str:
+    return f"temporary/readings/{report_id}.json"
 
 
 def _bucket() -> str:
