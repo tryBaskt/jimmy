@@ -163,9 +163,9 @@
 <text x="1600.0" y="697.2" font-size="16" text-anchor="middle">If not, save it like an upload, with a PENDING check</text>
 <text x="1600.0" y="718.8" font-size="16" text-anchor="middle">for each active idea, sent to the watchlist checks queue.</text>
 <rect x="290.0" y="468.0" width="500.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="540.0" y="495.6" font-size="16" text-anchor="middle">The Lambda runs each check, up to 5 at a time,</text>
-<text x="540.0" y="517.2" font-size="16" text-anchor="middle">on its idea's own model with the user's key.</text>
-<text x="540.0" y="538.8" font-size="16" text-anchor="middle">It skips any that are no longer PENDING.</text>
+<text x="540.0" y="495.6" font-size="16" text-anchor="middle">The Lambda runs up to 5 PENDING checks at a time.</text>
+<text x="540.0" y="517.2" font-size="16" text-anchor="middle">It sends the PDF, up to 100 pages, and the idea to the</text>
+<text x="540.0" y="538.8" font-size="16" text-anchor="middle">idea's own model, with the user's key.</text>
 <rect x="836.0" y="468.0" width="180.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
 <text x="926.0" y="495.6" font-size="16" text-anchor="middle">Temporary error:</text>
 <text x="926.0" y="517.2" font-size="16" text-anchor="middle">try up to 3 times,</text>

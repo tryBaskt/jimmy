@@ -5,7 +5,12 @@ import pytest
 from api.watchlist_checks import compare
 from jimmy_common import plugins
 
-PAGES = ["Title page", "Permit-\nting now takes “longer” than construction.", "", "Demand grows. Demand grows."]
+PAGES = [
+    "Title page",
+    "Permit-\nting \ufb01rst now takes “longer” than construction.",
+    "",
+    "Demand grows. Demand grows.",
+]
 IDEA = {"idea": "Copper shortage", "counts": None, "does_not_count": None}
 
 
@@ -15,15 +20,15 @@ def ask(monkeypatch):
 
     def ask(**changes):
         answer = {"explanation": " Because. ", "match_pct": 80, "direction": "MIXED", "evidence": [], **changes}
-        monkeypatch.setattr(plugins, "ask", lambda *_: json.dumps(answer))
-        return compare.compare("anthropic", "key", "claude-sonnet-5-6", PAGES, IDEA)
+        monkeypatch.setattr(plugins, "ask", lambda *_, **__: json.dumps(answer))
+        return compare.compare("anthropic", "key", "claude-sonnet-5-6", b"%PDF", PAGES, IDEA)
 
     return ask
 
 
 def test_quotes_must_be_in_the_paper_and_get_their_real_page(ask):
     quotes = [
-        {"quote": 'Permitting now takes "longer" than construction.', "page": 9},
+        {"quote": 'Permitting first now takes "longer" than construction.', "page": 9},
         {"quote": "Prices will triple.", "page": 2},
         {"quote": "Demand grows.", "page": 4},
         {"quote": "Title page", "page": 1},

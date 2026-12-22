@@ -1,5 +1,6 @@
 """Anthropic: Claude models."""
 
+import base64
 import logging
 
 from jimmy_common.plugins.errors import KeyRejected, ModelUnavailable, OutOfCredit, ProviderUnavailable, RateLimited
@@ -25,17 +26,28 @@ def has_model(model: str) -> bool:
 
 
 def ask(
-    api_key: str, model: str, instructions: str, text: str, answer_format: dict, timeout: float, retries: int | None
+    api_key: str,
+    model: str,
+    instructions: str,
+    text: str,
+    answer_format: dict,
+    timeout: float,
+    retries: int | None,
+    pdf: bytes | None,
 ) -> str:
     import anthropic  # slow to load, and most requests to the service don't need it
 
+    content = text
+    if pdf:
+        source = {"type": "base64", "media_type": "application/pdf", "data": base64.b64encode(pdf).decode()}
+        content = [{"type": "document", "source": source}, {"type": "text", "text": text}]
     client = anthropic.Anthropic(api_key=api_key, max_retries=RETRIES if retries is None else retries, timeout=timeout)
     try:
         response = client.messages.create(
             model=model,
             max_tokens=16_000,  # includes the model's thinking
             system=instructions,
-            messages=[{"role": "user", "content": text}],
+            messages=[{"role": "user", "content": content}],
             output_config={"format": {"type": "json_schema", "schema": answer_format}},
         )
     except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as error:

@@ -53,8 +53,10 @@ and `paper_check.py`. That goes on Jimmy's AWS bill, not the user's key.
 
 **Watchlist checks** compare each paper with each idea, using the idea's own model and the user's key. Adding a paper or an idea adds
 a `PENDING` row to `watchlist_check` for each pair and a message to an SQS queue, and a Lambda runs up to 5 at a time. If the queue
-can't be reached, the messages are sent when the service next starts. A model reads up to 400,000 characters of a paper, about 130 full pages. Quotes that aren't really in the
-paper are dropped. A check is tried 3 times if the provider is busy or down.
+can't be reached, the messages are sent when the service next starts. The model gets the PDF itself, up to its first 100 pages,
+so it sees charts and images as well as the text. With Claude, that takes up to about twice as many
+tokens as the text alone. Quotes that aren't really in the paper's text are dropped, so what a chart shows goes in the explanation.
+A check is tried 3 times if the provider is busy or down.
 
 **Duplicate papers** are refused, whether uploaded or found in email. A paper is the same if its file is identical, or its words are,
 leaving out lines that repeat on every page, such as "For J. Smith only". If not, Titan on Bedrock turns the text into a vector, and

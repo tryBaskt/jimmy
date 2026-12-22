@@ -1,11 +1,13 @@
 """Papers and ideas being checked against each other, from start to finish."""
 
+import base64
 import os
 
 import boto3
 import psycopg
 import pytest
 
+from api.research_papers import pdf
 from api.watchlist_checks import worker
 
 
@@ -43,9 +45,25 @@ def test_a_new_paper_is_checked_against_every_idea(ana, add_idea, add_paper, llm
         "evidence": [{"quote": "The refined market moves into a deficit in 2027.", "page": 2}],
         "error": None,
     }
-    _, headers, body = next(call for call in llm.calls if "Mine supply" in call[2]["messages"][0]["content"])
+    _, headers, body = next(call for call in llm.calls if "Mine supply" in call[2]["messages"][0]["content"][1]["text"])
     assert (headers["authorization"], body["model"]) == ("Bearer sk-ant-made-up-test-key-0000a1b2", "claude-sonnet-5-6")
-    assert '<page number="2">\nThe refined market' in body["messages"][0]["content"]
+    source = body["messages"][0]["content"][0]["source"]
+    assert source["media_type"] == "application/pdf"
+    assert pdf.read_pages(base64.b64decode(source["data"]))[1] == "The refined market moves into a deficit in 2027."
+
+
+def test_gpt_models_get_the_pdf_too(ana, add_idea, add_paper, llm, run_checks):
+    add_idea()
+    add_paper()
+    ana.put("/plugins/openai/key", json={"api_key": "sk-made-up-test-key-0000a1b2"})
+    with psycopg.connect() as conn:
+        conn.execute("UPDATE watchlist_check SET llm_model = 'gpt-6.2-sol'")
+    run_checks()
+    assert statuses() == ["DONE"]
+    [file, _] = llm.calls[-1][2]["input"][0]["content"]
+    kind, data = file["file_data"].split(",")
+    assert (file["type"], kind) == ("input_file", "data:application/pdf;base64")
+    assert pdf.read_pages(base64.b64decode(data))[0] == "Copper outlook"
 
 
 def test_a_new_idea_is_checked_against_every_paper(ana, add_idea, add_paper, llm, run_checks):
