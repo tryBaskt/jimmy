@@ -118,9 +118,9 @@
 <text x="294.0" y="1341.2" font-size="16" text-anchor="middle">The API saves them as one upload, and puts</text>
 <text x="294.0" y="1362.8" font-size="16" text-anchor="middle">one message per report on an SQS queue.</text>
 <rect x="566.0" y="1284.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="786.0" y="1319.6" font-size="16" text-anchor="middle"><tspan font-weight="700">AI reads each report</tspan></text>
-<text x="786.0" y="1341.2" font-size="16" text-anchor="middle">Positions and trades. They're kept until</text>
-<text x="786.0" y="1362.8" font-size="16" text-anchor="middle">the profile is written, and then deleted.</text>
+<text x="786.0" y="1319.6" font-size="16" text-anchor="middle"><tspan font-weight="700">AI checks each file is a monthly report, and reads it</tspan></text>
+<text x="786.0" y="1341.2" font-size="16" text-anchor="middle">Anything else is skipped. Positions and trades are</text>
+<text x="786.0" y="1362.8" font-size="16" text-anchor="middle">kept until the profile is written, and then deleted.</text>
 <rect x="1058.0" y="1284.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
 <text x="1278.0" y="1319.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Code checks that it adds up</tspan></text>
 <text x="1278.0" y="1341.2" font-size="16" text-anchor="middle">Positions must match the report's own total.</text>

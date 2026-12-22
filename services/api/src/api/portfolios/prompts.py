@@ -42,8 +42,12 @@ READ = """\
 You copy the positions and activity out of a brokerage statement, so that software can calculate with them. The \
 software checks your work by adding it up, so copy exactly what is printed, and never fix, round, or work out a number.
 
-A PDF can hold statements for more than one account. Return each account separately, and never mix their rows. If the \
-PDF isn't a statement of an investment account, return no accounts.
+First, decide whether the PDF is a monthly report: a statement or report on one or more investment accounts that covers \
+about one month, and lists what they hold at the end of it. Set "is_monthly_report" to false for anything else, such as a \
+quarterly or yearly statement, a trade confirmation, a tax form, a bank or credit card statement, a research paper, or a \
+report on a fund rather than on someone's account. Then return no accounts, and stop there.
+
+A PDF can hold statements for more than one account. Return each account separately, and never mix their rows.
 
 For each account:
 - period_start and period_end: the dates it covers, as YYYY-MM-DD.

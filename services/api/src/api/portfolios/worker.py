@@ -18,8 +18,8 @@ from jimmy_common import db, plugins
 log = logging.getLogger(__name__)
 
 
-class NotStatement(Exception):
-    """The file isn't a statement of an investment account."""
+class NotMonthlyReport(Exception):
+    """The file is something else, so it's skipped."""
 
 
 class NothingRead(Exception):
@@ -29,7 +29,7 @@ class NothingRead(Exception):
 # What users see when something fails
 ERRORS = llm_access.ERRORS | {
     llm_access.NoKey: "You don't have an Anthropic or OpenAI key saved.",
-    NotStatement: "This isn't a brokerage statement.",
+    NotMonthlyReport: "Skipped, because it isn't a monthly report.",
     NothingRead: "None of the statements could be read.",
 }
 UNEXPECTED = "Something went wrong."
@@ -84,7 +84,7 @@ def _read(report: dict) -> Statement:
 
     found = reading.run(_model(report["user_id"]), storage.read_report(report["s3_key"]))
     if not found:
-        raise NotStatement
+        raise NotMonthlyReport
     storage.save_reading(report["id"], found.model_dump_json())
     return found
 

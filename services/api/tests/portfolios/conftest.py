@@ -19,6 +19,7 @@ def model(llm):
         def __init__(self):
             self.statements = {"2026-09": SEPTEMBER, "2026-10": OCTOBER}
             self.second_reading = None
+            self.is_monthly_report = True
             self.search, self.another_search = "Why did gold rise?", ""
             self.reasons = [
                 {"kind": "NEWS", "reason": "Gold rose.", "evidence_ids": ["S"], "confidence": "MEDIUM"},
@@ -47,10 +48,11 @@ def model(llm):
 
         def read(self, _, content):
             file = base64.b64decode(content[0]["source"]["data"])
-            return {"accounts": self.statements[pdf.read_pages(file)[0].split()[0]]}
+            accounts = self.statements[pdf.read_pages(file)[0].split()[0]]
+            return {"is_monthly_report": self.is_monthly_report, "accounts": accounts}
 
         def read_again(self, _, content):
-            return {"accounts": self.second_reading}
+            return {"is_monthly_report": True, "accounts": self.second_reading}
 
         def describe(self, data, _):
             return {"securities": [{"symbol": s["symbol"], **ABOUT} for s in data["securities"]]}

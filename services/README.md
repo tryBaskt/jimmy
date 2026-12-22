@@ -80,8 +80,8 @@ Anthropic key). A model copies out the positions and trades, and code checks tha
 the meaningful changes. Then a model works out the likely reasons and writes the profile. With a Bigdata.com key, it can search the
 news up to 3 times for each month, only for meaningful changes. Without one, it carries on without news. Positions and trades
 are deleted once the profile is written. Statements are read side by side, but a portfolio's profiles are written one at a time,
-because each builds on the ones before. A statement that can't be read is left out of the profile. The steps
-are in [docs/portfolio-prompts.md](../docs/portfolio-prompts.md). Raise `PROMPT_VERSION` in `prompts.py` whenever a prompt changes.
+because each builds on the ones before. The model first checks that each file is a monthly report. Anything else, such as a
+yearly statement, is skipped, and so is a file that can't be read. The steps are in [docs/portfolio-prompts.md](../docs/portfolio-prompts.md). Raise `PROMPT_VERSION` in `prompts.py` whenever a prompt changes.
 
 Anthropic lists only LLMs, with names. OpenAI lists every kind of model with no type, so `openai.py` picks the LLMs by their id and
 leaves out dated copies, and models from before GPT-4o, which can't answer in the format the checks need. If OpenAI starts naming models differently, update the patterns there.

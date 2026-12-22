@@ -7,7 +7,7 @@ new profile of how they invest once all of them have been read.
 
 | Step | Done by | Bigdata.com |
 |---|---|---|
-| 1. Read the statement | **Prompt 1** | |
+| 1. Check that the PDF is a monthly report, and read it. Anything else is skipped | **Prompt 1** | |
 | 2. Check that it adds up. If not, read it again once | Code, then **prompt 2** | |
 | 3. Describe holdings that aren't in the last profile | **Prompt 3** | |
 | 4. Calculate the numbers, and pick the meaningful changes | Code | |
@@ -70,7 +70,7 @@ Their full text is in [prompts.py](../services/api/src/api/portfolios/prompts.py
 
 | Prompt | Gets | Returns |
 |---|---|---|
-| 1. Read the statement (`READ`) | The PDF | For each account: the period, the opening and closing value, the cash, the positions, and the activity |
+| 1. Read the statement (`READ`) | The PDF | Whether it's a monthly report, and if so, for each account: the period, the opening and closing value, the cash, the positions, and the activity |
 | 2. Read it again (`READ_AGAIN`) | The PDF, the first answer, and what doesn't add up | The same as prompt 1 |
 | 3. Describe holdings (`DESCRIBE`) | Symbols and names | What each one is, its asset class, regions, sectors, company size, styles, currency, and what moves its price |
 | 4. Group the changes (`GROUP`) | The month's meaningful changes, and how many searches are left | Decisions, each with a title, its changes, and a search if one is worth it. Code sets the dates: from 14 days before the first trade to the day of the last one. |

@@ -297,12 +297,13 @@ def test_the_user_is_told_if_it_still_does_not_add_up(bigdata, model, add_upload
     assert model.steps().count("read again") == 1
 
 
-def test_a_file_that_is_not_a_statement(model, add_upload, run_reports, details):
-    model.statements["2026-10"] = []
+def test_a_file_that_is_not_a_monthly_report_is_skipped(model, add_upload, run_reports, details):
+    model.is_monthly_report = False  # such as a yearly statement, even if the model copies it out
     add_upload("2026-10")
     run_reports()
+    assert model.steps() == ["read"]
     [report] = details()["reports"]
-    assert (report["status"], report["problem"]) == ("FAILED", "This isn't a brokerage statement.")
+    assert (report["status"], report["problem"]) == ("FAILED", "Skipped, because it isn't a monthly report.")
     assert (report["upload_status"], report["upload_problem"]) == ("FAILED", "None of the statements could be read.")
     assert details()["profile"] is None
 
