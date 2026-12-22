@@ -1,218 +1,295 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -28 1718 3248" width="1718" height="3248" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
-<title>Jimmy plug-ins system design</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -90 2270 3413" width="2270" height="3413" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
+<title>Jimmy system design</title>
 <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
-<rect x="20" y="-28" width="1718" height="3248" fill="#fff"/>
-<rect x="50" y="846" width="980" height="490" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
-<text x="50.0" y="834.0" font-size="16" text-anchor="start"><tspan font-weight="700">Plug-ins API</tspan></text>
-<rect x="50" y="1384" width="980" height="440" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
-<text x="50.0" y="1372.0" font-size="16" text-anchor="start"><tspan font-weight="700">Watchlist API</tspan></text>
-<rect x="50" y="1884" width="980" height="632" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
-<text x="50.0" y="1872.0" font-size="16" text-anchor="start"><tspan font-weight="700">Research paper checks</tspan></text>
-<rect x="50" y="2576" width="980" height="614" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
-<text x="50.0" y="2564.0" font-size="16" text-anchor="start"><tspan font-weight="700">Research Papers API</tspan></text>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="250.0,34.0 129.5,34.0 129.5,90.0" marker-end="url(#h)"/>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="621.1,400.5 621.1,459.1 638.4,459.1 638.4,517.7" marker-start="url(#h)" marker-end="url(#h)"/>
-<rect x="565.2" y="448.1" width="129" height="22" fill="#fff"/>
-<text x="629.7" y="464.1" font-size="14" text-anchor="middle">encrypts API keys</text>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="621.1,304.5 621.1,268.9 601.1,268.9 601.1,233.2" marker-start="url(#h)" marker-end="url(#h)"/>
-<rect x="529.1" y="257.9" width="164" height="22" fill="#fff"/>
-<text x="611.1" y="273.9" font-size="14" text-anchor="middle">checks and names ideas</text>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="214.0,2008.0 214.0,2048.0" marker-end="url(#h)"/>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="214.0,2112.0 214.0,2152.0" marker-end="url(#h)"/>
-<rect x="198.5" y="2121.0" width="31" height="22" fill="#fff"/>
-<text x="214.0" y="2137.0" font-size="14" text-anchor="middle">yes</text>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="354.0,2080.0 420.0,2080.0" marker-end="url(#h)"/>
-<rect x="375.0" y="2069.0" width="24" height="22" fill="#fff"/>
-<text x="387.0" y="2085.0" font-size="14" text-anchor="middle">no</text>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="250.0,122.0 184.5,122.0" marker-end="url(#h)"/>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="866.0,2008.0 866.0,2048.0" marker-end="url(#h)"/>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="866.0,2112.0 866.0,2152.0" marker-end="url(#h)"/>
-<rect x="850.5" y="2121.0" width="31" height="22" fill="#fff"/>
-<text x="866.0" y="2137.0" font-size="14" text-anchor="middle">yes</text>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="726.0,2080.0 660.0,2080.0" marker-end="url(#h)"/>
-<rect x="681.0" y="2069.0" width="24" height="22" fill="#fff"/>
-<text x="693.0" y="2085.0" font-size="14" text-anchor="middle">no</text>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="214.0,2240.0 214.0,2270.0 540.0,2270.0 540.0,2300.0" marker-end="url(#h)"/>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="866.0,2240.0 866.0,2270.0 540.0,2270.0 540.0,2300.0" marker-end="url(#h)"/>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="540.0,2388.0 540.0,2428.0" marker-end="url(#h)"/>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="129.5,154.0 129.5,304.5" marker-end="url(#h)"/>
-<rect x="65.0" y="218.2" width="129" height="22" fill="#fff"/>
-<text x="129.5" y="234.2" font-size="14" text-anchor="middle">website and logos</text>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="161.5,352.5 238.5,352.5" marker-start="url(#h)" marker-end="url(#h)"/>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="311.3,352.5 372.0,352.5" marker-start="url(#h)" marker-end="url(#h)"/>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="455.0,352.5 521.1,352.5" marker-start="url(#h)" marker-end="url(#h)"/>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="721.1,352.5 872.1,352.5" marker-start="url(#h)" marker-end="url(#h)"/>
-<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="274.9,497.4 274.9,662.0" marker-start="url(#h)" marker-end="url(#h)"/>
-<rect x="227.9" y="568.7" width="94" height="22" fill="#fff"/>
-<text x="274.9" y="584.7" font-size="14" text-anchor="middle">checks login</text>
-<ellipse cx="638.4" cy="565.7" rx="52.5" ry="48.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="638.4" y="570.9" font-size="16" text-anchor="middle">KMS</text>
-<text x="541.1" y="324.3" font-size="10" text-anchor="start">Shuts itself down after 15 min</text>
-<text x="541.1" y="337.8" font-size="10" text-anchor="start">with no requests or jobs</text>
-<rect x="250.0" y="2.0" width="216.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="358.0" y="28.4" font-size="16" text-anchor="middle">S3</text>
-<text x="358.0" y="50.0" font-size="16" text-anchor="middle">jimmy-dev2-frontend</text>
-<text x="74.0" y="886.0" font-size="16" text-anchor="start">Every request sends the header <tspan font-weight="700">Authorization: Bearer &lt;Cognito access token&gt;</tspan>. The user ID always comes from that token.</text>
-<text x="74.0" y="942.0" font-size="16" text-anchor="start"><tspan font-weight="700">1. List plug-ins: GET /plugins</tspan></text>
-<text x="74.0" y="972.0" font-size="14" text-anchor="start">No request body</text>
-<text x="74.0" y="1022.0" font-size="16" text-anchor="start"><tspan font-weight="700">2. Add or replace a key: PUT /plugins/{id}/key</tspan></text>
-<text x="74.0" y="1052.0" font-size="14" text-anchor="start">Request body</text>
-<text x="74.0" y="1070.9" font-size="14" text-anchor="start">{</text>
-<text x="82.4" y="1089.8" font-size="14" text-anchor="start">"api_key": "sk-ant-..."</text>
-<text x="74.0" y="1108.7" font-size="14" text-anchor="start">}</text>
-<text x="74.0" y="1162.0" font-size="16" text-anchor="start"><tspan font-weight="700">3. Remove a plug-in: DELETE /plugins/{id}/key</tspan></text>
-<text x="74.0" y="1192.0" font-size="14" text-anchor="start">No request body</text>
-<text x="74.0" y="1210.9" font-size="14" text-anchor="start">Marks the user's row INACTIVE and erases the saved key. Adding a key again (request 2) makes the same row ACTIVE.</text>
-<text x="74.0" y="1424.0" font-size="16" text-anchor="start"><tspan font-weight="700">1. List the watchlist: GET /watchlist</tspan></text>
-<text x="74.0" y="1454.0" font-size="14" text-anchor="start">No request body</text>
-<text x="74.0" y="1504.0" font-size="16" text-anchor="start"><tspan font-weight="700">2. Add an idea: POST /watchlist</tspan></text>
-<text x="74.0" y="1534.0" font-size="14" text-anchor="start">Request body (counts and does_not_count are optional)</text>
-<text x="74.0" y="1552.9" font-size="14" text-anchor="start">{</text>
-<text x="82.4" y="1571.8" font-size="14" text-anchor="start">"description": "Demand for luxury goods is weakening, even among wealthy shoppers.",</text>
-<text x="82.4" y="1590.7" font-size="14" text-anchor="start">"counts": "Luxury sales, pricing, or high-end customer spending",</text>
-<text x="82.4" y="1609.6" font-size="14" text-anchor="start">"does_not_count": "Mass-market retail",</text>
-<text x="82.4" y="1628.5" font-size="14" text-anchor="start">"llm_model": "claude-sonnet-5-6"</text>
-<text x="74.0" y="1647.4" font-size="14" text-anchor="start">}</text>
-<text x="74.0" y="1666.3" font-size="14" text-anchor="start">Before saving, Kimi K3 checks that this is a valid investment research idea.</text>
-<text x="74.0" y="1685.2" font-size="14" text-anchor="start">If it is, Kimi K3 writes the name and the row is saved. If not, nothing is saved.</text>
-<text x="74.0" y="1744.0" font-size="16" text-anchor="start"><tspan font-weight="700">3. Remove one: DELETE /watchlist/{id}</tspan></text>
-<rect x="74.5" y="90.0" width="110.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="129.5" y="127.2" font-size="16" text-anchor="middle">CloudFront</text>
-<text x="74.0" y="1774.0" font-size="14" text-anchor="start">No request body</text>
-<text x="74.0" y="1792.9" font-size="14" text-anchor="start">Marks the row INACTIVE, and all of its watchlist checks WATCHLIST_DELETED. Checks that haven't run yet never run.</text>
-<ellipse cx="601.1" cy="185.2" rx="60.0" ry="48.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="601.1" y="179.6" font-size="16" text-anchor="middle">Bedrock</text>
-<text x="601.1" y="201.2" font-size="16" text-anchor="middle">Kimi K3</text>
-<text x="74.0" y="1258.0" font-size="16" text-anchor="start"><tspan font-weight="700">4. List the LLMs the user's keys can use: GET /plugins/models</tspan></text>
-<text x="74.0" y="1288.0" font-size="14" text-anchor="start">No request body</text>
-<text x="74.0" y="1306.9" font-size="14" text-anchor="start">Asks each LLM provider with the user's saved keys. The watchlist page calls this when it opens.</text>
-<text x="74.0" y="1922.0" font-size="16" text-anchor="start"><tspan font-weight="700">When a paper is uploaded</tspan></text>
-<text x="726.0" y="1922.0" font-size="16" text-anchor="start"><tspan font-weight="700">When an idea is added</tspan></text>
-<rect x="74.0" y="1944.0" width="280.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="214.0" y="1970.4" font-size="16" text-anchor="middle">Browser uploads the file</text>
-<text x="214.0" y="1992.0" font-size="16" text-anchor="middle">to a temporary S3 folder</text>
-<rect x="74.0" y="2048.0" width="280.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="214.0" y="2074.4" font-size="16" text-anchor="middle">Kimi K3 checks:</text>
-<text x="214.0" y="2096.0" font-size="16" text-anchor="middle">is this a research paper?</text>
-<rect x="250.0" y="90.0" width="216.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="358.0" y="116.4" font-size="16" text-anchor="middle">S3</text>
-<text x="358.0" y="138.0" font-size="16" text-anchor="middle">jimmy-dev2-plugin-logos</text>
-<rect x="74.0" y="2152.0" width="280.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="214.0" y="2179.6" font-size="16" text-anchor="middle">Save the file and its row,</text>
-<text x="214.0" y="2201.2" font-size="16" text-anchor="middle">with a PENDING check</text>
-<text x="214.0" y="2222.8" font-size="16" text-anchor="middle">for each active idea</text>
-<rect x="420.0" y="2036.0" width="240.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="540.0" y="2063.6" font-size="16" text-anchor="middle">Save nothing and show why.</text>
-<text x="540.0" y="2085.2" font-size="16" text-anchor="middle">A paper's temporary file</text>
-<text x="540.0" y="2106.8" font-size="16" text-anchor="middle">is deleted.</text>
-<rect x="726.0" y="1944.0" width="280.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="866.0" y="1981.2" font-size="16" text-anchor="middle">User adds an idea</text>
-<rect x="726.0" y="2048.0" width="280.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="866.0" y="2074.4" font-size="16" text-anchor="middle">Kimi K3 checks:</text>
-<text x="866.0" y="2096.0" font-size="16" text-anchor="middle">is this a valid idea?</text>
-<rect x="726.0" y="2152.0" width="280.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="866.0" y="2179.6" font-size="16" text-anchor="middle">Name and save the idea,</text>
-<text x="866.0" y="2201.2" font-size="16" text-anchor="middle">with a PENDING check</text>
-<text x="866.0" y="2222.8" font-size="16" text-anchor="middle">for each saved paper</text>
-<rect x="290.0" y="2300.0" width="500.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="540.0" y="2327.6" font-size="16" text-anchor="middle">Run the PENDING checks in the background,</text>
-<text x="540.0" y="2349.2" font-size="16" text-anchor="middle">a few at a time, each on its idea's own model</text>
-<text x="540.0" y="2370.8" font-size="16" text-anchor="middle">with the user's key</text>
-<rect x="290.0" y="2428.0" width="500.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="540.0" y="2454.4" font-size="16" text-anchor="middle">Save each result and mark the check</text>
-<text x="540.0" y="2476.0" font-size="16" text-anchor="middle">DONE or FAILED</text>
-<text x="1340.0" y="108.0" font-size="12" text-anchor="start">jimmy-dev2-research-papers(</text>
-<text x="1340.0" y="124.2" font-size="12" text-anchor="start">id,</text>
-<text x="1340.0" y="140.4" font-size="12" text-anchor="start">user_id,</text>
-<text x="1340.0" y="156.6" font-size="12" text-anchor="start">file_name,</text>
-<text x="1340.0" y="172.8" font-size="12" text-anchor="start">s3_key,</text>
-<text x="1340.0" y="189.0" font-size="12" text-anchor="start">file_hash: unique per user,</text>
-<text x="1340.0" y="205.2" font-size="12" text-anchor="start">created_at</text>
-<text x="1340.0" y="221.4" font-size="12" text-anchor="start">)</text>
-<text x="1340.0" y="316.5" font-size="12" text-anchor="start">jimmy-dev2-watchlist-check(</text>
-<text x="1340.0" y="332.7" font-size="12" text-anchor="start">id,</text>
-<text x="1340.0" y="348.9" font-size="12" text-anchor="start">research_paper_id,</text>
-<text x="1340.0" y="365.1" font-size="12" text-anchor="start">watchlist_id: one check per paper and idea,</text>
-<text x="1340.0" y="381.3" font-size="12" text-anchor="start">llm_model: copied from the idea,</text>
-<text x="1340.0" y="397.5" font-size="12" text-anchor="start">status: PENDING | DONE | FAILED | WATCHLIST_DELETED,</text>
-<text x="1340.0" y="413.7" font-size="12" text-anchor="start">match_pct: 0 to 100, empty until done,</text>
-<text x="1340.0" y="429.9" font-size="12" text-anchor="start">direction: SUPPORTS | CONTRADICTS | MIXED,</text>
-<text x="1340.0" y="446.1" font-size="12" text-anchor="start">explanation: why it got that percentage,</text>
-<text x="1340.0" y="462.3" font-size="12" text-anchor="start">evidence: quotes with page numbers,</text>
-<text x="1340.0" y="478.5" font-size="12" text-anchor="start">error: what failed,</text>
-<text x="1340.0" y="494.7" font-size="12" text-anchor="start">created_at,</text>
-<text x="1340.0" y="510.9" font-size="12" text-anchor="start">updated_at</text>
-<text x="1340.0" y="527.1" font-size="12" text-anchor="start">)</text>
-<text x="1340.0" y="562.0" font-size="12" text-anchor="start"><tspan font-weight="700">match_pct scale, given to every model</tspan></text>
-<text x="1340.0" y="578.2" font-size="12" text-anchor="start">0: unrelated</text>
-<text x="1340.0" y="594.4" font-size="12" text-anchor="start">1-39: same general area, but doesn't address the idea</text>
-<text x="1340.0" y="610.6" font-size="12" text-anchor="start">40-69: addresses part of the idea, or only briefly</text>
-<text x="1340.0" y="626.8" font-size="12" text-anchor="start">70-89: clearly addresses the idea, with evidence</text>
-<text x="1340.0" y="643.0" font-size="12" text-anchor="start">90-100: the idea is the paper's main subject</text>
-<text x="1340.0" y="659.2" font-size="12" text-anchor="start">Measures relevance, not agreement. Direction is empty at 0.</text>
-<text x="74.0" y="2616.0" font-size="16" text-anchor="start"><tspan font-weight="700">1. Get an upload link: POST /research-papers/upload-link</tspan></text>
-<text x="74.0" y="2646.0" font-size="14" text-anchor="start">No request body</text>
-<text x="74.0" y="2664.9" font-size="14" text-anchor="start">Creates an upload_id and a link to the temporary S3 folder. The link takes one PDF, up to 25 MB, and expires after 10 minutes.</text>
-<text x="74.0" y="2712.0" font-size="16" text-anchor="start"><tspan font-weight="700">2. Upload the file: POST to that link</tspan></text>
-<text x="74.0" y="2742.0" font-size="14" text-anchor="start">Request body: the PDF</text>
-<text x="74.0" y="2760.9" font-size="14" text-anchor="start">Goes straight from the browser to S3, without the Authorization header.</text>
-<text x="74.0" y="2808.0" font-size="16" text-anchor="start"><tspan font-weight="700">3. Add the paper: POST /research-papers</tspan></text>
-<text x="74.0" y="2838.0" font-size="14" text-anchor="start">Request body</text>
-<text x="74.0" y="2856.9" font-size="14" text-anchor="start">{</text>
-<text x="82.4" y="2875.8" font-size="14" text-anchor="start">"upload_id": "3f0c9a52-...",</text>
-<text x="82.4" y="2894.7" font-size="14" text-anchor="start">"file_name": "Copper outlook 2027.pdf"</text>
-<text x="74.0" y="2913.6" font-size="14" text-anchor="start">}</text>
-<text x="74.0" y="2932.5" font-size="14" text-anchor="start">Before saving, Kimi K3 checks that this is a research paper.</text>
-<text x="74.0" y="2951.4" font-size="14" text-anchor="start">If it is, the paper is saved with a PENDING check for each active idea. If not, nothing is saved.</text>
-<text x="74.0" y="3016.0" font-size="16" text-anchor="start"><tspan font-weight="700">4. List papers: GET /research-papers</tspan></text>
-<text x="74.0" y="3046.0" font-size="14" text-anchor="start">No request body</text>
-<text x="74.0" y="3064.9" font-size="14" text-anchor="start">Lists the user's papers, newest first, each with the ideas it matches by at least 50%, and how many checks are PENDING, DONE, and FAILED.</text>
-<text x="74.0" y="3112.0" font-size="16" text-anchor="start"><tspan font-weight="700">5. List a paper's check results: GET /research-papers/{id}/checks</tspan></text>
-<text x="74.0" y="3142.0" font-size="14" text-anchor="start">No request body</text>
-<text x="74.0" y="3160.9" font-size="14" text-anchor="start">Lists the paper's check for each active idea, highest match_pct first. The page asks again every few seconds while any are PENDING.</text>
-<text x="414.0" y="424.0" font-size="10" text-anchor="middle">Starts ECS if it's at 0,</text>
-<text x="414.0" y="437.5" font-size="10" text-anchor="middle">then passes requests on</text>
-<rect x="97.5" y="304.5" width="64.0" height="96.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="129.5" y="357.7" font-size="16" text-anchor="middle">client</text>
-<rect x="238.5" y="207.6" width="72.8" height="289.7" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="274.9" y="357.7" font-size="16" text-anchor="middle">API GW</text>
-<rect x="521.1" y="304.5" width="200.0" height="96.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="621.1" y="357.7" font-size="16" text-anchor="middle">Monolith SVC (ECS)</text>
-<rect x="372.0" y="304.5" width="83.0" height="96.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="413.5" y="357.7" font-size="16" text-anchor="middle">lambda</text>
-<ellipse cx="918.1" cy="352.5" rx="46.0" ry="48.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="918.1" y="357.7" font-size="16" text-anchor="middle">Aurora</text>
-<text x="983.7" y="488.0" font-size="12" text-anchor="start">jimmy-dev2-plugins(</text>
-<text x="983.7" y="504.2" font-size="12" text-anchor="start">id,</text>
-<text x="983.7" y="520.4" font-size="12" text-anchor="start">name: any text,</text>
-<text x="983.7" y="536.6" font-size="12" text-anchor="start">description,</text>
-<text x="983.7" y="552.8" font-size="12" text-anchor="start">logo_file,</text>
-<text x="983.7" y="569.0" font-size="12" text-anchor="start">background_color,</text>
-<text x="983.7" y="585.2" font-size="12" text-anchor="start">key_url: where users get a key,</text>
-<text x="983.7" y="601.4" font-size="12" text-anchor="start">enabled: true | false,</text>
-<text x="983.7" y="617.6" font-size="12" text-anchor="start">created_at</text>
-<text x="983.7" y="633.8" font-size="12" text-anchor="start">)</text>
-<ellipse cx="274.9" cy="710.0" rx="52.5" ry="48.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="274.9" y="715.2" font-size="16" text-anchor="middle">Cognito</text>
-<text x="983.7" y="316.5" font-size="12" text-anchor="start">jimmy-dev2-user-plugins(</text>
-<text x="983.7" y="332.7" font-size="12" text-anchor="start">user_id,</text>
-<text x="983.7" y="348.9" font-size="12" text-anchor="start">plugin_id,</text>
-<text x="983.7" y="365.1" font-size="12" text-anchor="start">encrypted_key,</text>
-<text x="983.7" y="381.3" font-size="12" text-anchor="start">key_last4,</text>
-<text x="983.7" y="397.5" font-size="12" text-anchor="start">status: ACTIVE | INACTIVE,</text>
-<text x="983.7" y="413.7" font-size="12" text-anchor="start">created_at,</text>
-<text x="983.7" y="429.9" font-size="12" text-anchor="start">updated_at</text>
-<text x="983.7" y="446.1" font-size="12" text-anchor="start">)</text>
-<text x="983.7" y="108.0" font-size="12" text-anchor="start">jimmy-dev2-research-watchlist(</text>
-<text x="983.7" y="124.2" font-size="12" text-anchor="start">id,</text>
-<text x="983.7" y="140.4" font-size="12" text-anchor="start">user_id,</text>
-<text x="983.7" y="156.6" font-size="12" text-anchor="start">name: written by Kimi K3, max 20 characters,</text>
-<text x="983.7" y="172.8" font-size="12" text-anchor="start">description: what they believe or follow,</text>
-<text x="983.7" y="189.0" font-size="12" text-anchor="start">counts: optional,</text>
-<text x="983.7" y="205.2" font-size="12" text-anchor="start">llm_model,</text>
-<text x="983.7" y="221.4" font-size="12" text-anchor="start">does_not_count: optional,</text>
-<text x="983.7" y="237.6" font-size="12" text-anchor="start">status: ACTIVE | INACTIVE,</text>
-<text x="983.7" y="253.8" font-size="12" text-anchor="start">created_at,</text>
-<text x="983.7" y="270.0" font-size="12" text-anchor="start">updated_at</text>
-<text x="983.7" y="286.2" font-size="12" text-anchor="start">)</text>
+<rect x="20" y="-90" width="2270" height="3413" fill="#fff"/>
+<rect x="50" y="2389.0364971610743" width="980" height="904" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="50.0" y="2377.0" font-size="16" text-anchor="start"><tspan font-weight="700">Email Accounts API</tspan></text>
+<rect x="50" y="705.9999999999999" width="980" height="490" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="50.0" y="694.0" font-size="16" text-anchor="start"><tspan font-weight="700">Plug-ins API</tspan></text>
+<rect x="1079.8639652571571" y="705.9999999999999" width="1180" height="760" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="1079.9" y="694.0" font-size="16" text-anchor="start"><tspan font-weight="700">Database tables</tspan></text>
+<rect x="1270" y="40" width="260" height="480" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="1270.0" y="28.0" font-size="16" text-anchor="start"><tspan font-weight="700">Shared services</tspan></text>
+<rect x="50" y="1232.418543729745" width="980" height="440" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="50.0" y="1220.4" font-size="16" text-anchor="start"><tspan font-weight="700">Watchlist API</tspan></text>
+<rect x="50" y="1716.8452042448996" width="980" height="614" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="50.0" y="1704.8" font-size="16" text-anchor="start"><tspan font-weight="700">Research Papers API</tspan></text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1037.0,4.0 1037.0,70.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1138.0,4.0 1138.0,70.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="250.0,60.0 215.0,60.0 215.0,102.0 180.0,102.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1040.0,134.0 1040.0,200.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="740.0,200.0 740.0,134.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="950.0,102.0 995.0,102.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1180.0,102.0 1270.0,102.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="830.0,320.0 1270.0,320.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1180.0,458.0 1270.0,458.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="805.0,102.0 850.0,102.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="830.0,232.0 900.0,232.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="250.0,144.0 215.0,144.0 215.0,102.0 180.0,102.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="115.0,134.0 115.0,248.0" marker-end="url(#h)"/>
+<rect x="50.5" y="180.0" width="129" height="22" fill="#fff"/>
+<text x="115.0" y="196.0" font-size="14" text-anchor="middle">website and logos</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="740.0,360.0 740.0,426.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="830.0,458.0 900.0,458.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="180.0,280.0 250.0,280.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="380.0,280.0 450.0,280.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="580.0,280.0 650.0,280.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="315.0,312.0 315.0,426.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<rect x="268.0" y="358.0" width="94" height="22" fill="#fff"/>
+<text x="315.0" y="374.0" font-size="14" text-anchor="middle">checks login</text>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="820.0,200.0 820.0,167.0 900.0,167.0 900.0,134.0" marker-end="url(#h)"/>
+<rect x="1294.0" y="416.0" width="212.0" height="76.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1400.0" y="448.4" font-size="16" text-anchor="middle">KMS</text>
+<text x="1400.0" y="470.0" font-size="16" text-anchor="middle">encrypts saved keys</text>
+<text x="1815.9" y="742.0" font-size="12" text-anchor="start">jimmy-dev2-email-accounts(</text>
+<text x="1815.9" y="758.2" font-size="12" text-anchor="start">id,</text>
+<text x="1815.9" y="774.4" font-size="12" text-anchor="start">user_id,</text>
+<text x="1815.9" y="790.6" font-size="12" text-anchor="start">provider: GMAIL for now,</text>
+<text x="1815.9" y="806.8" font-size="12" text-anchor="start">email: unique per user and provider,</text>
+<text x="1815.9" y="823.0" font-size="12" text-anchor="start">encrypted_credentials,</text>
+<text x="1815.9" y="839.2" font-size="12" text-anchor="start">status: ACTIVE | NEEDS_SIGN_IN | INACTIVE,</text>
+<text x="1815.9" y="855.4" font-size="12" text-anchor="start">scan_frequency: same for all of a user's accounts,</text>
+<text x="1815.9" y="871.6" font-size="12" text-anchor="start">scan_since: when the user has both this account and a key,</text>
+<text x="1815.9" y="887.8" font-size="12" text-anchor="start">created_at,</text>
+<text x="1815.9" y="904.0" font-size="12" text-anchor="start">updated_at</text>
+<text x="1815.9" y="920.2" font-size="12" text-anchor="start">)</text>
+<text x="1815.9" y="1204.0" font-size="12" text-anchor="start">jimmy-dev2-email-papers(</text>
+<text x="1815.9" y="1220.2" font-size="12" text-anchor="start">id,</text>
+<text x="1815.9" y="1236.4" font-size="12" text-anchor="start">email_account_id,</text>
+<text x="1815.9" y="1252.6" font-size="12" text-anchor="start">email_scan_id: the scan that found it,</text>
+<text x="1815.9" y="1268.8" font-size="12" text-anchor="start">message_id,</text>
+<text x="1815.9" y="1285.0" font-size="12" text-anchor="start">url: empty for an attached PDF,</text>
+<text x="1815.9" y="1301.2" font-size="12" text-anchor="start">file_name: the report's title for a link,</text>
+<text x="1815.9" y="1317.4" font-size="12" text-anchor="start">status: PENDING | SAVED | DUPLICATE | NOT_RESEARCH | SKIPPED | FAILED,</text>
+<text x="1815.9" y="1333.6" font-size="12" text-anchor="start">reason: why it wasn't saved,</text>
+<text x="1815.9" y="1349.8" font-size="12" text-anchor="start">research_paper_id: the saved paper, or the one it duplicates,</text>
+<text x="1815.9" y="1366.0" font-size="12" text-anchor="start">retry_until: 3 days after it was found,</text>
+<text x="1815.9" y="1382.2" font-size="12" text-anchor="start">created_at,</text>
+<text x="1815.9" y="1398.4" font-size="12" text-anchor="start">updated_at</text>
+<text x="1815.9" y="1414.6" font-size="12" text-anchor="start">)</text>
+<text x="74.0" y="2429.0" font-size="16" text-anchor="start"><tspan font-weight="700">1. List accounts: GET /email-accounts</tspan></text>
+<text x="74.0" y="2459.0" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="2477.9" font-size="14" text-anchor="start">Lists the user's connected email addresses, when each was last scanned, how its latest scan is going, which need signing in again, and the scan frequency.</text>
+<text x="74.0" y="2525.0" font-size="16" text-anchor="start"><tspan font-weight="700">2. Start connecting one: POST /email-accounts/sign-in-link</tspan></text>
+<text x="74.0" y="2555.0" font-size="14" text-anchor="start">Request body</text>
+<text x="74.0" y="2573.9" font-size="14" text-anchor="start">{</text>
+<text x="82.4" y="2592.8" font-size="14" text-anchor="start">"provider": "GMAIL"</text>
+<text x="74.0" y="2611.7" font-size="14" text-anchor="start">}</text>
+<text x="74.0" y="2630.6" font-size="14" text-anchor="start">Returns a link to the provider's sign-in, which asks only to read email. It then sends the user back to Plug-ins with a code.</text>
+<text x="74.0" y="2679.0" font-size="16" text-anchor="start"><tspan font-weight="700">3. Finish connecting it: POST /email-accounts</tspan></text>
+<text x="74.0" y="2709.0" font-size="14" text-anchor="start">Request body: what the provider sent back</text>
+<text x="74.0" y="2727.9" font-size="14" text-anchor="start">{</text>
+<text x="82.4" y="2746.8" font-size="14" text-anchor="start">"code": "4/0AX...",</text>
+<text x="82.4" y="2765.7" font-size="14" text-anchor="start">"state": "b71d..."</text>
+<text x="74.0" y="2784.6" font-size="14" text-anchor="start">}</text>
+<text x="74.0" y="2803.5" font-size="14" text-anchor="start">The state proves the same user started the sign-in. The code is swapped for permission to read, which is saved encrypted.</text>
+<text x="74.0" y="2822.4" font-size="14" text-anchor="start">Works without an LLM key. Connecting a removed address again makes the same row ACTIVE.</text>
+<rect x="250.0" y="28.0" width="216.0" height="64.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="358.0" y="54.4" font-size="16" text-anchor="middle">S3</text>
+<text x="358.0" y="76.0" font-size="16" text-anchor="middle">jimmy-dev2-frontend</text>
+<text x="74.0" y="2871.0" font-size="16" text-anchor="start"><tspan font-weight="700">4. Remove one: DELETE /email-accounts/{id}</tspan></text>
+<text x="74.0" y="2901.0" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="2919.9" font-size="14" text-anchor="start">Marks the row INACTIVE, erases the permission, and deletes its scan schedule. Papers already saved from it stay.</text>
+<text x="74.0" y="2967.0" font-size="16" text-anchor="start"><tspan font-weight="700">5. Set how often to scan: PUT /email-accounts/scan-frequency</tspan></text>
+<text x="74.0" y="2997.0" font-size="14" text-anchor="start">Request body</text>
+<text x="74.0" y="3015.9" font-size="14" text-anchor="start">{</text>
+<text x="82.4" y="3034.8" font-size="14" text-anchor="start">"provider": "GMAIL",</text>
+<text x="82.4" y="3053.7" font-size="14" text-anchor="start">"scan_frequency": "DAILY"</text>
+<text x="74.0" y="3072.6" font-size="14" text-anchor="start">}</text>
+<text x="74.0" y="3091.5" font-size="14" text-anchor="start">EVERY_4_HOURS, EVERY_8_HOURS, DAILY, WEEKLY, EVERY_2_WEEKS, or MONTHLY. Applies to all of the user's Gmail accounts.</text>
+<text x="74.0" y="3110.4" font-size="14" text-anchor="start">Each account has its own schedule, which runs even when the user isn't in Jimmy.</text>
+<text x="74.0" y="3129.3" font-size="14" text-anchor="start">Schedules start when the user adds an Anthropic or OpenAI key, and stop when they have neither. Older emails are never read.</text>
+<text x="74.0" y="3148.2" font-size="14" text-anchor="start">Scans use Opus 5.5 with an Anthropic key, or GPT-6.2 Sol with an OpenAI key. With both, they use Opus 5.5.</text>
+<rect x="995.0" y="-60.0" width="84.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1037.0" y="-22.8" font-size="16" text-anchor="middle">Gmail</text>
+<rect x="1096.0" y="-60.0" width="84.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1138.0" y="-33.6" font-size="16" text-anchor="middle">Report</text>
+<text x="1138.0" y="-12.0" font-size="16" text-anchor="middle">sites</text>
+<text x="1815.9" y="956.0" font-size="12" text-anchor="start">jimmy-dev2-email-scans(</text>
+<text x="1815.9" y="972.2" font-size="12" text-anchor="start">id,</text>
+<text x="1815.9" y="988.4" font-size="12" text-anchor="start">email_account_id: one RUNNING at a time,</text>
+<text x="1815.9" y="1004.6" font-size="12" text-anchor="start">status: RUNNING | DONE | FAILED,</text>
+<text x="1815.9" y="1020.8" font-size="12" text-anchor="start">scanned_from: the last DONE scan's scanned_to, or scan_since if later,</text>
+<text x="1815.9" y="1037.0" font-size="12" text-anchor="start">scanned_to: a minute before it started,</text>
+<text x="1815.9" y="1053.2" font-size="12" text-anchor="start">fetched_at: when all its emails were saved to S3,</text>
+<text x="1815.9" y="1069.4" font-size="12" text-anchor="start">emails_found,</text>
+<text x="1815.9" y="1085.6" font-size="12" text-anchor="start">error: what failed,</text>
+<text x="1815.9" y="1101.8" font-size="12" text-anchor="start">claimed_at: when a Lambda last started on it,</text>
+<text x="1815.9" y="1118.0" font-size="12" text-anchor="start">started_at,</text>
+<text x="1815.9" y="1134.2" font-size="12" text-anchor="start">finished_at</text>
+<text x="1815.9" y="1150.4" font-size="12" text-anchor="start">)</text>
+<rect x="850.0" y="70.0" width="100.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="900.0" y="96.4" font-size="16" text-anchor="middle">SQS</text>
+<text x="900.0" y="118.0" font-size="16" text-anchor="middle">email scans</text>
+<rect x="995.0" y="70.0" width="185.0" height="64.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1087.5" y="96.4" font-size="16" text-anchor="middle">Lambda</text>
+<text x="1087.5" y="118.0" font-size="16" text-anchor="middle">email scans</text>
+<rect x="1294.0" y="184.0" width="212.0" height="76.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1400.0" y="216.4" font-size="16" text-anchor="middle">S3</text>
+<text x="1400.0" y="238.0" font-size="16" text-anchor="middle">research papers</text>
+<text x="74.0" y="746.0" font-size="16" text-anchor="start">Every request sends the header <tspan font-weight="700">Authorization: Bearer &lt;Cognito access token&gt;</tspan>. The user ID always comes from that token.</text>
+<text x="74.0" y="802.0" font-size="16" text-anchor="start"><tspan font-weight="700">1. List plug-ins: GET /plugins</tspan></text>
+<rect x="50.0" y="590.0" width="22.0" height="22.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="61.0" y="606.2" font-size="16" text-anchor="middle"></text>
+<text x="80.0" y="605.0" font-size="14" text-anchor="start">Runs our code</text>
+<rect x="200.0" y="590.0" width="22.0" height="22.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="211.0" y="606.2" font-size="16" text-anchor="middle"></text>
+<text x="230.0" y="605.0" font-size="14" text-anchor="start">Stores data</text>
+<rect x="350.0" y="590.0" width="22.0" height="22.0" fill="#ede9fe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="361.0" y="606.2" font-size="16" text-anchor="middle"></text>
+<text x="380.0" y="605.0" font-size="14" text-anchor="start">AI models</text>
+<text x="74.0" y="832.0" font-size="14" text-anchor="start">No request body</text>
+<rect x="675.0" y="70.0" width="130.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="740.0" y="96.4" font-size="16" text-anchor="middle">EventBridge</text>
+<text x="740.0" y="118.0" font-size="16" text-anchor="middle">scan schedules</text>
+<text x="74.0" y="882.0" font-size="16" text-anchor="start"><tspan font-weight="700">2. Add or replace a key: PUT /plugins/{id}/key</tspan></text>
+<text x="74.0" y="3205.0" font-size="16" text-anchor="start"><tspan font-weight="700">6. Scan now: POST /email-accounts/scan</tspan></text>
+<text x="74.0" y="3235.0" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="3253.9" font-size="14" text-anchor="start">Sent by Scan email on the Research papers page. Adds a RUNNING scan and an SQS message for each account that isn't being scanned.</text>
+<text x="74.0" y="3272.8" font-size="14" text-anchor="start">The page asks for the accounts and papers again every few seconds until the scans are done.</text>
+<text x="74.0" y="912.0" font-size="14" text-anchor="start">Request body</text>
+<text x="74.0" y="930.9" font-size="14" text-anchor="start">{</text>
+<text x="82.4" y="949.8" font-size="14" text-anchor="start">"api_key": "sk-ant-..."</text>
+<text x="74.0" y="968.7" font-size="14" text-anchor="start">}</text>
+<text x="74.0" y="1022.0" font-size="16" text-anchor="start"><tspan font-weight="700">3. Remove a plug-in: DELETE /plugins/{id}/key</tspan></text>
+<text x="74.0" y="1052.0" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="1070.9" font-size="14" text-anchor="start">Marks the user's row INACTIVE and erases the saved key. Adding a key again (request 2) makes the same row ACTIVE.</text>
+<text x="74.0" y="1272.4" font-size="16" text-anchor="start"><tspan font-weight="700">1. List the watchlist: GET /watchlist</tspan></text>
+<text x="74.0" y="1302.4" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="1352.4" font-size="16" text-anchor="start"><tspan font-weight="700">2. Add an idea: POST /watchlist</tspan></text>
+<text x="74.0" y="1382.4" font-size="14" text-anchor="start">Request body (counts and does_not_count are optional)</text>
+<text x="74.0" y="1401.3" font-size="14" text-anchor="start">{</text>
+<text x="82.4" y="1420.2" font-size="14" text-anchor="start">"description": "Demand for luxury goods is weakening, even among wealthy shoppers.",</text>
+<text x="82.4" y="1439.1" font-size="14" text-anchor="start">"counts": "Luxury sales, pricing, or high-end customer spending",</text>
+<text x="82.4" y="1458.0" font-size="14" text-anchor="start">"does_not_count": "Mass-market retail",</text>
+<text x="82.4" y="1476.9" font-size="14" text-anchor="start">"llm_model": "claude-sonnet-5-6"</text>
+<text x="74.0" y="1495.8" font-size="14" text-anchor="start">}</text>
+<text x="74.0" y="1514.7" font-size="14" text-anchor="start">Before saving, Kimi K3 checks that this is a valid investment research idea.</text>
+<text x="74.0" y="1533.6" font-size="14" text-anchor="start">If it is, Kimi K3 writes the name and the row is saved. If not, nothing is saved.</text>
+<text x="74.0" y="1592.4" font-size="16" text-anchor="start"><tspan font-weight="700">3. Remove one: DELETE /watchlist/{id}</tspan></text>
+<rect x="50.0" y="70.0" width="130.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="115.0" y="107.2" font-size="16" text-anchor="middle">CloudFront</text>
+<text x="74.0" y="1622.4" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="1641.3" font-size="14" text-anchor="start">Marks the row INACTIVE, and all of its watchlist checks WATCHLIST_DELETED. Checks that haven't run yet never run.</text>
+<rect x="900.0" y="200.0" width="280.0" height="64.0" fill="#ede9fe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1040.0" y="226.4" font-size="16" text-anchor="middle">Bedrock</text>
+<text x="1040.0" y="248.0" font-size="16" text-anchor="middle">Kimi K3, Titan</text>
+<text x="74.0" y="1118.0" font-size="16" text-anchor="start"><tspan font-weight="700">4. List the LLMs the user's keys can use: GET /plugins/models</tspan></text>
+<text x="74.0" y="1148.0" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="1166.9" font-size="14" text-anchor="start">Asks each LLM provider with the user's saved keys. The watchlist page calls this when it opens.</text>
+<rect x="250.0" y="112.0" width="216.0" height="64.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="358.0" y="138.4" font-size="16" text-anchor="middle">S3</text>
+<text x="358.0" y="160.0" font-size="16" text-anchor="middle">jimmy-dev2-plugin-logos</text>
+<text x="1459.9" y="742.0" font-size="12" text-anchor="start">jimmy-dev2-research-papers(</text>
+<text x="1459.9" y="758.2" font-size="12" text-anchor="start">id,</text>
+<text x="1459.9" y="774.4" font-size="12" text-anchor="start">user_id,</text>
+<text x="1459.9" y="790.6" font-size="12" text-anchor="start">file_name,</text>
+<text x="1459.9" y="806.8" font-size="12" text-anchor="start">s3_key,</text>
+<text x="1459.9" y="823.0" font-size="12" text-anchor="start">file_hash: unique per user,</text>
+<text x="1459.9" y="839.2" font-size="12" text-anchor="start">text_hash: unique per user, ignores lines on every page,</text>
+<text x="1459.9" y="855.4" font-size="12" text-anchor="start">embedding: its vector (pgvector), to find similar papers,</text>
+<text x="1459.9" y="871.6" font-size="12" text-anchor="start">created_at</text>
+<text x="1459.9" y="887.8" font-size="12" text-anchor="start">)</text>
+<text x="1459.9" y="956.0" font-size="12" text-anchor="start">jimmy-dev2-watchlist-check(</text>
+<text x="1459.9" y="972.2" font-size="12" text-anchor="start">id,</text>
+<text x="1459.9" y="988.4" font-size="12" text-anchor="start">research_paper_id,</text>
+<text x="1459.9" y="1004.6" font-size="12" text-anchor="start">watchlist_id: one check per paper and idea,</text>
+<text x="1459.9" y="1020.8" font-size="12" text-anchor="start">llm_model: copied from the idea,</text>
+<text x="1459.9" y="1037.0" font-size="12" text-anchor="start">status: PENDING | DONE | FAILED | WATCHLIST_DELETED,</text>
+<text x="1459.9" y="1053.2" font-size="12" text-anchor="start">match_pct: 0 to 100, empty until done,</text>
+<text x="1459.9" y="1069.4" font-size="12" text-anchor="start">direction: SUPPORTS | CONTRADICTS | MIXED,</text>
+<text x="1459.9" y="1085.6" font-size="12" text-anchor="start">explanation: why it got that percentage,</text>
+<text x="1459.9" y="1101.8" font-size="12" text-anchor="start">evidence: quotes with page numbers,</text>
+<text x="1459.9" y="1118.0" font-size="12" text-anchor="start">error: what failed,</text>
+<text x="1459.9" y="1134.2" font-size="12" text-anchor="start">sent_at, claimed_at: when queued, and when started,</text>
+<text x="1459.9" y="1150.4" font-size="12" text-anchor="start">created_at,</text>
+<text x="1459.9" y="1166.6" font-size="12" text-anchor="start">updated_at</text>
+<text x="1459.9" y="1182.8" font-size="12" text-anchor="start">)</text>
+<text x="1459.9" y="1204.0" font-size="12" text-anchor="start"><tspan font-weight="700">match_pct scale, given to every model</tspan></text>
+<text x="1459.9" y="1220.2" font-size="12" text-anchor="start">0: unrelated</text>
+<text x="1459.9" y="1236.4" font-size="12" text-anchor="start">1-39: same general area, but doesn't address the idea</text>
+<text x="1459.9" y="1252.6" font-size="12" text-anchor="start">40-69: addresses part of the idea, or only briefly</text>
+<text x="1459.9" y="1268.8" font-size="12" text-anchor="start">70-89: clearly addresses the idea, with evidence</text>
+<text x="1459.9" y="1285.0" font-size="12" text-anchor="start">90-100: the idea is the paper's main subject</text>
+<text x="1459.9" y="1301.2" font-size="12" text-anchor="start">Measures relevance, not agreement. Direction is empty at 0.</text>
+<text x="74.0" y="1756.8" font-size="16" text-anchor="start"><tspan font-weight="700">1. Get an upload link: POST /research-papers/upload-link</tspan></text>
+<text x="74.0" y="1786.8" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="1805.7" font-size="14" text-anchor="start">Creates an upload_id and a link to the temporary S3 folder. The link takes one PDF, up to 25 MB, and expires after 10 minutes.</text>
+<text x="74.0" y="1852.8" font-size="16" text-anchor="start"><tspan font-weight="700">2. Upload the file: POST to that link</tspan></text>
+<text x="74.0" y="1882.8" font-size="14" text-anchor="start">Request body: the PDF</text>
+<text x="74.0" y="1901.7" font-size="14" text-anchor="start">Goes straight from the browser to S3, without the Authorization header.</text>
+<text x="74.0" y="1948.8" font-size="16" text-anchor="start"><tspan font-weight="700">3. Add the paper: POST /research-papers</tspan></text>
+<text x="74.0" y="1978.8" font-size="14" text-anchor="start">Request body</text>
+<text x="74.0" y="1997.7" font-size="14" text-anchor="start">{</text>
+<text x="82.4" y="2016.6" font-size="14" text-anchor="start">"upload_id": "3f0c9a52-...",</text>
+<text x="82.4" y="2035.5" font-size="14" text-anchor="start">"file_name": "Copper outlook 2027.pdf"</text>
+<text x="74.0" y="2054.4" font-size="14" text-anchor="start">}</text>
+<text x="74.0" y="2073.3" font-size="14" text-anchor="start">Before saving, Kimi K3 checks that this is a research paper.</text>
+<text x="74.0" y="2092.2" font-size="14" text-anchor="start">If it is, the paper is saved with a PENDING check for each active idea. If not, nothing is saved.</text>
+<text x="74.0" y="2156.8" font-size="16" text-anchor="start"><tspan font-weight="700">4. List papers: GET /research-papers</tspan></text>
+<text x="74.0" y="2186.8" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="2205.7" font-size="14" text-anchor="start">Lists the user's papers, newest first, each with the ideas it matches by at least 50%, and how many checks are PENDING, DONE, and FAILED.</text>
+<text x="74.0" y="2252.8" font-size="16" text-anchor="start"><tspan font-weight="700">5. List a paper's check results: GET /research-papers/{id}/checks</tspan></text>
+<text x="74.0" y="2282.8" font-size="14" text-anchor="start">No request body</text>
+<text x="74.0" y="2301.7" font-size="14" text-anchor="start">Lists the paper's check for each active idea, highest match_pct first. The page asks again every few seconds while any are PENDING.</text>
+<rect x="650.0" y="426.0" width="180.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="740.0" y="452.4" font-size="16" text-anchor="middle">SQS</text>
+<text x="740.0" y="474.0" font-size="16" text-anchor="middle">watchlist checks</text>
+<text x="515.0" y="334.0" font-size="12" text-anchor="middle">Starts ECS if it's stopped</text>
+<rect x="900.0" y="426.0" width="280.0" height="64.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1040.0" y="452.4" font-size="16" text-anchor="middle">Lambda</text>
+<text x="1040.0" y="474.0" font-size="16" text-anchor="middle">watchlist checks</text>
+<rect x="1294.0" y="300.0" width="212.0" height="76.0" fill="#ede9fe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1400.0" y="332.4" font-size="16" text-anchor="middle">Anthropic or OpenAI</text>
+<text x="1400.0" y="354.0" font-size="16" text-anchor="middle">on the user's key</text>
+<text x="1040.0" y="510.0" font-size="12" text-anchor="middle">Up to 5 checks at a time</text>
+<rect x="50.0" y="248.0" width="130.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="115.0" y="285.2" font-size="16" text-anchor="middle">Browser</text>
+<rect x="250.0" y="248.0" width="130.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="315.0" y="285.2" font-size="16" text-anchor="middle">API Gateway</text>
+<rect x="650.0" y="200.0" width="180.0" height="160.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="740.0" y="242.0" font-size="16" text-anchor="middle">ECS</text>
+<text x="740.0" y="263.6" font-size="16" text-anchor="middle">Jimmy API</text>
+<text x="740.0" y="285.2" font-size="16" text-anchor="middle"></text>
+<text x="740.0" y="306.8" font-size="16" text-anchor="middle">Stops after 15 min</text>
+<text x="740.0" y="328.4" font-size="16" text-anchor="middle">with no requests</text>
+<rect x="450.0" y="248.0" width="130.0" height="64.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="515.0" y="274.4" font-size="16" text-anchor="middle">Lambda</text>
+<text x="515.0" y="296.0" font-size="16" text-anchor="middle">gateway</text>
+<rect x="1294.0" y="68.0" width="212.0" height="76.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1400.0" y="100.4" font-size="16" text-anchor="middle">Aurora</text>
+<text x="1400.0" y="122.0" font-size="16" text-anchor="middle">Lambdas use its Data API</text>
+<text x="1103.9" y="1129.7" font-size="12" text-anchor="start">jimmy-dev2-plugins(</text>
+<text x="1103.9" y="1145.9" font-size="12" text-anchor="start">id,</text>
+<text x="1103.9" y="1162.1" font-size="12" text-anchor="start">name: any text,</text>
+<text x="1103.9" y="1178.3" font-size="12" text-anchor="start">description,</text>
+<text x="1103.9" y="1194.5" font-size="12" text-anchor="start">logo_file,</text>
+<text x="1103.9" y="1210.7" font-size="12" text-anchor="start">background_color,</text>
+<text x="1103.9" y="1226.9" font-size="12" text-anchor="start">key_url: where users get a key, empty for Gmail,</text>
+<text x="1103.9" y="1243.1" font-size="12" text-anchor="start">enabled: true | false,</text>
+<text x="1103.9" y="1259.3" font-size="12" text-anchor="start">created_at</text>
+<text x="1103.9" y="1275.5" font-size="12" text-anchor="start">)</text>
+<rect x="250.0" y="426.0" width="130.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="315.0" y="463.2" font-size="16" text-anchor="middle">Cognito</text>
+<text x="1103.9" y="956.0" font-size="12" text-anchor="start">jimmy-dev2-user-plugins(</text>
+<text x="1103.9" y="972.2" font-size="12" text-anchor="start">user_id,</text>
+<text x="1103.9" y="988.4" font-size="12" text-anchor="start">plugin_id,</text>
+<text x="1103.9" y="1004.6" font-size="12" text-anchor="start">encrypted_key,</text>
+<text x="1103.9" y="1020.8" font-size="12" text-anchor="start">key_last4,</text>
+<text x="1103.9" y="1037.0" font-size="12" text-anchor="start">status: ACTIVE | INACTIVE,</text>
+<text x="1103.9" y="1053.2" font-size="12" text-anchor="start">created_at,</text>
+<text x="1103.9" y="1069.4" font-size="12" text-anchor="start">updated_at</text>
+<text x="1103.9" y="1085.6" font-size="12" text-anchor="start">)</text>
+<text x="1103.9" y="742.0" font-size="12" text-anchor="start">jimmy-dev2-research-watchlist(</text>
+<text x="1103.9" y="758.2" font-size="12" text-anchor="start">id,</text>
+<text x="1103.9" y="774.4" font-size="12" text-anchor="start">user_id,</text>
+<text x="1103.9" y="790.6" font-size="12" text-anchor="start">name: written by Kimi K3, max 20 characters,</text>
+<text x="1103.9" y="806.8" font-size="12" text-anchor="start">description: what they believe or follow,</text>
+<text x="1103.9" y="823.0" font-size="12" text-anchor="start">counts: optional,</text>
+<text x="1103.9" y="839.2" font-size="12" text-anchor="start">llm_model,</text>
+<text x="1103.9" y="855.4" font-size="12" text-anchor="start">does_not_count: optional,</text>
+<text x="1103.9" y="871.6" font-size="12" text-anchor="start">status: ACTIVE | INACTIVE,</text>
+<text x="1103.9" y="887.8" font-size="12" text-anchor="start">created_at,</text>
+<text x="1103.9" y="904.0" font-size="12" text-anchor="start">updated_at</text>
+<text x="1103.9" y="920.2" font-size="12" text-anchor="start">)</text>
 </svg>

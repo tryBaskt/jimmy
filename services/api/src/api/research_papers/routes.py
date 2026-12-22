@@ -1,24 +1,25 @@
 """The research papers users upload, and how well each one matches their watchlist."""
 
-import hashlib
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException
-from psycopg.errors import UniqueViolation
 from pydantic import BaseModel, StringConstraints
 
 from api import kimi
-from api.research_papers import paper_check, pdf, storage
+from api.plugins import llm_access
+from api.research_papers import intake, paper_check, pdf, storage
 from api.watchlist_checks import checks, worker
-from jimmy_common import db
+from jimmy_common import db, plugins
 from jimmy_common.service import UserId
 
 router = APIRouter(prefix="/research-papers")
 
 # A paper shows the ideas it matches by at least this much
 GOOD_MATCH_PCT = 50
+
+COMPARE_SECONDS = 10
 
 
 class UploadLink(BaseModel):
@@ -61,30 +62,25 @@ def create_upload_link(user_id: UserId) -> UploadLink:
 
 @router.post("", status_code=201)
 def add_paper(body: NewPaper, user_id: UserId) -> Paper:
-    """Check that the upload is a research paper, then save it and start checking it against the watchlist."""
+    """Check that the upload is a research paper the user doesn't have, then save it and start checking it against the
+    watchlist."""
     try:
         file = storage.read_upload(user_id, body.upload_id)
     except storage.UploadNotFound:
         raise HTTPException(404, "No such upload")
     try:
-        file_hash = hashlib.sha256(file).hexdigest()
-        with db.connect() as conn:
-            if conn.execute(
-                "SELECT 1 FROM research_papers WHERE user_id = %s AND file_hash = %s", (user_id, file_hash)
-            ).fetchone():
-                raise HTTPException(409, "The user already has this paper")
-        pages = pdf.read_pages(file)
-        paper_check.check_paper(body.file_name, pages)
-        paper_id = _save(user_id, body.file_name, file, file_hash, pages)
+        # The gateway gives up after 24 seconds, so there's only time for one quick try at comparing it with others
+        model = _research_model(user_id)
+        paper_id = intake.add(user_id, body.file_name, file, model, timeout=COMPARE_SECONDS, retries=0)
+    except intake.Duplicate:
+        raise HTTPException(409, "The user already has this paper")
     except (pdf.Unreadable, paper_check.NotResearch) as refusal:
         raise HTTPException(400, str(refusal))
     except kimi.KimiUnavailable:
         raise HTTPException(502, "Couldn't check the paper")
-    except UniqueViolation:  # the same file, added twice at the same moment
-        raise HTTPException(409, "The user already has this paper")
     finally:
         storage.delete_upload(user_id, body.upload_id)
-    worker.wake()
+    worker.send_waiting()
     return _papers(user_id, paper_id)[0]
 
 
@@ -104,20 +100,11 @@ def list_checks(paper_id: UUID, user_id: UserId) -> list[checks.Check]:
         return checks.list_for_paper(conn, paper_id)
 
 
-def _save(user_id: str, file_name: str, file: bytes, file_hash: str, pages: list[str]) -> UUID:
-    key = storage.save_paper(user_id, file, pages)
+def _research_model(user_id: str) -> llm_access.ResearchModel | None:
     try:
-        with db.connect() as conn:
-            checks.lock_user(conn, user_id)
-            paper_id = conn.execute(
-                "INSERT INTO research_papers (user_id, file_name, s3_key, file_hash) VALUES (%s, %s, %s, %s) RETURNING id",
-                (user_id, file_name, key, file_hash),
-            ).fetchone()["id"]
-            checks.add_for_paper(conn, user_id, paper_id)
-            return paper_id
-    except Exception:
-        storage.delete_paper(key)
-        raise
+        return llm_access.research_model(user_id)
+    except plugins.KeyRejected:
+        return None
 
 
 def _papers(user_id: str, paper_id: UUID | None = None) -> list[Paper]:

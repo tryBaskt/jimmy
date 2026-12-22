@@ -166,6 +166,12 @@ main {
   color: var(--muted);
 }
 
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .page-header,
 .idea-header {
   display: flex;
@@ -307,7 +313,7 @@ dialog.results {
   overflow-wrap: anywhere;
 }
 
-.upload-problem {
+.page-problem {
   margin-top: 16px;
   overflow-wrap: anywhere;
 }
@@ -520,6 +526,68 @@ button.remove {
 
 button.remove:hover {
   text-decoration: underline;
+}
+
+.gmail {
+  display: grid;
+  gap: 8px;
+  padding: 28px;
+}
+
+.gmail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.gmail-add {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+.gmail-note {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.accounts {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accounts li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.accounts li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.accounts div {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.accounts small {
+  display: block;
+  font-size: 15px;
+}
+
+.accounts small:not(.error) {
+  color: var(--muted);
+}
+
+.accounts .remove {
+  padding: 0 0 0 8px;
 }
 
 .login {

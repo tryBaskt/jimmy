@@ -8,7 +8,8 @@ from jimmy_common.plugins.models import Model
 
 log = logging.getLogger(__name__)
 
-RETRIES = 4
+# With the time limit in plugins.ask, the longest wait still fits in a Lambda's 15 minutes
+RETRIES = 2
 
 # OpenAI lists every kind of model together and doesn't say which is which, so this goes by the id.
 # LLMs start with gpt- or o and a number: gpt-image, gpt-realtime, and text-embedding don't.
@@ -47,10 +48,12 @@ def has_model(model: str) -> bool:
     return bool(LLM.match(model))
 
 
-def ask(api_key: str, model: str, instructions: str, text: str, answer_format: dict) -> str:
+def ask(
+    api_key: str, model: str, instructions: str, text: str, answer_format: dict, timeout: float, retries: int | None
+) -> str:
     import openai  # slow to load, and most requests to the service don't need it
 
-    client = openai.OpenAI(api_key=api_key, max_retries=RETRIES, timeout=300)
+    client = openai.OpenAI(api_key=api_key, max_retries=RETRIES if retries is None else retries, timeout=timeout)
     try:
         response = client.responses.create(
             model=model,

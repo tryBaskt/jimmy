@@ -3,17 +3,20 @@ import {
   addPaper,
   ApiError,
   listChecks,
+  listEmailAccounts,
   listPapers,
+  scanEmail,
   uploadPaper,
   type Check,
   type Direction,
+  type EmailAccount,
   type Paper,
 } from './api'
 
 const MAX_BYTES = 25 * 1024 * 1024
 // The longest name a tile shows. The results window shows all of it.
 const MAX_NAME = 50
-// How often to look for new results while papers are being checked
+// How often to look for new results while papers are being checked, or email is being scanned
 const REFRESH_MS = 3_000
 
 const DIRECTIONS: Record<Direction, string> = {
@@ -26,6 +29,8 @@ export function ResearchPapers() {
   const [papers, setPapers] = useState<Paper[]>([])
   const [failed, setFailed] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  // Why a paper wasn't added, or email wasn't scanned
+  const [problem, setProblem] = useState('')
 
   const load = () => {
     setFailed(false)
@@ -43,12 +48,24 @@ export function ResearchPapers() {
 
   return (
     <>
-      <Upload
-        onAdded={(paper) => {
-          setPapers((current) => [paper, ...current])
-          load()
-        }}
-      />
+      <div className="page-header">
+        <h1>Research papers</h1>
+        <div className="page-actions">
+          <ScanEmail onProblem={setProblem} onProgress={load} />
+          <Upload
+            onProblem={setProblem}
+            onAdded={(paper) => {
+              setPapers((current) => [paper, ...current])
+              load()
+            }}
+          />
+        </div>
+      </div>
+      {problem && (
+        <p className="error page-problem" role="alert">
+          {problem}
+        </p>
+      )}
       {failed && (
         <div className="status" role="alert">
           <p>Your research papers didn't load.</p>
@@ -84,23 +101,71 @@ function shorten(name: string) {
   return `${cut.replace(/[\s,_-]+[^\s,_-]*$/, '') || cut}…`
 }
 
-/** The page's title and upload button. Picking a file uploads it straight away. */
-function Upload({ onAdded }: { onAdded: (paper: Paper) => void }) {
+/** Scans the user's email now, instead of waiting for its schedule. Hidden until they connect an account in Plug-ins. */
+function ScanEmail({ onProblem, onProgress }: { onProblem: (problem: string) => void; onProgress: () => void }) {
+  const [accounts, setAccounts] = useState<EmailAccount[]>([])
+  const [starting, setStarting] = useState(false)
+  const scanning = accounts.some((account) => account.scan_status === 'RUNNING')
+
+  useEffect(() => {
+    listEmailAccounts().then(setAccounts, () => {})
+  }, [])
+
+  useEffect(() => {
+    if (!scanning) return
+    const timer = setInterval(async () => {
+      const current = await listEmailAccounts().catch(() => null)
+      if (!current) return
+      setAccounts(current)
+      onProgress()
+      const isDone = !current.some((account) => account.scan_status === 'RUNNING')
+      const failed = current.filter((account) => account.scan_status === 'FAILED').map((account) => account.email)
+      if (isDone && failed.length) onProblem(`We couldn't finish scanning ${failed.join(', ')}. Try again.`)
+    }, REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [scanning])
+
+  const scan = async () => {
+    onProblem('')
+    setStarting(true)
+    try {
+      await scanEmail()
+      setAccounts(await listEmailAccounts())
+    } catch (e) {
+      onProblem(e instanceof ApiError && e.status === 409 ? String(e.detail) : "The scan didn't start. Try again.")
+    }
+    setStarting(false)
+  }
+
+  if (!accounts.length) return null
+  return (
+    <button className="secondary" disabled={starting || scanning} onClick={scan}>
+      {starting || scanning ? 'Scanning email…' : 'Scan email'}
+    </button>
+  )
+}
+
+interface UploadProps {
+  onProblem: (problem: string) => void
+  onAdded: (paper: Paper) => void
+}
+
+/** Picking a file uploads it straight away. */
+function Upload({ onProblem, onAdded }: UploadProps) {
   const input = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<'Uploading…' | 'Checking paper…' | null>(null)
-  const [problem, setProblem] = useState('')
 
   const upload = async (file: File) => {
-    setProblem('')
-    if (file.type !== 'application/pdf') return setProblem(`${file.name} isn't a PDF.`)
-    if (file.size > MAX_BYTES) return setProblem(`${file.name} is larger than 25 MB.`)
+    onProblem('')
+    if (file.type !== 'application/pdf') return onProblem(`${file.name} isn't a PDF.`)
+    if (file.size > MAX_BYTES) return onProblem(`${file.name} is larger than 25 MB.`)
 
     setStep('Uploading…')
     let uploadId
     try {
       uploadId = await uploadPaper(file)
     } catch {
-      setProblem(`${file.name} didn't upload. Try again.`)
+      onProblem(`${file.name} didn't upload. Try again.`)
       setStep(null)
       return
     }
@@ -110,39 +175,31 @@ function Upload({ onAdded }: { onAdded: (paper: Paper) => void }) {
       onAdded(await addPaper(uploadId, file.name))
     } catch (e) {
       const status = e instanceof ApiError ? e.status : undefined
-      if (e instanceof ApiError && status === 400) setProblem(`${file.name} wasn't added. ${e.detail}`)
-      else if (status === 409) setProblem(`You already added ${file.name}.`)
-      else if (status === 502) setProblem(`We couldn't check ${file.name}, so it wasn't added. Try again.`)
-      else setProblem(`Something went wrong. Reload the page to see if ${file.name} was added.`)
+      if (e instanceof ApiError && status === 400) onProblem(`${file.name} wasn't added. ${e.detail}`)
+      else if (status === 409) onProblem(`You already added ${file.name}.`)
+      else if (status === 502) onProblem(`We couldn't check ${file.name}, so it wasn't added. Try again.`)
+      else onProblem(`Something went wrong. Reload the page to see if ${file.name} was added.`)
     }
     setStep(null)
   }
 
   return (
     <>
-      <div className="page-header">
-        <h1>Research papers</h1>
-        <button disabled={!!step} onClick={() => input.current?.click()}>
-          {step ?? 'Upload PDF'}
-        </button>
-        <input
-          ref={input}
-          type="file"
-          accept="application/pdf"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            // Cleared so that picking the same file again still counts as a change
-            e.target.value = ''
-            if (file) upload(file)
-          }}
-        />
-      </div>
-      {problem && (
-        <p className="error upload-problem" role="alert">
-          {problem}
-        </p>
-      )}
+      <button disabled={!!step} onClick={() => input.current?.click()}>
+        {step ?? 'Upload PDF'}
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept="application/pdf"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          // Cleared so that picking the same file again still counts as a change
+          e.target.value = ''
+          if (file) upload(file)
+        }}
+      />
     </>
   )
 }

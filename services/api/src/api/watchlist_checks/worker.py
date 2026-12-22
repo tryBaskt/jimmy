@@ -1,87 +1,68 @@
-"""Runs the PENDING checks in the background, a few at a time. They stay PENDING until they finish, so any that are cut
-off, such as by a deploy, run again when the service next starts."""
+"""Runs the checks. The API and the email scans put each PENDING check on a queue, and a Lambda runs them, one each."""
 
 import logging
-from concurrent.futures import ThreadPoolExecutor
-from threading import Lock, Thread
+import os
 from uuid import UUID
 
+from api import sqs
 from api.plugins import llm_access
 from api.research_papers import storage
 from api.watchlist_checks import checks
 from api.watchlist_checks.compare import compare
-from jimmy_common import db, idle, plugins
+from jimmy_common import db, plugins
 
 log = logging.getLogger(__name__)
 
-AT_ONCE = 4
-BATCH = 20
-
 # What users see when a check fails
-ERRORS = {
+ERRORS = llm_access.ERRORS | {
     llm_access.NoKey: "Your key for this idea's model was removed.",
-    plugins.KeyRejected: "The provider rejected your saved key.",
-    plugins.OutOfCredit: "Your account with the provider is out of credit.",
-    plugins.RateLimited: "Your account with the provider reached its rate limit.",
     plugins.ModelUnavailable: "Your key can't use this idea's model anymore.",
-    plugins.ProviderUnavailable: "The provider didn't give an answer.",
 }
-
-_lock = Lock()
-_running = False
-_wanted = False
+UNEXPECTED = "Something went wrong."
 
 
-def wake() -> None:
-    """Call this after adding checks. Returns right away."""
-    global _running, _wanted
-    with _lock:
-        _wanted = True
-        if _running:
+def send_waiting() -> None:
+    """Call this after adding checks. Sends any that aren't on the queue yet, including ones missed earlier."""
+    try:
+        with db.connect() as conn:
+            waiting = checks.mark_sent(conn)
+            messages = [({"watchlist_check_id": str(check["id"])}, check["user_id"]) for check in waiting]
+            sqs.send(os.environ["WATCHLIST_CHECKS_QUEUE_URL"], messages)
+    except Exception:
+        # What the user added is already saved, and these are sent the next time
+        log.exception("Could not send the waiting checks")
+
+
+def handler(event: dict, _context) -> dict:
+    """The Lambda."""
+    return sqs.receive(
+        event,
+        os.environ["WATCHLIST_CHECKS_QUEUE_URL"],
+        lambda message, tries: run(UUID(message["watchlist_check_id"]), tries),
+    )
+
+
+def run(check_id: UUID, tries: int = 1) -> None:
+    with db.connect() as conn:
+        if tries > sqs.MAX_TRIES:
+            checks.save_failure(conn, check_id, UNEXPECTED)
             return
-        _running = True
-    Thread(target=_work, daemon=True).start()
-
-
-def _work() -> None:
-    global _running, _wanted
-    with idle.busy():
-        while True:
-            with _lock:
-                if not _wanted:
-                    _running = False
-                    return
-                _wanted = False
-            try:
-                run_pending()
-            except Exception:
-                log.exception("Stopped running checks. The rest wait until the next one is added, or the next start")
-
-
-def run_pending() -> None:
-    with db.connect() as conn:
-        # During a deploy two copies of the service overlap. The second one waits here, so nothing runs twice.
-        # Released when the connection closes.
-        conn.execute("SELECT pg_advisory_lock(hashtext('run_watchlist_checks'))")
-        conn.commit()
-        with ThreadPoolExecutor(AT_ONCE) as pool:
-            while check_ids := checks.next_pending(conn, BATCH):
-                conn.commit()
-                list(pool.map(_run, check_ids))
-
-
-def _run(check_id: UUID) -> None:
-    with db.connect() as conn:
-        check = checks.get_pending(conn, check_id)
-    if not check:
+        check = checks.claim(conn, check_id)
+    if not check:  # done, removed, or already running from a second copy of the message
         return
     try:
         result = _compare(check)
+    except llm_access.TEMPORARY as error:
+        if tries < sqs.MAX_TRIES:
+            with db.connect() as conn:
+                checks.release(conn, check_id)
+            raise sqs.TryAgain from error
+        result = ERRORS[type(error)]
     except tuple(ERRORS) as error:
         result = ERRORS[type(error)]
     except Exception:
         log.exception("Check %s failed", check_id)
-        result = "Something went wrong."
+        result = UNEXPECTED
     with db.connect() as conn:
         if isinstance(result, str):
             checks.save_failure(conn, check_id, result)

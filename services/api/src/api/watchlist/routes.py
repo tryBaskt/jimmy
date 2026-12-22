@@ -76,7 +76,7 @@ def add_idea(body: NewIdea, user_id: UserId) -> Idea:
             (user_id, name, body.description, body.counts, body.does_not_count, body.llm_model),
         ).fetchone()
         checks.add_for_idea(conn, user_id, idea["id"])
-    worker.wake()
+    worker.send_waiting()
     return idea
 
 

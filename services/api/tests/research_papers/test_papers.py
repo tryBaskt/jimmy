@@ -78,21 +78,19 @@ def test_the_same_file_is_only_added_once_per_user(add_paper, kimi):
     assert (count(), len(files())) == (2, 4)
 
 
-def test_the_same_file_added_twice_at_once_is_still_only_saved_once(add_paper, monkeypatch, kimi):
+def test_the_same_file_added_twice_at_once_is_still_only_saved_once(add_paper, monkeypatch):
     assert add_paper("Same").status_code == 201
-    from api.research_papers import routes
+    from api.research_papers import intake
 
-    class LooksNew:
-        """Hides the first paper from the early check, as if both requests ran it at the same moment."""
+    refuse, asked = intake._refuse_copy, []
 
-        def __init__(self, hash):
-            self.hexdigest = lambda: hash
+    def look_new(*args, **hashes):
+        """Hides the first paper from the early checks, as if both requests ran them at the same moment."""
+        asked.append(hashes)
+        if len(asked) > 2:
+            refuse(*args, **hashes)
 
-    with psycopg.connect() as conn:
-        saved = conn.execute("SELECT file_hash FROM research_papers").fetchone()[0]
-    save = routes._save
-    monkeypatch.setattr(routes.hashlib, "sha256", lambda file: LooksNew("other"))
-    monkeypatch.setattr(routes, "_save", lambda user, name, file, hash, pages: save(user, name, file, saved, pages))
+    monkeypatch.setattr(intake, "_refuse_copy", look_new)
     assert add_paper("Same").status_code == 409
     assert (count(), len(files())) == (1, 2)
 

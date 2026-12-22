@@ -1,5 +1,7 @@
 # What every service shares: the network, the database, the ECS cluster, and the encryption key.
 
+data "aws_caller_identity" "current" {}
+
 locals {
   name = "jimmy-${var.environment}"
 
@@ -34,6 +36,28 @@ resource "aws_ecr_lifecycle_policy" "service" {
       action       = { type = "expire" }
     }]
   })
+}
+
+# Some services' images also run as Lambdas
+data "aws_iam_policy_document" "lambda_pull" {
+  statement {
+    actions = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
+    principals {
+      type        = "Service"
+      identifiers = ["lambda.amazonaws.com"]
+    }
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values   = ["arn:aws:lambda:${var.region}:${data.aws_caller_identity.current.account_id}:function:${local.name}-*"]
+    }
+  }
+}
+
+resource "aws_ecr_repository_policy" "lambda_pull" {
+  for_each   = aws_ecr_repository.service
+  repository = each.value.name
+  policy     = data.aws_iam_policy_document.lambda_pull.json
 }
 
 resource "aws_kms_key" "plugin_keys" {

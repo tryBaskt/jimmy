@@ -2,7 +2,7 @@ import { fetchAuthSession } from 'aws-amplify/auth'
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { Login } from './Login'
-import { PlugIns } from './PlugIns'
+import { PlugIns } from './plug-ins/PlugIns'
 import { ResearchPapers } from './ResearchPapers'
 import { Watchlist } from './Watchlist'
 

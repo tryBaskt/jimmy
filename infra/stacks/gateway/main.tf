@@ -19,6 +19,7 @@ locals {
 
   # First part of the path -> the service that handles it
   routes = {
+    email-accounts  = "api"
     plugins         = "api"
     research-papers = "api"
     watchlist       = "api"

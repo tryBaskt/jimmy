@@ -40,6 +40,10 @@ output "database_host" {
   value = aws_rds_cluster.main.endpoint
 }
 
+output "database_cluster_arn" {
+  value = aws_rds_cluster.main.arn
+}
+
 output "database_name" {
   value = aws_rds_cluster.main.database_name
 }

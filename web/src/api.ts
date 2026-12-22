@@ -6,9 +6,23 @@ export interface Plugin {
   description: string
   logo_file: string
   background_color: string
-  key_url: string
+  /** null for a plug-in that doesn't use a key */
+  key_url: string | null
   /** null when the user hasn't connected it */
   key_last4: string | null
+}
+
+export type ScanFrequency = 'EVERY_4_HOURS' | 'EVERY_8_HOURS' | 'DAILY' | 'WEEKLY' | 'EVERY_2_WEEKS' | 'MONTHLY'
+
+export interface EmailAccount {
+  id: string
+  email: string
+  status: 'ACTIVE' | 'NEEDS_SIGN_IN'
+  /** The same for all of the user's accounts */
+  scan_frequency: ScanFrequency
+  last_scanned_at: string | null
+  /** The latest scan's */
+  scan_status: 'RUNNING' | 'DONE' | 'FAILED' | null
 }
 
 export interface Model {
@@ -112,6 +126,29 @@ export const saveKey = async (pluginId: string, key: string) => {
 
 export const removeKey = async (pluginId: string) => {
   await request('DELETE', `/plugins/${pluginId}/key`)
+}
+
+export const listEmailAccounts = async (): Promise<EmailAccount[]> => (await request('GET', '/email-accounts')).json()
+
+/** Google's sign-in page, which sends the user back to Plug-ins with a code and a state */
+export const getSignInLink = async (): Promise<string> =>
+  (await (await request('POST', '/email-accounts/sign-in-link', { provider: 'GMAIL' })).json()).url
+
+export const connectEmailAccount = async (code: string, state: string) => {
+  await request('POST', '/email-accounts', { code, state })
+}
+
+export const removeEmailAccount = async (id: string) => {
+  await request('DELETE', `/email-accounts/${id}`)
+}
+
+/** Starts scanning all of the user's accounts now. The accounts' scan_status says when it's done. */
+export const scanEmail = async () => {
+  await request('POST', '/email-accounts/scan')
+}
+
+export const setScanFrequency = async (frequency: ScanFrequency) => {
+  await request('PUT', '/email-accounts/scan-frequency', { provider: 'GMAIL', scan_frequency: frequency })
 }
 
 export const listIdeas = async (): Promise<Idea[]> => (await request('GET', '/watchlist')).json()

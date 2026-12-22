@@ -1,7 +1,8 @@
 # Jimmy
 
 AI research platform for portfolio managers, being rebuilt from the ground up. So far, users can sign in, plug in their
-own Anthropic, OpenAI, and Bigdata.com accounts, keep a watchlist of ideas, and upload research papers to check against it.
+own Anthropic, OpenAI, and Bigdata.com accounts, keep a watchlist of ideas, and check research papers against it. The papers are
+uploaded, or found in the user's Gmail.
 
 | Folder | What it is |
 |---|---|
@@ -12,8 +13,10 @@ own Anthropic, OpenAI, and Bigdata.com accounts, keep a watchlist of ideas, and 
 | `experimentation/` | Experiments, separate from the app, on the `experiment/investor-profile` branch |
 | `docs/` | Designs and plans |
 
-The system design is in [docs/plug-ins-system-design.svg](docs/plug-ins-system-design.svg), a copy of this
-[whiteboard](https://claude.ai/artifact/KSQZ5Qdg4B97w4wynPq939).
+The system design is in [docs/plug-ins-system-design.svg](docs/plug-ins-system-design.svg), the logic flows are in
+[docs/logic-flows.svg](docs/logic-flows.svg), and the frontend design is in
+[docs/frontend-design.svg](docs/frontend-design.svg). They are copies of this
+[whiteboard](https://claude.ai/artifact/KSQZ5Qdg4B97w4wynPq939), one per page.
 
 The old app was deleted from AWS on 2026-12-21, except its Cognito user pool, which the new one uses. Its last code is
 commit `b0dc38f`.

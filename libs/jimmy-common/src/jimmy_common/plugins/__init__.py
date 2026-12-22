@@ -51,12 +51,22 @@ def provider_of(model: str) -> str | None:
     return next((plugin_id for plugin_id in LLM_PLUGINS if PLUGINS[plugin_id].has_model(model)), None)
 
 
-def ask(plugin_id: str, api_key: str, model: str, instructions: str, text: str, answer_format: dict) -> str:
+def ask(
+    plugin_id: str,
+    api_key: str,
+    model: str,
+    instructions: str,
+    text: str,
+    answer_format: dict,
+    timeout: float = 240,
+    retries: int | None = None,
+) -> str:
     """Ask the user's own model, on their key. Returns JSON that fits `answer_format`, a JSON schema.
 
     Raises any of the errors in errors.py. The provider's library waits and tries again first where that can help.
+    `timeout` is in seconds, for each try.
     """
-    return PLUGINS[plugin_id].ask(api_key, model, instructions, text, answer_format)
+    return PLUGINS[plugin_id].ask(api_key, model, instructions, text, answer_format, timeout, retries)
 
 
 def _get(plugin_id: str, api_key: str) -> httpx.Response:

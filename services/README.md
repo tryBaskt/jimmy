@@ -2,11 +2,12 @@
 
 Python 3.14.
 
-- `api/`: the main backend service (FastAPI on ECS). It handles plug-ins, the watchlist, and research papers.
+- `api/`: the main backend service (FastAPI on ECS). It handles plug-ins, the watchlist, research papers, and email accounts.
+  Two Lambdas run the slow work from the same image: watchlist checks and email scans.
 - `gateway/`: the Lambda between API Gateway and the services. It starts a stopped service, answers 503 while it starts,
   and tells services who is signed in.
-- `../libs/jimmy-common/`: what every service shares: the app setup, idle shutdown, database, key encryption, and
-  the plug-ins (`plugins/`, one file each).
+- `../libs/jimmy-common/`: what every service shares: the app setup, idle shutdown, database (also through the Data API, for the
+  Lambdas), key encryption, and the plug-ins (`plugins/`, one file each).
 
 In `api/src/api/`, each folder holds everything about one topic, and `tests/` has the same folders:
 
@@ -14,11 +15,13 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 |---|---|
 | `plugins/` | The plug-in requests, and what a user's saved keys give access to (`llm_access.py`) |
 | `watchlist/` | The watchlist requests, and the check that names an idea (`idea_check.py`) |
-| `research_papers/` | The paper requests, the files in S3 (`storage.py`), reading PDFs (`pdf.py`), and the check that a file is a research paper (`paper_check.py`) |
-| `watchlist_checks/` | Papers compared with ideas: the table (`checks.py`), the model's instructions (`compare.py`), and running them in the background (`worker.py`) |
+| `research_papers/` | The paper requests, the files in S3 (`storage.py`), reading PDFs (`pdf.py`), the check that a file is a research paper (`paper_check.py`), finding papers the user already has (`duplicates.py`), and the steps that add one (`intake.py`) |
+| `watchlist_checks/` | Papers compared with ideas: the table (`checks.py`), the model's instructions (`compare.py`), and the Lambda that runs them (`worker.py`) |
+| `email_accounts/` | The email account requests, Google's sign-in and Gmail (`google.py`), and when each account is scanned (`schedules.py`) |
+| `email_scans/` | Research papers from email: the tables (`scans.py`), reading an email (`parse.py`), the links to open (`find_links.py`), opening them (`download.py`), emails kept for retries (`saved_emails.py`), and the Lambda (`worker.py`) |
 | `migrations/` | The tables |
 
-`kimi.py` is outside them because both checks use it.
+`kimi.py` and `sqs.py` are outside them because several folders use them.
 
 | Request | What it does |
 |---|---|
@@ -26,6 +29,12 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `PUT /plugins/{id}/key` | Tests the key with the provider, then saves it encrypted. Also reconnects a removed plug-in. Answers 400 if the provider rejects the key, and 502 if it can't be tested; nothing is saved either way. |
 | `GET /plugins/models` | Asks each LLM provider which models the user's saved keys can use right now. Also lists the providers that rejected their key, or couldn't be reached. |
 | `DELETE /plugins/{id}/key` | Marks the user's row `INACTIVE` and erases the key |
+| `GET /email-accounts` | Lists the user's email accounts, with when each was last scanned, and how its latest scan is going |
+| `POST /email-accounts/sign-in-link` | Gives a link to Google's sign-in, which only asks to read email. It works for 10 minutes. |
+| `POST /email-accounts` | Finishes the sign-in with the code Google sent back, and saves the account. Answers 400 if permission wasn't given or the link is too old, and 502 if Google can't be reached. |
+| `DELETE /email-accounts/{id}` | Marks the account `INACTIVE`, erases its permission, and stops its scans |
+| `PUT /email-accounts/scan-frequency` | Sets how often all of the user's Gmail accounts are scanned |
+| `POST /email-accounts/scan` | Scans all of the user's email accounts now. Answers 409 if there's no account, no LLM key, or the sign-in expired. |
 | `GET /watchlist` | Lists the user's ideas, newest first |
 | `POST /watchlist` | Checks the idea and names it (at most 20 characters), then saves it. Answers 400 with a reason if it isn't a research idea, 409 if the user's keys can't use the chosen model, and 502 if either can't be checked; nothing is saved in any of those cases. |
 | `DELETE /watchlist/{id}` | Marks the idea `INACTIVE`, and its checks `WATCHLIST_DELETED` |
@@ -41,9 +50,19 @@ credit left.
 and `paper_check.py`. That goes on Jimmy's AWS bill, not the user's key.
 
 **Watchlist checks** compare each paper with each idea, using the idea's own model and the user's key. Adding a paper or an idea adds
-a `PENDING` row to `watchlist_check` for each pair, and the worker runs them 4 at a time. Rows still `PENDING` when the service stops
-run when it next starts. A model reads up to 400,000 characters of a paper, about 130 full pages. Quotes that aren't really in the
-paper are dropped. A check that fails isn't tried again.
+a `PENDING` row to `watchlist_check` for each pair and a message to an SQS queue, and a Lambda runs up to 5 at a time. If the queue
+can't be reached, the messages are sent when the service next starts. A model reads up to 400,000 characters of a paper, about 130 full pages. Quotes that aren't really in the
+paper are dropped. A check is tried 3 times if the provider is busy or down.
+
+**Duplicate papers** are refused, whether uploaded or found in email. A paper is the same if its file is identical, or its words are,
+leaving out lines that repeat on every page, such as "For J. Smith only". If not, Titan on Bedrock turns the text into a vector, and
+papers at least 85% alike are compared by the user's own model. If that can't be done, the paper counts as new.
+
+**Email scans** run on a schedule in EventBridge for each account, and when the user clicks Scan email. Each covers the time since the last finished one, and the first
+starts from when the user had both an account and an Anthropic or OpenAI key, so older emails are never read. In each email, attached
+PDFs are taken as they are, and the user's model (Claude Opus 5.5, or GPT-6.2 Sol without an Anthropic key) picks which links lead to
+research papers. Links to a login or a web page are skipped, and links to a site that's down are tried once a day for 3 days. Emails
+are kept in S3 only until the scan finishes, and for a day at most.
 
 Anthropic lists only LLMs, with names. OpenAI lists every kind of model with no type, so `openai.py` picks the LLMs by their id and
 leaves out dated copies, and models from before GPT-4o, which can't answer in the format the checks need. If OpenAI starts naming models differently, update the patterns there.
@@ -61,7 +80,7 @@ starts. Never edit one that has been deployed.
 
 ## Run and test on your computer
 
-No Docker needed, and AWS only for adding an idea or a paper, which asks the real Kimi K3. From the repo root:
+No Docker needed, and AWS only for adding an idea or a paper, which asks the real Kimi K3 and Titan. From the repo root:
 
 ```bash
 python3.14 -m venv .venv && .venv/bin/pip install -e libs/jimmy-common -e 'services/api[dev,local]'
@@ -72,6 +91,8 @@ This runs the API. `local.py` isn't in the repo, so get a copy from someone who 
 ```bash
 AWS_PROFILE=siby_baskt .venv/bin/python services/api/local.py
 ```
+
+It runs the queues' work too, but not the schedules. To connect Gmail, also set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 
 These run the tests:
 
