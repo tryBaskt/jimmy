@@ -1,11 +1,19 @@
-"""Runs the checks. The API and the email scans put each PENDING check on a queue, and a Lambda runs them, one each."""
+"""Runs the checks of papers against watchlist ideas, and against portfolios. Each PENDING check is put on a queue, and a
+Lambda runs them, one each."""
 
 import logging
 import os
+from collections.abc import Callable
+from types import ModuleType
 from uuid import UUID
+
+from pydantic import BaseModel
 
 from api import pdf, sqs
 from api.plugins import llm_access
+from api.portfolio_checks import checks as portfolio_checks
+from api.portfolio_checks.interest import judge
+from api.portfolios import profiles
 from api.research_papers import storage
 from api.watchlist_checks import checks
 from api.watchlist_checks.compare import compare
@@ -18,6 +26,7 @@ ERRORS = llm_access.ERRORS | {
     llm_access.NoKey: "Your key for this idea's model was removed.",
     plugins.ModelUnavailable: "Your key can't use this idea's model anymore.",
 }
+PORTFOLIO_ERRORS = llm_access.ERRORS | {llm_access.NoKey: "You don't have an Anthropic or OpenAI key saved."}
 UNEXPECTED = "Something went wrong."
 
 
@@ -25,8 +34,8 @@ def send_waiting() -> None:
     """Call this after adding checks. Sends any that aren't on the queue yet, including ones missed earlier."""
     try:
         with db.connect() as conn:
-            waiting = checks.mark_sent(conn)
-            messages = [({"watchlist_check_id": str(check["id"])}, check["user_id"]) for check in waiting]
+            messages = [({"watchlist_check_id": str(c["id"])}, c["user_id"]) for c in checks.mark_sent(conn)]
+            messages += [({"portfolio_check_id": str(c["id"])}, c["user_id"]) for c in portfolio_checks.mark_sent(conn)]
             sqs.send(os.environ["WATCHLIST_CHECKS_QUEUE_URL"], messages)
     except Exception:
         # What the user added is already saved, and these are sent the next time
@@ -35,39 +44,51 @@ def send_waiting() -> None:
 
 def handler(event: dict, _context) -> dict:
     """The Lambda."""
-    return sqs.receive(
-        event,
-        os.environ["WATCHLIST_CHECKS_QUEUE_URL"],
-        lambda message, tries: run(UUID(message["watchlist_check_id"]), tries),
-    )
+
+    def work(message: dict, tries: int) -> None:
+        if "portfolio_check_id" in message:
+            run_portfolio_check(UUID(message["portfolio_check_id"]), tries)
+        else:
+            run(UUID(message["watchlist_check_id"]), tries)
+
+    return sqs.receive(event, os.environ["WATCHLIST_CHECKS_QUEUE_URL"], work)
 
 
 def run(check_id: UUID, tries: int = 1) -> None:
+    _run(checks, _compare, ERRORS, check_id, tries)
+
+
+def run_portfolio_check(check_id: UUID, tries: int = 1) -> None:
+    _run(portfolio_checks, _judge, PORTFOLIO_ERRORS, check_id, tries)
+
+
+def _run(table: ModuleType, ask: Callable[[dict], BaseModel], errors: dict, check_id: UUID, tries: int) -> None:
+    """`table` is either checks.py, which have the same functions."""
     with db.connect() as conn:
         if tries > sqs.MAX_TRIES:
-            checks.save_failure(conn, check_id, UNEXPECTED)
+            table.save_failure(conn, check_id, UNEXPECTED)
             return
-        check = checks.claim(conn, check_id)
+        check = table.claim(conn, check_id)
     if not check:  # done, removed, or already running from a second copy of the message
         return
     try:
-        result = _compare(check)
+        result = ask(check)
     except llm_access.TEMPORARY as error:
         if tries < sqs.MAX_TRIES:
             with db.connect() as conn:
-                checks.release(conn, check_id)
+                table.release(conn, check_id)
             raise sqs.TryAgain from error
-        result = ERRORS[type(error)]
-    except tuple(ERRORS) as error:
-        result = ERRORS[type(error)]
+        result = errors[type(error)]
+    except tuple(errors) as error:
+        result = errors[type(error)]
     except Exception:
         log.exception("Check %s failed", check_id)
         result = UNEXPECTED
     with db.connect() as conn:
         if isinstance(result, str):
-            checks.save_failure(conn, check_id, result)
+            table.save_failure(conn, check_id, result)
         else:
-            checks.save_result(conn, check_id, result)
+            table.save_result(conn, check_id, result)
 
 
 def _compare(check: dict) -> checks.Result:
@@ -79,3 +100,12 @@ def _compare(check: dict) -> checks.Result:
     idea = {"idea": check["description"], "counts": check["counts"], "does_not_count": check["does_not_count"]}
     paper = pdf.copy_to_send(storage.read_pdf(check["s3_key"]))
     return compare(plugin_id, api_key, model, paper, storage.read_pages(check["s3_key"]), idea)
+
+
+def _judge(check: dict) -> portfolio_checks.Result:
+    model = llm_access.research_model(check["user_id"])
+    if not model:
+        raise llm_access.NoKey
+    paper = pdf.copy_to_send(storage.read_pdf(check["s3_key"]))
+    latest = profiles.list_for_portfolio(check["portfolio_id"])[-1]
+    return judge(model, paper, storage.read_pages(check["s3_key"]), latest)

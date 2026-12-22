@@ -7,6 +7,7 @@ import pytest
 from made_up import ABOUT, OCTOBER, SEPTEMBER
 
 from api import pdf
+from api.portfolio_checks import interest
 from api.portfolios import prompts, worker
 
 
@@ -40,6 +41,7 @@ def model(llm):
                 prompts.DESCRIBE: "describe",
                 prompts.EXPLAIN: "explain",
                 prompts.WRITE_PROFILE: "write",
+                interest.INSTRUCTIONS: "interest",
             }.get(instructions, "group")
             parts = [part.split("\n") for part in text.split("\n\n")]
             data = {part[0][1:-1]: json.loads(part[1]) for part in parts if len(part) == 3}

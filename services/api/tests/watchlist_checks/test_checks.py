@@ -12,7 +12,7 @@ from api.watchlist_checks import worker
 
 
 def results(client, paper):
-    return client.get(f"/research-papers/{paper['id']}/checks").json()
+    return client.get(f"/research-papers/{paper['id']}/checks").json()["ideas"]
 
 
 def statuses():

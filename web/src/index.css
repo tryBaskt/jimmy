@@ -285,8 +285,21 @@ button.paper:hover {
   overflow-wrap: anywhere;
 }
 
+.paper-name + .paper-portfolio,
 .paper-name + .paper-match {
   margin-top: 8px;
+}
+
+.paper-portfolio {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #173f94;
+  background: #dfe9fb;
+  overflow-wrap: anywhere;
 }
 
 .paper-match {
@@ -342,8 +355,25 @@ dialog.results {
 }
 
 .checks {
+  margin: 0 28px;
+  padding: 4px 0 12px;
+}
+
+.checks + .checks {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.checks h3 {
   margin: 0;
-  padding: 0 28px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.checks ul {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -354,7 +384,7 @@ dialog.results {
   padding: 12px 0 20px;
 }
 
-.checks h3 {
+.checks h4 {
   margin: 0;
   font-size: 17px;
   font-weight: 600;

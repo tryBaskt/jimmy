@@ -9,6 +9,7 @@ from psycopg.errors import UniqueViolation
 
 from api import pdf
 from api.plugins import llm_access
+from api.portfolio_checks import checks as portfolio_checks
 from api.research_papers import duplicates, paper_check, storage
 from api.watchlist_checks import checks
 from jimmy_common import db
@@ -29,7 +30,7 @@ def add(
     one_at_a_time: AbstractContextManager | None = None,
     **compare_options,
 ) -> UUID:
-    """Save the paper with a PENDING check for each idea, and return its ID. Call `worker.send_waiting` afterwards.
+    """Save the paper with a PENDING check for each idea and portfolio, and return its ID. Call `worker.send_waiting` afterwards.
 
     Raises Duplicate, pdf.Unreadable, paper_check.NotResearch, or kimi.KimiUnavailable, and then nothing is saved.
     `model` compares it with papers that look alike; without one, those are taken as different.
@@ -89,6 +90,7 @@ def _save(
                 (user_id, file_name, key, file_hash, text_hash, embedding),
             ).fetchone()["id"]
             checks.add_for_paper(conn, user_id, paper_id)
+            portfolio_checks.add_for_paper(conn, user_id, paper_id)
         return paper_id
     except Exception:
         storage.delete_paper(key)

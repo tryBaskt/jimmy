@@ -1,13 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -58 2100 1780" width="2100" height="1780" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -58 2100 2140" width="2100" height="2140" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" fill="#1f2328">
 <title>Jimmy logic flows</title>
 <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
-<rect x="20" y="-58" width="2100" height="1780" fill="#fff"/>
+<rect x="20" y="-58" width="2100" height="2140" fill="#fff"/>
 <rect x="50" y="692" width="980" height="500" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="680.0" font-size="16" text-anchor="start"><tspan font-weight="700">Duplicate check, for uploads and emails</tspan></text>
 <rect x="1110" y="824" width="980" height="256" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="1110.0" y="812.0" font-size="16" text-anchor="start"><tspan font-weight="700">Sign-up</tspan></text>
 <rect x="50" y="1252" width="2040" height="440" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="1240.0" font-size="16" text-anchor="start"><tspan font-weight="700">Portfolio profile: LangGraph graphs in a Lambda. An upload's reports are read side by side, then one profile is written for all of them</tspan></text>
+<rect x="50" y="1752" width="2040" height="300" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="50.0" y="1740.0" font-size="16" text-anchor="start"><tspan font-weight="700">Portfolio checks: would a research paper interest the person behind a portfolio?</tspan></text>
 <rect x="50" y="0" width="980" height="632" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="-12.0" font-size="16" text-anchor="start"><tspan font-weight="700">Research paper checks</tspan></text>
 <rect x="1110" y="0" width="980" height="764" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
@@ -45,6 +47,13 @@
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="566.0,1476.0 514.0,1476.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="294.0,1528.0 294.0,1564.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="514.0,1616.0 566.0,1616.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="514.0,1836.0 566.0,1836.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1006.0,1836.0 1058.0,1836.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1498.0,1836.0 1550.0,1836.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1770.0,1888.0 1770.0,1924.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1550.0,1976.0 1498.0,1976.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1058.0,1976.0 1006.0,1976.0" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="566.0,1976.0 514.0,1976.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="214.0,124.0 214.0,164.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="214.0,228.0 214.0,268.0" marker-end="url(#h)"/>
 <rect x="198.5" y="237.0" width="31" height="22" fill="#fff"/>
@@ -152,6 +161,35 @@
 <text x="786.0" y="1599.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Code checks the evidence, and saves</tspan></text>
 <text x="786.0" y="1621.2" font-size="16" text-anchor="middle">A new profile in DynamoDB, with its prompt version.</text>
 <text x="786.0" y="1642.8" font-size="16" text-anchor="middle">Claims that point to nothing real are dropped.</text>
+<rect x="74.0" y="1784.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="294.0" y="1830.4" font-size="16" text-anchor="middle">A research paper is saved, from an upload or email,</text>
+<text x="294.0" y="1852.0" font-size="16" text-anchor="middle">or a portfolio gets a new profile</text>
+<rect x="566.0" y="1784.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="786.0" y="1819.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Code adds PENDING checks</tspan></text>
+<text x="786.0" y="1841.2" font-size="16" text-anchor="middle">New paper: one for each portfolio with a profile.</text>
+<text x="786.0" y="1862.8" font-size="16" text-anchor="middle">New profile: one for each paper from the last 30 days.</text>
+<rect x="1058.0" y="1784.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1278.0" y="1819.6" font-size="16" text-anchor="middle"><tspan font-weight="700">The watchlist checks queue and Lambda run them</tspan></text>
+<text x="1278.0" y="1841.2" font-size="16" text-anchor="middle">Up to 5 at a time, with the user's key. A temporary</text>
+<text x="1278.0" y="1862.8" font-size="16" text-anchor="middle">error gets up to 3 tries, and then it's FAILED.</text>
+<rect x="1550.0" y="1784.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1770.0" y="1819.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Opus 5.5 or GPT-6.2 Sol gets the PDF and the profile</tspan></text>
+<text x="1770.0" y="1841.2" font-size="16" text-anchor="middle">The newest profile's summary and findings. Holdings</text>
+<text x="1770.0" y="1862.8" font-size="16" text-anchor="middle">are there only as examples of how they invest.</text>
+<rect x="1550.0" y="1924.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1770.0" y="1959.6" font-size="16" text-anchor="middle"><tspan font-weight="700">AI: would this interest them, given how they invest?</tspan></text>
+<text x="1770.0" y="1981.2" font-size="16" text-anchor="middle">Their beliefs, themes, style, and approach. A paper that</text>
+<text x="1770.0" y="2002.8" font-size="16" text-anchor="middle">disagrees with them can still score high.</text>
+<rect x="1058.0" y="1924.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1278.0" y="1959.6" font-size="16" text-anchor="middle"><tspan font-weight="700">Code checks the answer</tspan></text>
+<text x="1278.0" y="1981.2" font-size="16" text-anchor="middle">Quotes must be in the paper, and it must name the</text>
+<text x="1278.0" y="2002.8" font-size="16" text-anchor="middle">findings it fits. Without one, it can't be highlighted.</text>
+<rect x="566.0" y="1924.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="786.0" y="1970.4" font-size="16" text-anchor="middle"><tspan font-weight="700">Code saves the result in portfolio-checks</tspan></text>
+<text x="786.0" y="1992.0" font-size="16" text-anchor="middle">It replaces the last one for this paper and portfolio.</text>
+<rect x="74.0" y="1924.0" width="440.0" height="104.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="294.0" y="1970.4" font-size="16" text-anchor="middle"><tspan font-weight="700">A score of 70 or more highlights the paper</tspan></text>
+<text x="294.0" y="1992.0" font-size="16" text-anchor="middle">Its tile names the portfolio, and opening it shows why.</text>
 <text x="74.0" y="38.0" font-size="16" text-anchor="start"><tspan font-weight="700">When a paper is uploaded</tspan></text>
 <text x="726.0" y="38.0" font-size="16" text-anchor="start"><tspan font-weight="700">When an idea is added</tspan></text>
 <rect x="74.0" y="60.0" width="280.0" height="64.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
@@ -161,9 +199,9 @@
 <text x="214.0" y="190.4" font-size="16" text-anchor="middle">Kimi K3 checks:</text>
 <text x="214.0" y="212.0" font-size="16" text-anchor="middle">is this a research paper?</text>
 <rect x="74.0" y="268.0" width="280.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
-<text x="214.0" y="295.6" font-size="16" text-anchor="middle">Unless it's a duplicate, save</text>
-<text x="214.0" y="317.2" font-size="16" text-anchor="middle">the file and its row, with a</text>
-<text x="214.0" y="338.8" font-size="16" text-anchor="middle">PENDING check per active idea</text>
+<text x="214.0" y="295.6" font-size="16" text-anchor="middle">Unless it's a duplicate, save it,</text>
+<text x="214.0" y="317.2" font-size="16" text-anchor="middle">with a PENDING check for each</text>
+<text x="214.0" y="338.8" font-size="16" text-anchor="middle">active idea and portfolio</text>
 <rect x="420.0" y="152.0" width="240.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
 <text x="540.0" y="179.6" font-size="16" text-anchor="middle">Save nothing and show why.</text>
 <text x="540.0" y="201.2" font-size="16" text-anchor="middle">A paper's temporary file</text>
@@ -211,7 +249,7 @@
 <rect x="1350.0" y="648.0" width="500.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
 <text x="1600.0" y="675.6" font-size="16" text-anchor="middle">If it's a duplicate, link to the paper the user has.</text>
 <text x="1600.0" y="697.2" font-size="16" text-anchor="middle">If not, save it like an upload, with a PENDING check</text>
-<text x="1600.0" y="718.8" font-size="16" text-anchor="middle">for each active idea, sent to the watchlist checks queue.</text>
+<text x="1600.0" y="718.8" font-size="16" text-anchor="middle">for each active idea and portfolio, sent to the queue.</text>
 <rect x="290.0" y="468.0" width="500.0" height="88.0" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
 <text x="540.0" y="495.6" font-size="16" text-anchor="middle">The Lambda runs up to 5 PENDING checks at a time.</text>
 <text x="540.0" y="517.2" font-size="16" text-anchor="middle">It sends the PDF, up to 100 pages, and the idea to the</text>

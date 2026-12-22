@@ -7,12 +7,9 @@ import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
+from api.research_papers.quotes import Quote
+
 Direction = Literal["SUPPORTS", "CONTRADICTS", "MIXED"]
-
-
-class Quote(BaseModel):
-    quote: str
-    page: int
 
 
 class Result(BaseModel):
@@ -36,7 +33,8 @@ class Check(BaseModel):
 
 
 def lock_user(conn: psycopg.Connection, user_id: str) -> None:
-    """Hold this while adding a paper or idea, or removing an idea, so that two at the same moment can't miss each other.
+    """Hold this while adding a paper, an idea, or a portfolio's profile, or removing an idea, so that two at the same
+    moment can't miss each other.
 
     It's released when the transaction ends.
     """
