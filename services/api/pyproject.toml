@@ -3,10 +3,10 @@ name = "jimmy-api"
 version = "0.1.0"
 description = "Jimmy's main backend service"
 requires-python = ">=3.14"
-dependencies = ["jimmy-common", "fastapi>=0.115", "uvicorn>=0.30"]
+dependencies = ["jimmy-common", "fastapi>=0.115", "pypdfium2>=5.16", "uvicorn>=0.30"]
 
 [project.optional-dependencies]
-dev = ["moto[ecs,kms]>=5", "pytest>=8", "ruff>=0.12"]
+dev = ["moto[ecs,kms,s3]>=5", "pytest>=8", "ruff>=0.12"]
 local = ["moto[kms]>=5", "pixeltable-pgserver>=0.5"]
 
 [build-system]

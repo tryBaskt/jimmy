@@ -64,6 +64,12 @@ Resources:
               - !Sub arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/us.moonshotai.kimi-k3
               - arn:aws:bedrock:*::foundation-model/moonshotai.kimi-k3
           - Effect: Allow
+            Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+            Resource: !Sub arn:aws:s3:::jimmy-${Environment}-research-papers/*
+          - Effect: Allow
+            Action: s3:ListBucket
+            Resource: !Sub arn:aws:s3:::jimmy-${Environment}-research-papers
+          - Effect: Allow
             Action:
               - ecr:GetAuthorizationToken
               - ec2:AssignPrivateIpAddresses

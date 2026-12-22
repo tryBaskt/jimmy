@@ -13,14 +13,6 @@ IDEA = {
 }
 
 
-@pytest.fixture
-def ana(client, provider):
-    """A user whose Anthropic key can use one model."""
-    client.put("/plugins/anthropic/key", json={"api_key": "sk-ant-made-up-test-key-0000a1b2"})
-    provider.models["api.anthropic.com"] = [{"id": "claude-sonnet-5-6", "display_name": "Claude Sonnet 5.6"}]
-    return client
-
-
 def rows():
     with psycopg.connect(row_factory=dict_row) as conn:
         return conn.execute("SELECT * FROM research_watchlist").fetchall()

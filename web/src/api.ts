@@ -39,6 +39,32 @@ export interface Idea extends NewIdea {
   name: string
 }
 
+export interface Paper {
+  id: string
+  file_name: string
+  created_at: string
+  /** How many of the user's watchlist ideas are in each state for this paper */
+  checks: { pending: number; done: number; failed: number }
+  /** The ideas it matches by at least 50%, best match first */
+  matches: { idea_name: string; match_pct: number }[]
+}
+
+export type Direction = 'SUPPORTS' | 'CONTRADICTS' | 'MIXED'
+
+/** How well a paper matches one watchlist idea. The result is null until the check is done. */
+export interface Check {
+  id: string
+  idea_name: string
+  status: 'PENDING' | 'DONE' | 'FAILED'
+  /** 0 to 100 */
+  match_pct: number | null
+  direction: Direction | null
+  explanation: string | null
+  evidence: { quote: string; page: number }[] | null
+  /** Why a failed check failed */
+  error: string | null
+}
+
 // When running locally, Vite passes /api on to services/api/local.py
 const API_URL = import.meta.env.VITE_API_URL ?? '/api'
 
@@ -96,3 +122,24 @@ export const addIdea = async (idea: NewIdea): Promise<Idea> => (await request('P
 export const removeIdea = async (id: string) => {
   await request('DELETE', `/watchlist/${id}`)
 }
+
+export const listPapers = async (): Promise<Paper[]> => (await request('GET', '/research-papers')).json()
+
+/** Sends the file straight to S3, since it can be too big for the API. Returns its upload ID. */
+export const uploadPaper = async (file: File): Promise<string> => {
+  const { upload_id, url, fields } = await (await request('POST', '/research-papers/upload-link')).json()
+  const form = new FormData()
+  for (const [name, value] of Object.entries<string>(fields)) form.append(name, value)
+  // S3 ignores anything after the file
+  form.append('file', file)
+  const response = await fetch(url, { method: 'POST', body: form })
+  if (!response.ok) throw new Error(`S3 answered ${response.status}`)
+  return upload_id
+}
+
+/** The API checks that it's a research paper first. It answers 400 with the reason if it isn't. */
+export const addPaper = async (uploadId: string, fileName: string): Promise<Paper> =>
+  (await request('POST', '/research-papers', { upload_id: uploadId, file_name: fileName })).json()
+
+export const listChecks = async (paperId: string): Promise<Check[]> =>
+  (await request('GET', `/research-papers/${paperId}/checks`)).json()

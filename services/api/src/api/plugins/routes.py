@@ -1,12 +1,11 @@
 """The plug-ins users can connect, and the API keys they connect them with."""
 
-from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated
 
-from botocore.exceptions import ClientError
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, StringConstraints
 
+from api.plugins import llm_access
 from jimmy_common import db, keys, plugins
 from jimmy_common.service import UserId
 
@@ -44,54 +43,10 @@ def list_plugins(user_id: UserId) -> list[Plugin]:
         ).fetchall()
 
 
-class LlmModel(BaseModel):
-    id: str
-    name: str
-    provider: str
-
-
-class LlmAccess(BaseModel):
-    models: list[LlmModel]
-    rejected: list[str]  # providers that no longer accept the user's key
-    unavailable: list[str]  # providers that couldn't be asked just now
-
-
 @router.get("/models")
-def list_models(user_id: UserId) -> LlmAccess:
+def list_models(user_id: UserId) -> llm_access.LlmAccess:
     """The LLMs the user's saved keys can use right now, asked from each provider."""
-    with db.connect() as conn:
-        connected = conn.execute(
-            """
-            SELECT p.id, p.name, u.encrypted_key
-            FROM plugins p
-            JOIN user_plugins u ON u.plugin_id = p.id AND u.user_id = %s AND u.status = 'ACTIVE'
-            WHERE p.enabled AND p.id = ANY(%s)
-            ORDER BY p.created_at, p.name
-            """,
-            (user_id, plugins.LLM_PLUGINS),
-        ).fetchall()
-
-    def ask(plugin: dict) -> list[plugins.Model] | Exception:
-        try:
-            return plugins.list_models(plugin["id"], keys.decrypt(plugin["encrypted_key"], user_id, plugin["id"]))
-        except (plugins.KeyRejected, plugins.ProviderUnavailable) as error:
-            return error
-        except ClientError as error:
-            # A key that can't be decrypted has to be added again, like one the provider turned down
-            if error.response["Error"]["Code"] == "InvalidCiphertextException":
-                return plugins.KeyRejected()
-            raise
-
-    access = LlmAccess(models=[], rejected=[], unavailable=[])
-    with ThreadPoolExecutor() as pool:
-        for plugin, answer in zip(connected, pool.map(ask, connected)):
-            if isinstance(answer, plugins.KeyRejected):
-                access.rejected.append(plugin["name"])
-            elif isinstance(answer, plugins.ProviderUnavailable):
-                access.unavailable.append(plugin["name"])
-            else:
-                access.models += [LlmModel(id=m.id, name=m.name, provider=plugin["name"]) for m in answer]
-    return access
+    return llm_access.list_models(user_id)
 
 
 @router.put("/{plugin_id}/key", status_code=204)

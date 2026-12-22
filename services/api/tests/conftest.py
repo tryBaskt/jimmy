@@ -1,5 +1,7 @@
 import json
 import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 
 import boto3
 import httpx
@@ -39,7 +41,13 @@ def client(monkeypatch):
         conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
     with mock_aws():
         monkeypatch.setenv("KMS_KEY_ID", boto3.client("kms").create_key()["KeyMetadata"]["KeyId"])
+        monkeypatch.setenv("PAPERS_BUCKET", "papers")
+        boto3.client("s3").create_bucket(Bucket="papers")
         from api.main import app
+        from api.watchlist_checks import worker
+
+        # Tests run the waiting checks themselves, with worker.run_pending()
+        monkeypatch.setattr(worker, "_running", True)
 
         with TestClient(app, headers={"x-user-id": "ana"}) as test_client:
             yield test_client
@@ -65,7 +73,7 @@ def kimi(monkeypatch):
     fake = Kimi()
     real_client = boto3.client
     monkeypatch.setattr(
-        "api.idea_check.boto3.client",
+        "api.kimi.boto3.client",
         lambda name, **options: fake if name == "bedrock-runtime" else real_client(name, **options),
     )
     return fake
@@ -91,3 +99,141 @@ def provider(monkeypatch):
     fake.calls, fake.answers, fake.models = [], {}, {}
     monkeypatch.setattr("jimmy_common.plugins.httpx.get", fake.get)
     return fake
+
+
+@pytest.fixture
+def llm(monkeypatch):
+    """Stands in for the Claude and GPT models, as a local server that the providers' own libraries talk to.
+    Set `answer` to what the model says, or `status` and `error` to make it fail."""
+
+    class Llm:
+        def __init__(self):
+            self.answer = {
+                "explanation": "It forecasts a copper deficit.",
+                "match_pct": 92,
+                "direction": "SUPPORTS",
+                "evidence": [{"quote": "The refined market moves into a deficit in 2027.", "page": 2}],
+            }
+            self.status, self.error, self.stop = 200, {}, None
+            self.calls = []  # (path, headers, body)
+
+        def reply(self, path):
+            if self.status != 200:
+                return {"type": "error", "error": self.error}
+            text = self.answer if isinstance(self.answer, str) else json.dumps(self.answer)
+            if path == "/v1/messages":
+                return {
+                    "id": "m",
+                    "type": "message",
+                    "role": "assistant",
+                    "model": "m",
+                    "content": [
+                        {"type": "thinking", "thinking": "Hmm.", "signature": "s"},
+                        {"type": "text", "text": text},
+                    ],
+                    "stop_reason": self.stop or "end_turn",
+                    "usage": {"input_tokens": 1, "output_tokens": 1},
+                }
+            content = [{"type": "output_text", "text": text, "annotations": []}]
+            return {
+                "id": "r",
+                "object": "response",
+                "model": "m",
+                "status": self.stop or "completed",
+                "output": [
+                    {"id": "o", "type": "message", "role": "assistant", "status": "completed", "content": content}
+                ],
+            }
+
+    fake = Llm()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+            fake.calls.append((self.path, {k.lower(): v for k, v in self.headers.items()}, body))
+            answer = json.dumps(fake.reply(self.path)).encode()
+            self.send_response(fake.status)
+            self.send_header("content-type", "application/json")
+            self.send_header("content-length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+
+        def log_message(self, *_):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    Thread(target=server.serve_forever, daemon=True).start()
+    address = f"http://127.0.0.1:{server.server_port}"
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", address)
+    monkeypatch.setenv("OPENAI_BASE_URL", f"{address}/v1")
+    for plugin in ("anthropic", "openai"):
+        monkeypatch.setattr(f"jimmy_common.plugins.{plugin}.RETRIES", 0)
+    yield fake
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.fixture
+def make_pdf():
+    """Makes a PDF with the given text on each page."""
+
+    def make(*pages: str) -> bytes:
+        objects = [
+            b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Count %d /Kids [%s] >>"
+            % (len(pages), b" ".join(b"%d 0 R" % (4 + 2 * i) for i in range(len(pages)))),
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ]
+        for i, text in enumerate(pages):
+            lines = b" ".join(b"(%s) Tj T*" % line.encode() for line in text.split("\n") if line)
+            stream = b"BT /F1 12 Tf 14 TL 50 740 Td %s ET" % lines
+            objects.append(
+                b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents %d 0 R"
+                b" /Resources << /Font << /F1 3 0 R >> >> >>" % (5 + 2 * i)
+            )
+            objects.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream))
+        file, offsets = b"%PDF-1.4\n", []
+        for number, content in enumerate(objects, 1):
+            offsets.append(len(file))
+            file += b"%d 0 obj\n%s\nendobj\n" % (number, content)
+        table = b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+        size, start = len(objects) + 1, len(file)
+        file += b"xref\n0 %d\n0000000000 65535 f \n%s" % (size, table)
+        return file + b"trailer << /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF" % (size, start)
+
+    return make
+
+
+@pytest.fixture
+def ana(client, provider):
+    """A user whose Anthropic key can use one model."""
+    client.put("/plugins/anthropic/key", json={"api_key": "sk-ant-made-up-test-key-0000a1b2"})
+    provider.models["api.anthropic.com"] = [{"id": "claude-sonnet-5-6", "display_name": "Claude Sonnet 5.6"}]
+    return client
+
+
+@pytest.fixture
+def add_idea(ana, kimi):
+    def add(name="Copper shortage", **changes):
+        kimi.answer = {"valid": True, "reason": "", "name": name}
+        body = {"description": f"{name} is coming", "llm_model": "claude-sonnet-5-6", **changes}
+        added = ana.post("/watchlist", json=body)
+        assert added.status_code == 201
+        return added.json()
+
+    return add
+
+
+@pytest.fixture
+def add_paper(ana, kimi, make_pdf):
+    """Uploads a paper the way the web app does. `answer` is what Kimi says about it."""
+
+    def add(*pages, name="Copper.pdf", file=None, answer=None, user="ana"):
+        headers = {"x-user-id": user}
+        upload_id = ana.post("/research-papers/upload-link", headers=headers).json()["upload_id"]
+        file = file or make_pdf(*(pages or ("Copper outlook", "The refined market moves into a deficit in 2027.")))
+        boto3.client("s3").put_object(Bucket="papers", Key=f"temporary/{user}/{upload_id}.pdf", Body=file)
+        kimi.answer = answer or {"is_research": True, "reason": ""}
+        return ana.post("/research-papers", json={"upload_id": upload_id, "file_name": name}, headers=headers)
+
+    return add

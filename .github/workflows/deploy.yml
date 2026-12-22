@@ -51,7 +51,7 @@ jobs:
 
   api:
     name: API service (image and ECS)
-    needs: platform
+    needs: [platform, frontend]
     runs-on: ubuntu-24.04-arm # the services run on ARM, which costs less
     environment: ${{ github.ref_name }}
     steps:
