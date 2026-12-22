@@ -1,0 +1,37 @@
+name: Build and push a service image
+description: Builds services/<service>/Dockerfile and pushes it to the service's ECR repository, tagged with the commit.
+
+inputs:
+  service:
+    description: Folder name under services
+    required: true
+  environment:
+    required: true
+  aws-account-id:
+    required: true
+  aws-region:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: arn:aws:iam::${{ inputs.aws-account-id }}:role/jimmy-${{ inputs.environment }}-github-deploy
+        role-session-name: gha-image-${{ inputs.service }}-${{ github.run_id }}
+        aws-region: ${{ inputs.aws-region }}
+
+    - shell: bash
+      env:
+        REGISTRY: ${{ inputs.aws-account-id }}.dkr.ecr.${{ inputs.aws-region }}.amazonaws.com
+        REPOSITORY: jimmy-${{ inputs.environment }}-${{ inputs.service }}
+        SERVICE: ${{ inputs.service }}
+      run: |
+        set -euo pipefail
+        if aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$GITHUB_SHA" > /dev/null 2>&1; then
+          echo "Image $GITHUB_SHA is already there."
+          exit 0
+        fi
+        aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+        docker build -f "services/$SERVICE/Dockerfile" -t "$REGISTRY/$REPOSITORY:$GITHUB_SHA" .
+        docker push "$REGISTRY/$REPOSITORY:$GITHUB_SHA"

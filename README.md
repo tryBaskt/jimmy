@@ -1,9 +1,29 @@
-https://d3nhb7znrpksdf.cloudfront.net
+# Jimmy
+
+AI research platform for portfolio managers, being rebuilt from the ground up. So far, users can sign in and plug in their
+own Anthropic, OpenAI, and Bigdata.com accounts.
+
+| Folder | What it is |
+|---|---|
+| [web/](web/README.md) | The website (React and TypeScript) |
+| [services/](services/README.md) | The backend services (Python) |
+| `libs/` | Code the services share |
+| [infra/](infra/README.md) | Terraform, and how to deploy |
+| `experimentation/` | Experiments, separate from the app, on the `experiment/investor-profile` branch |
+| `docs/` | Designs and plans |
+
+The system design is in [docs/plug-ins-system-design.svg](docs/plug-ins-system-design.svg), a copy of this
+[whiteboard](https://claude.ai/artifact/KSQZ5Qdg4B97w4wynPq939).
+
+The old app was deleted from AWS on 2026-12-21, except its Cognito user pool, which the new one uses. Its last code is
+commit `b0dc38f`.
 
 # Recommendation Engine Notes
 
-Next step (Gmail research feed): the brainstorm is in [docs/research-feed-brainstorm.md](docs/research-feed-brainstorm.md)
+Gmail research feed: the brainstorm is in [docs/research-feed-brainstorm.md](docs/research-feed-brainstorm.md)
 and the build plan in [docs/research-feed-plan.md](docs/research-feed-plan.md).
+
+These describe the old version.
 
 Goal: learn each portfolio manager's investor profile, then pick the research emails they'd care about.
 
@@ -49,6 +69,8 @@ recommendations, which is why the investor-profile workflow comes first.
 
 
 ## BUGS
+
+These were in the old app; the file paths refer to commit `b0dc38f`.
 
 - **Duplicate trade when a statement dates a correction differently from the CSV** (found 2026-11-30, not fixed).
   An SPY buy on 2026-05-22 was cancelled and rebooked. The activity CSV dates all three rows 2026-05-22

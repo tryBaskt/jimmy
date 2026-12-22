@@ -1,0 +1,9 @@
+line-length = 120
+target-version = "py314"
+extend-exclude = ["experimentation"]
+
+[lint]
+extend-select = ["I"]
+
+[lint.isort]
+known-first-party = ["api", "jimmy_common"]

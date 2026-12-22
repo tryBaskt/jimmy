@@ -1,10 +1,14 @@
 variable "environment" {
-  description = "Deployment environment name, e.g. dev2. Matches the GitHub environment and branch."
+  description = "dev2 or prod"
   type        = string
 }
 
 variable "region" {
-  description = "AWS region for this stack."
+  type    = string
+  default = "us-east-1"
+}
+
+variable "release" {
+  description = "Image tag to run: the git commit GitHub Actions built"
   type        = string
-  default     = "us-east-1"
 }

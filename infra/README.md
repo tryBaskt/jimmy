@@ -1,0 +1,44 @@
+# infra
+
+Terraform for Jimmy, deployed only by GitHub Actions. The branch is the environment: pushing to `dev2` deploys dev2.
+
+| Folder | What it is |
+|---|---|
+| `envs/` | One settings file per environment |
+| `stacks/platform` | What every service shares: network, Aurora, ECS cluster, image repositories, and the KMS key |
+| `stacks/api` | The main backend service |
+| `stacks/gateway` | API Gateway, and the Lambda that starts services and passes requests on |
+| `stacks/frontend` | CloudFront and the S3 buckets for the website and plug-in logos |
+| `modules/ecs-service` | One ECS service. Every backend service uses it. |
+| `bootstrap/` | What GitHub Actions needs before its first deploy |
+
+Services start at 0 tasks. The Lambda starts one on the first request, and it stops itself after 15 idle minutes.
+
+## First deploy of an environment
+
+Run once, by someone with admin access to AWS. It makes the Terraform state bucket and the role GitHub signs in as:
+
+```bash
+aws cloudformation deploy --stack-name jimmy-dev2-github-deploy --template-file infra/bootstrap/github-deploy.yml --parameter-overrides Environment=dev2 --capabilities CAPABILITY_NAMED_IAM --region us-east-1 --profile siby_baskt
+```
+
+The GitHub environment needs one secret, `AWS_ACCOUNT_ID` (dev2 has it). Then merge to `dev2`.
+
+## Add a service
+
+1. Put the code in `services/<name>`, with a `Dockerfile`. Start the app with `create_app` from `jimmy_common.service`.
+2. Add the name to `services` in `stacks/platform/main.tf`.
+3. Copy `stacks/api` to `stacks/<name>`, and change the name in `main.tf` and `versions.tf`.
+4. Add its paths to `routes` in `stacks/gateway/main.tf`.
+5. Copy the `api` job in `.github/workflows/deploy.yml`, and add the new job to the gateway's `needs`.
+
+## Add prod
+
+1. Make a Cognito user pool for prod, and add `envs/prod.tfvars`.
+2. Run the command above with `prod`, and make a `prod` GitHub environment that only the `prod` branch can use.
+3. Add `prod` to the branches in `deploy.yml` and `ci.yml`, and protect the branch.
+
+## Good to know
+
+- Cognito isn't in Terraform. The dev2 user pool was made earlier, and its ids are in `envs/dev2.tfvars`.
+- GitHub Actions can't delete the database. To replace it, turn off deletion protection and delete it by hand.

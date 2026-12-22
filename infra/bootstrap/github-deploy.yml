@@ -1,0 +1,215 @@
+# Made once per environment, by hand, before the first deploy: the Terraform state bucket, the role GitHub Actions
+# signs in as, and the limit on what any role it creates can do. CloudFormation, because Terraform needs these to exist.
+AWSTemplateFormatVersion: "2010-09-09"
+Description: What GitHub Actions needs to deploy one Jimmy environment
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues: [dev2, prod]
+  GitHubSubject:
+    Type: String
+    Description: How GitHub names this repo when it signs in to AWS (gh api repos/tryBaskt/jimmy/actions/oidc/customization/sub)
+    Default: repo:tryBaskt@287338800/jimmy@1423943322
+
+Resources:
+  StateBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub jimmy-${Environment}-tfstate-${AWS::AccountId}
+      VersioningConfiguration: { Status: Enabled }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # The most any role made by the deploy role can do, whatever its own policy says
+  Boundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub jimmy-${Environment}-boundary
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: [ecs:DescribeServices, ecs:UpdateService]
+            Resource: !Sub arn:aws:ecs:*:${AWS::AccountId}:service/jimmy-${Environment}/*
+          - Effect: Allow
+            Action: [kms:Encrypt, kms:Decrypt]
+            Resource: !Sub arn:aws:kms:*:${AWS::AccountId}:key/*
+            Condition:
+              StringEquals:
+                aws:ResourceTag/Application: jimmy
+                aws:ResourceTag/Environment: !Ref Environment
+          - Effect: Allow
+            Action: secretsmanager:GetSecretValue
+            Resource: !Sub arn:aws:secretsmanager:*:${AWS::AccountId}:secret:rds!cluster-*
+            Condition:
+              StringLike: # RDS adds this tag itself
+                secretsmanager:ResourceTag/aws:rds:primaryDBClusterArn: !Sub arn:aws:rds:*:${AWS::AccountId}:cluster:jimmy-${Environment}
+          - Effect: Allow
+            Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+            Resource: !Sub arn:aws:ecr:*:${AWS::AccountId}:repository/jimmy-${Environment}-*
+          - Effect: Allow
+            Action: [logs:CreateLogStream, logs:PutLogEvents]
+            Resource:
+              - !Sub arn:aws:logs:*:${AWS::AccountId}:log-group:/ecs/jimmy-${Environment}-*
+              - !Sub arn:aws:logs:*:${AWS::AccountId}:log-group:/aws/lambda/jimmy-${Environment}-*
+          - Effect: Allow
+            Action:
+              - ecr:GetAuthorizationToken
+              - ec2:AssignPrivateIpAddresses
+              - ec2:CreateNetworkInterface
+              - ec2:DeleteNetworkInterface
+              - ec2:DescribeNetworkInterfaces
+              - ec2:DescribeSubnets
+              - ec2:UnassignPrivateIpAddresses
+            Resource: "*"
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub jimmy-${Environment}-github-deploy
+      # Only workflow runs in this repo's GitHub environment, which only its own branch can use
+      AssumeRolePolicyDocument: !Sub |
+        {
+          "Version": "2012-10-17",
+          "Statement": [{
+            "Effect": "Allow",
+            "Principal": { "Federated": "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com" },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": { "StringEquals": {
+              "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+              "token.actions.githubusercontent.com:sub": "${GitHubSubject}:environment:${Environment}"
+            } }
+          }]
+        }
+      Policies:
+        - PolicyName: deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: OwnResources
+                Effect: Allow
+                Action: [s3:*, rds:*, ecs:*, ecr:*, lambda:*, logs:*]
+                Resource:
+                  - !Sub arn:aws:s3:::jimmy-${Environment}-*
+                  - !Sub arn:aws:rds:*:${AWS::AccountId}:*:jimmy-${Environment}
+                  - !Sub arn:aws:rds:*:${AWS::AccountId}:*:jimmy-${Environment}-*
+                  - !Sub arn:aws:ecs:*:${AWS::AccountId}:cluster/jimmy-${Environment}
+                  - !Sub arn:aws:ecs:*:${AWS::AccountId}:service/jimmy-${Environment}/*
+                  - !Sub arn:aws:ecs:*:${AWS::AccountId}:task-definition/jimmy-${Environment}-*
+                  - !Sub arn:aws:ecr:*:${AWS::AccountId}:repository/jimmy-${Environment}-*
+                  - !Sub arn:aws:lambda:*:${AWS::AccountId}:function:jimmy-${Environment}-*
+                  - !Sub arn:aws:logs:*:${AWS::AccountId}:log-group:/ecs/jimmy-${Environment}-*
+                  - !Sub arn:aws:logs:*:${AWS::AccountId}:log-group:/aws/lambda/jimmy-${Environment}-*
+              # These can't be limited by name
+              - Sid: Shared
+                Effect: Allow
+                Action:
+                  - apigateway:*
+                  - cloudfront:*
+                  - ec2:Describe*
+                  - ec2:*Tags
+                  - ec2:*Vpc*
+                  - ec2:*Subnet*
+                  - ec2:*Route
+                  - ec2:*RouteTable*
+                  - ec2:*InternetGateway*
+                  - ec2:*SecurityGroup*
+                  - ecr:GetAuthorizationToken
+                  - ecs:DeregisterTaskDefinition
+                  - ecs:DescribeTaskDefinition
+                  - kms:DescribeKey
+                  - kms:ListAliases
+                  - lambda:GetFunction
+                  - logs:DescribeLogGroups
+                  - rds:Describe*
+                  - route53:*HostedZone*
+                  - route53:GetChange
+                  - servicediscovery:*
+                Resource: "*"
+              - Sid: MakeEncryptionKeys
+                Effect: Allow
+                Action: [kms:CreateKey, kms:TagResource]
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/Application: jimmy
+                    aws:RequestTag/Environment: !Ref Environment
+              - Sid: ManageOwnEncryptionKeys
+                Effect: Allow
+                Action:
+                  - kms:CreateAlias
+                  - kms:DeleteAlias
+                  - kms:EnableKeyRotation
+                  - kms:Get*
+                  - kms:List*
+                  - kms:PutKeyPolicy
+                  - kms:ScheduleKeyDeletion
+                  - kms:UpdateKeyDescription
+                Resource: !Sub arn:aws:kms:*:${AWS::AccountId}:key/*
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/Application: jimmy
+                    aws:ResourceTag/Environment: !Ref Environment
+              - Sid: KeyAliases
+                Effect: Allow
+                Action: [kms:CreateAlias, kms:DeleteAlias, kms:UpdateAlias]
+                Resource: !Sub arn:aws:kms:*:${AWS::AccountId}:alias/jimmy-${Environment}-*
+              # RDS encrypts the database and keeps its password with AWS's own keys
+              - Sid: DatabaseEncryption
+                Effect: Allow
+                Action: [kms:CreateGrant, kms:Decrypt, kms:GenerateDataKey*]
+                Resource: "*"
+                Condition:
+                  StringLike:
+                    kms:ViaService: [rds.*.amazonaws.com, secretsmanager.*.amazonaws.com]
+              - Sid: DatabasePassword
+                Effect: Allow
+                Action: [secretsmanager:CreateSecret, secretsmanager:DescribeSecret, secretsmanager:RotateSecret, secretsmanager:TagResource]
+                Resource: !Sub arn:aws:secretsmanager:*:${AWS::AccountId}:secret:rds!cluster-*
+              - Sid: GiveRolesPermissionsWithinTheBoundary
+                Effect: Allow
+                Action: [iam:CreateRole, iam:DeleteRolePolicy, iam:PutRolePolicy]
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/jimmy-${Environment}-*
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Sub arn:aws:iam::${AWS::AccountId}:policy/jimmy-${Environment}-boundary
+              - Sid: ManageRoles
+                Effect: Allow
+                Action:
+                  - iam:DeleteRole
+                  - iam:Get*
+                  - iam:List*
+                  - iam:PassRole
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:UpdateAssumeRolePolicy
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/jimmy-${Environment}-*
+              - Sid: AwsServiceRoles
+                Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    iam:AWSServiceName: [ecs.amazonaws.com, ops.apigateway.amazonaws.com, rds.amazonaws.com]
+              # It can't change or hand out its own role, or delete the database
+              - Sid: Never
+                Effect: Deny
+                Action:
+                  - iam:CreateRole
+                  - iam:Delete*
+                  - iam:PassRole
+                  - iam:Put*
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:Update*
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/jimmy-${Environment}-github-deploy
+              - Sid: NeverDeleteTheDatabase
+                Effect: Deny
+                Action: [rds:DeleteDBCluster, rds:DeleteDBInstance]
+                Resource: "*"

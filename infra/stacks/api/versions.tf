@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.10"
+  required_version = "~> 1.15"
 
   required_providers {
     aws = {
@@ -8,11 +8,9 @@ terraform {
     }
   }
 
-  # Bucket, key and region are supplied at init time by the deploy-stack action:
-  # bucket = jimmy-<environment>-state-<account>, key = api/terraform.tfstate
+  # bucket = jimmy-<environment>-tfstate-<account>, key = api/terraform.tfstate
   backend "s3" {
     use_lockfile = true
-    encrypt      = true
   }
 }
 

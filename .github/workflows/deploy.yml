@@ -1,9 +1,8 @@
 name: Deploy
 
-# One job per infrastructure component. To add a component (backend, agent workflows, ...):
-#   1. Add its Terraform under infra/stacks/<component>.
-#   2. Add a job below that calls ./.github/actions/deploy-stack with stack: <component>,
-#      and `needs:` the jobs whose outputs it uses.
+# The branch is the environment: pushing to dev2 deploys dev2. For prod, see infra/README.md.
+#
+# To add a backend service: see "Add a service" in infra/README.md, then copy the api job below.
 on:
   push:
     branches: [dev2]
@@ -18,173 +17,84 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ENVIRONMENT: ${{ github.ref_name }}
+  AWS_REGION: us-east-1
 
 jobs:
-  auth:
-    name: Authentication (Cognito)
-    runs-on: ubuntu-latest
-    environment: ${{ github.ref_name }}
-    outputs:
-      user_pool_id: ${{ fromJSON(steps.stack.outputs.outputs-json).user_pool_id.value }}
-      user_pool_client_id: ${{ fromJSON(steps.stack.outputs.outputs-json).user_pool_client_id.value }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: stack
-        uses: ./.github/actions/deploy-stack
-        with:
-          stack: auth
-          environment: ${{ env.ENVIRONMENT }}
-          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
-          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
-
-  storage:
-    name: Storage (S3 documents)
+  platform:
+    name: Platform (network, database, ECS cluster)
     runs-on: ubuntu-latest
     environment: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/deploy-stack
         with:
-          stack: storage
-          environment: ${{ env.ENVIRONMENT }}
+          stack: platform
+          environment: ${{ github.ref_name }}
           aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
-          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
-
-  database:
-    name: Database (VPC + Aurora Serverless)
-    runs-on: ubuntu-latest
-    environment: ${{ github.ref_name }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/deploy-stack
-        with:
-          stack: database
-          environment: ${{ env.ENVIRONMENT }}
-          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
-          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
-
-  investor-profile:
-    name: Investor profile (queue, dispatcher, Fargate worker)
-    needs: [storage, database]
-    runs-on: ubuntu-latest
-    environment: ${{ github.ref_name }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - id: stack
-        uses: ./.github/actions/deploy-stack
-        with:
-          stack: investor-profile
-          environment: ${{ env.ENVIRONMENT }}
-          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
-          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
-
-      - name: Store API keys in Secrets Manager
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          BIGDATA_API_KEY: ${{ secrets.BIGDATA_API_KEY }}
-          ANTHROPIC_SECRET: ${{ fromJSON(steps.stack.outputs.outputs-json).anthropic_secret_id.value }}
-          BIGDATA_SECRET: ${{ fromJSON(steps.stack.outputs.outputs-json).bigdata_secret_id.value }}
-        run: |
-          set -euo pipefail
-          if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$BIGDATA_API_KEY" ]; then
-            echo "::error::Set the ANTHROPIC_API_KEY and BIGDATA_API_KEY secrets on the GitHub environment."
-            exit 1
-          fi
-          aws secretsmanager put-secret-value --secret-id "$ANTHROPIC_SECRET" --secret-string "$ANTHROPIC_API_KEY" > /dev/null
-          aws secretsmanager put-secret-value --secret-id "$BIGDATA_SECRET" --secret-string "$BIGDATA_API_KEY" > /dev/null
-
-      - name: Build and push worker image
-        env:
-          REPOSITORY: ${{ fromJSON(steps.stack.outputs.outputs-json).ecr_repository_url.value }}
-        run: |
-          set -euo pipefail
-          aws ecr get-login-password | docker login --username AWS --password-stdin "${REPOSITORY%%/*}"
-          if aws ecr describe-images --repository-name "${REPOSITORY#*/}" --image-ids imageTag="$GITHUB_SHA" > /dev/null 2>&1; then
-            echo "Image $GITHUB_SHA already pushed."
-            exit 0
-          fi
-          docker build -f services/investor-profile/Dockerfile -t "$REPOSITORY:$GITHUB_SHA" .
-          docker push "$REPOSITORY:$GITHUB_SHA"
-
-  research-feed:
-    name: Research feed (queue, dispatcher, Fargate worker, Gmail tokens)
-    needs: [storage, database, investor-profile]
-    runs-on: ubuntu-latest
-    environment: ${{ github.ref_name }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - id: stack
-        uses: ./.github/actions/deploy-stack
-        with:
-          stack: research-feed
-          environment: ${{ env.ENVIRONMENT }}
-          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
-          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
-
-      - name: Store the Google OAuth client in Secrets Manager
-        env:
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_SECRET: ${{ fromJSON(steps.stack.outputs.outputs-json).google_secret_id.value }}
-        run: |
-          set -euo pipefail
-          if [ -z "$GOOGLE_CLIENT_ID" ] || [ -z "$GOOGLE_CLIENT_SECRET" ]; then
-            echo "::error::Set the GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET secrets on the GitHub environment."
-            exit 1
-          fi
-          VALUE=$(jq -n --arg id "$GOOGLE_CLIENT_ID" --arg secret "$GOOGLE_CLIENT_SECRET" '{client_id: $id, client_secret: $secret}')
-          aws secretsmanager put-secret-value --secret-id "$GOOGLE_SECRET" --secret-string "$VALUE" > /dev/null
-
-      - name: Build and push worker image
-        env:
-          REPOSITORY: ${{ fromJSON(steps.stack.outputs.outputs-json).ecr_repository_url.value }}
-        run: |
-          set -euo pipefail
-          aws ecr get-login-password | docker login --username AWS --password-stdin "${REPOSITORY%%/*}"
-          if aws ecr describe-images --repository-name "${REPOSITORY#*/}" --image-ids imageTag="$GITHUB_SHA" > /dev/null 2>&1; then
-            echo "Image $GITHUB_SHA already pushed."
-            exit 0
-          fi
-          docker build -f services/research-feed/Dockerfile -t "$REPOSITORY:$GITHUB_SHA" .
-          docker push "$REPOSITORY:$GITHUB_SHA"
-
-  api:
-    name: API (HTTP API + Lambda)
-    needs: [auth, storage, database, investor-profile, research-feed]
-    runs-on: ubuntu-latest
-    environment: ${{ github.ref_name }}
-    outputs:
-      api_url: ${{ fromJSON(steps.stack.outputs.outputs-json).api_url.value }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: stack
-        uses: ./.github/actions/deploy-stack
-        with:
-          stack: api
-          environment: ${{ env.ENVIRONMENT }}
-          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
-          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+          aws-region: ${{ env.AWS_REGION }}
 
   frontend:
-    name: Frontend (S3 + CloudFront)
-    needs: [auth, api]
+    name: Frontend (S3 and CloudFront)
     runs-on: ubuntu-latest
-    environment:
-      name: ${{ github.ref_name }}
-      url: ${{ steps.publish.outputs.url }}
+    environment: ${{ github.ref_name }}
+    outputs:
+      stack: ${{ steps.stack.outputs.outputs-json }}
     steps:
       - uses: actions/checkout@v4
-
       - id: stack
         uses: ./.github/actions/deploy-stack
         with:
           stack: frontend
-          environment: ${{ env.ENVIRONMENT }}
+          environment: ${{ github.ref_name }}
           aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
-          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+          aws-region: ${{ env.AWS_REGION }}
+
+  api:
+    name: API service (image and ECS)
+    needs: platform
+    runs-on: ubuntu-24.04-arm # the services run on ARM, which costs less
+    environment: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/build-image
+        with:
+          service: api
+          environment: ${{ github.ref_name }}
+          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: ./.github/actions/deploy-stack
+        with:
+          stack: api
+          environment: ${{ github.ref_name }}
+          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
+          aws-region: ${{ env.AWS_REGION }}
+
+  gateway:
+    name: Gateway (API Gateway and Lambda)
+    needs: [platform, frontend, api]
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name }}
+    outputs:
+      stack: ${{ steps.stack.outputs.outputs-json }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: stack
+        uses: ./.github/actions/deploy-stack
+        with:
+          stack: gateway
+          environment: ${{ github.ref_name }}
+          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
+          aws-region: ${{ env.AWS_REGION }}
+
+  website:
+    name: Website (build and publish)
+    needs: [frontend, gateway]
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref_name }}
+      url: ${{ fromJSON(needs.frontend.outputs.stack).url.value }}
+    steps:
+      - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
@@ -192,33 +102,29 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: Build web app
+      - name: Build
         working-directory: web
         env:
-          VITE_COGNITO_USER_POOL_ID: ${{ needs.auth.outputs.user_pool_id }}
-          VITE_COGNITO_USER_POOL_CLIENT_ID: ${{ needs.auth.outputs.user_pool_client_id }}
-          VITE_API_URL: ${{ needs.api.outputs.api_url }}
+          VITE_API_URL: ${{ fromJSON(needs.gateway.outputs.stack).api_url.value }}
+          VITE_USER_POOL_ID: ${{ fromJSON(needs.gateway.outputs.stack).user_pool_id.value }}
+          VITE_USER_POOL_CLIENT_ID: ${{ fromJSON(needs.gateway.outputs.stack).user_pool_client_id.value }}
         run: |
-          if [ -z "$VITE_COGNITO_USER_POOL_ID" ] || [ -z "$VITE_COGNITO_USER_POOL_CLIENT_ID" ] || [ -z "$VITE_API_URL" ]; then
-            echo "::error::Cognito or API outputs are empty; refusing to build an unconfigured app."
-            exit 1
-          fi
           npm ci
           npm run build
 
-      - name: Publish to S3 and invalidate CloudFront
-        id: publish
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/jimmy-${{ github.ref_name }}-github-deploy
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Publish
         env:
-          BUCKET: ${{ fromJSON(steps.stack.outputs.outputs-json).bucket_name.value }}
-          DISTRIBUTION_ID: ${{ fromJSON(steps.stack.outputs.outputs-json).distribution_id.value }}
-          URL: ${{ fromJSON(steps.stack.outputs.outputs-json).url.value }}
+          BUCKET: ${{ fromJSON(needs.frontend.outputs.stack).bucket_name.value }}
+          DISTRIBUTION_ID: ${{ fromJSON(needs.frontend.outputs.stack).distribution_id.value }}
         run: |
           set -euo pipefail
-          # Hashed assets can be cached forever; index.html must always be revalidated.
-          aws s3 sync web/dist "s3://$BUCKET" --delete \
-            --exclude index.html --cache-control "public,max-age=31536000,immutable"
-          aws s3 cp web/dist/index.html "s3://$BUCKET/index.html" \
-            --cache-control "no-cache" --content-type "text/html"
+          # Logos have their own bucket. Files in assets/ get a new name when they change, so browsers can keep them.
+          aws s3 sync web/dist "s3://$BUCKET" --delete --exclude index.html --exclude "logos/*" \
+            --cache-control "public,max-age=31536000,immutable"
+          aws s3 cp web/dist/index.html "s3://$BUCKET/index.html" --cache-control no-cache
           aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/index.html" "/" > /dev/null
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
-          echo "### Deployed to $URL" >> "$GITHUB_STEP_SUMMARY"
