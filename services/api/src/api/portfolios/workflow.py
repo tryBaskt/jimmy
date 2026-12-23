@@ -14,11 +14,13 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
 from api.plugins import llm_access
-from api.portfolios import calculate, decisions, profiles, prompts, statement
+from api.portfolios import calculate, decisions, profiles, statement
 from api.portfolios.answers import Securities, WrittenProfile, ask
 from api.portfolios.facts import Facts
 from api.portfolios.profiles import Decision, Holding, MonthOfProfile, Profile, SavedProfile, Trait
 from api.portfolios.statement import Statement
+from api.portfolios.traits import TRAITS
+from api.prompts import store
 
 # More could go over the provider's limits
 MONTHS_AT_ONCE = 4
@@ -29,10 +31,13 @@ class Result:
     month: str  # the latest one
     months_covered: int
     profile: Profile
+    prompt_versions: store.Versions
 
 
 class State(TypedDict, total=False):
     model: llm_access.ResearchModel
+    prompts: dict[str, store.Prompt]
+    used: Annotated[list[str], operator.add]  # the prompts
     news_key: str | None
     statements: dict[str, Statement]  # by month, oldest first
     last: SavedProfile | None
@@ -48,7 +53,17 @@ def run(
     model: llm_access.ResearchModel, news_key: str | None, statements: list[Statement], saved: list[SavedProfile]
 ) -> Result:
     """`saved` is the portfolio's earlier profiles, oldest first. Raises any of the errors in
-    jimmy_common/plugins/errors.py."""
+    llm_access.ERRORS."""
+    # Loaded together, so that a prompt published in the middle isn't mixed in
+    prompts = {
+        id: store.load(id)
+        for id in (
+            "describe_new_holdings",
+            "group_changes_into_decisions",
+            "explain_portfolio_decision",
+            "write_portfolio_profile",
+        )
+    }
     by_month: dict[str, Statement] = {}
     for one in statements:
         month = statement.month_of(one)
@@ -59,9 +74,17 @@ def run(
     history = {m.month: m for m in profiles.all_months(saved) if m.month not in by_month}
     last = saved[-1] if saved else None
 
-    state = {"model": model, "news_key": news_key, "statements": by_month, "last": last, "history": history}
-    profile = GRAPH.invoke(state, {"max_concurrency": MONTHS_AT_ONCE})["profile"]
-    return Result(max(by_month | history), len(by_month | history), profile)
+    state = {
+        "model": model,
+        "prompts": prompts,
+        "news_key": news_key,
+        "statements": by_month,
+        "last": last,
+        "history": history,
+    }
+    done = GRAPH.invoke(state, {"max_concurrency": MONTHS_AT_ONCE})
+    versions = store.versions(*(prompt for id, prompt in prompts.items() if id in done["used"]))
+    return Result(max(by_month | history), len(by_month | history), done["profile"], versions)
 
 
 def describe(state: State) -> State:
@@ -76,9 +99,9 @@ def describe(state: State) -> State:
     }
     new = [{"symbol": symbol, "name": name} for symbol, name in names.items() if symbol and symbol not in about]
     if new:
-        answer = ask(state["model"], prompts.DESCRIBE, {"securities": new}, Securities)
+        answer = ask(state["model"], state["prompts"]["describe_new_holdings"].text, {"securities": new}, Securities)
         about |= {s.symbol.strip().upper(): s.model_dump(exclude={"symbol"}) for s in answer.securities if s.known}
-    return {"about": about}
+    return {"about": about, "used": ["describe_new_holdings"] if new else []}
 
 
 def calculate_months(state: State) -> State:
@@ -104,6 +127,7 @@ def each_month(state: State) -> list[Send] | str:
             "explain_month",
             {
                 "model": state["model"],
+                "prompts": state["prompts"],
                 "news_key": state["news_key"],
                 "month": month,
                 "calculated": state["calculated"][month],
@@ -121,7 +145,10 @@ def each_month(state: State) -> list[Send] | str:
 
 
 def explain_month(state: decisions.State) -> State:
-    return {"decisions": [(state["month"], decisions.run(state))]}
+    return {
+        "decisions": [(state["month"], decisions.run(state))],
+        "used": ["group_changes_into_decisions", "explain_portfolio_decision"],
+    }
 
 
 def write(state: State) -> State:
@@ -175,16 +202,19 @@ def write(state: State) -> State:
             "traits": {name: trait.model_dump(exclude={"evidence"}) for name, trait in last.profile.traits.items()},
         },
     }
-    written = ask(state["model"], prompts.WRITE_PROFILE, data, WrittenProfile)
+    lines = "\n".join(f"- {name}: {meaning}" for name, meaning in TRAITS.items())
+    instructions = state["prompts"]["write_portfolio_profile"].fill(traits=lines)
+    written = ask(state["model"], instructions, data, WrittenProfile)
     traits = _check_traits(written, facts, has_last=bool(last))
-    return {"profile": Profile(summary=written.summary, traits=traits, holdings=holdings, months=months)}
+    profile = Profile(summary=written.summary, traits=traits, holdings=holdings, months=months)
+    return {"profile": profile, "used": ["write_portfolio_profile"]}
 
 
 def _check_traits(written: WrittenProfile, facts: Facts, has_last: bool) -> dict[str, Trait]:
     """All the traits, in order. A finding that points to nothing real is dropped."""
     answers = {answer.trait: answer for answer in written.traits}
     traits = {}
-    for name in prompts.TRAITS:
+    for name in TRAITS:
         answer = answers.get(name)
         evidence = facts.find(answer.evidence_ids) if answer else []
         if not answer or (answer.status in ("SHOWN", "INFERRED") and not evidence):

@@ -6,7 +6,8 @@ import psycopg
 from made_up import OCTOBER, account, position, trade
 
 from api import sqs
-from api.portfolios import prompts, worker
+from api.portfolios import worker
+from api.portfolios.traits import TRAITS
 
 
 def test_a_statement_becomes_a_profile(with_news, model, add_upload, run_reports, details):
@@ -27,7 +28,7 @@ def test_a_statement_becomes_a_profile(with_news, model, add_upload, run_reports
         "problem": None,
     }
     assert (found["profile"]["month"], found["profile"]["summary"]) == ("2026-10", "You like oil.")
-    assert list(found["profile"]["traits"]) == list(prompts.TRAITS)
+    assert list(found["profile"]["traits"]) == list(TRAITS)
     assert found["profile"]["traits"]["style"] == {
         "status": "SHOWN",
         "finding": "Half is in oil.",
@@ -55,7 +56,13 @@ def test_what_is_saved(with_news, model, portfolio, add_upload, run_reports):
     [item] = boto3.client("dynamodb").scan(TableName="profiles")["Items"]
     assert item["portfolio_id"]["S"] == portfolio
     assert item["user_id"]["S"] == "ana"
-    assert item["prompt_version"]["N"] == str(prompts.PROMPT_VERSION)
+    versions = {name: value["N"] for name, value in item["prompt_versions"]["M"].items()}
+    assert versions == {
+        "describe_new_holdings": "1",
+        "group_changes_into_decisions": "1",
+        "explain_portfolio_decision": "1",
+        "write_portfolio_profile": "1",
+    }
     assert item["llm_model"]["S"] == "claude-opus-5-5"
     assert item["months_covered"]["N"] == "1"
     saved = json.dumps(item)
@@ -123,6 +130,8 @@ def test_a_month_without_changes(with_news, model, add_upload, run_reports, deta
     add_upload("2026-09")
     run_reports()
     assert model.steps() == ["read", "describe", "write"]
+    [item] = boto3.client("dynamodb").scan(TableName="profiles")["Items"]
+    assert set(item["prompt_versions"]["M"]) == {"describe_new_holdings", "write_portfolio_profile"}
     assert with_news.searches == []
     assert details()["decisions"] == [{"month": "2026-09", "decisions": []}]
 
@@ -149,6 +158,11 @@ def test_findings_without_evidence_are_dropped(bigdata, model, add_upload, run_r
     traits = details()["profile"]["traits"]
     assert (traits["style"]["status"], traits["style"]["finding"]) == ("NOT_AVAILABLE", "")
     assert (traits["risk"]["status"], traits["risk"]["finding"]) == ("NEEDS_MORE", "3 more months")
+
+
+def read_versions():
+    with psycopg.connect() as conn:
+        return [versions for (versions,) in conn.execute("SELECT prompt_versions FROM portfolio_reports")]
 
 
 # --- Several statements ---
@@ -266,6 +280,8 @@ def test_profiles_from_before_uploads(bigdata, model, portfolio, add_upload, run
     month = profile.pop("months")["L"][0]["M"]
     profile |= {"numbers": month["numbers"], "decisions": month["decisions"]}
     item["report_id"] = item.pop("upload_id")
+    del item["prompt_versions"]
+    item["prompt_version"] = {"N": "1"}
     dynamodb.put_item(TableName="profiles", Item=item)
 
     assert [month["month"] for month in details()["decisions"]] == ["2026-09"]
@@ -285,6 +301,7 @@ def test_a_statement_that_does_not_add_up_is_read_again(bigdata, model, add_uplo
     assert model.steps()[:3] == ["read", "read again", "describe"]
     assert model.asked[1][1]["problems"] == ["the positions are $120 short of the total"]
     assert details()["reports"][0]["problem"] is None
+    assert read_versions() == [{"read_monthly_statement": 1, "reread_monthly_statement": 1}]
 
 
 def test_the_user_is_told_if_it_still_does_not_add_up(bigdata, model, add_upload, run_reports, details):
@@ -304,6 +321,7 @@ def test_a_file_that_is_not_a_monthly_report_is_skipped(model, add_upload, run_r
     assert model.steps() == ["read"]
     [report] = details()["reports"]
     assert (report["status"], report["problem"]) == ("FAILED", "Skipped, because it isn't a monthly report.")
+    assert read_versions() == [{"read_monthly_statement": 1}]
     assert (report["upload_status"], report["upload_problem"]) == ("FAILED", "None of the statements could be read.")
     assert details()["profile"] is None
 

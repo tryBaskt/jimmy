@@ -4,6 +4,9 @@ from typing import Literal
 from uuid import UUID
 
 import psycopg
+from psycopg.types.json import Jsonb
+
+from api.prompts.store import Versions
 
 PaperStatus = Literal["SAVED", "DUPLICATE", "NOT_RESEARCH", "SKIPPED", "FAILED"]
 
@@ -117,14 +120,20 @@ def list_papers(conn: psycopg.Connection, account_id: UUID, message_id: str) -> 
 
 
 def add_papers(
-    conn: psycopg.Connection, account_id: UUID, scan_id: UUID, message_id: str, papers: list[tuple[str | None, str]]
+    conn: psycopg.Connection,
+    account_id: UUID,
+    scan_id: UUID,
+    message_id: str,
+    papers: list[tuple[str | None, str]],
+    link_versions: Versions,
 ) -> None:
-    """Each paper is its link, or None if it's attached, and its file name."""
+    """Each paper is its link, or None if it's attached, and its file name. `link_versions` is for the prompt that found
+    the links."""
     for url, file_name in papers:
         conn.execute(
-            "INSERT INTO email_papers (email_account_id, email_scan_id, message_id, url, file_name)"
-            " VALUES (%s, %s, %s, %s, %s)",
-            (account_id, scan_id, message_id, url, file_name),
+            "INSERT INTO email_papers (email_account_id, email_scan_id, message_id, url, file_name, prompt_versions)"
+            " VALUES (%s, %s, %s, %s, %s, %s)",
+            (account_id, scan_id, message_id, url, file_name, Jsonb(link_versions if url else {})),
         )
 
 
@@ -134,10 +143,18 @@ def finish_paper(
     status: PaperStatus,
     reason: str | None = None,
     research_paper_id: UUID | None = None,
+    *,
+    prompt_versions: Versions,
 ) -> None:
+    """`prompt_versions` is added to the one for the prompt that found the link."""
     conn.execute(
-        "UPDATE email_papers SET status = %s, reason = %s, research_paper_id = %s, updated_at = now() WHERE id = %s",
-        (status, reason, research_paper_id, email_paper_id),
+        """
+        UPDATE email_papers
+        SET status = %s, reason = %s, research_paper_id = %s,
+            prompt_versions = coalesce(prompt_versions, '{}'::jsonb) || %s, updated_at = now()
+        WHERE id = %s
+        """,
+        (status, reason, research_paper_id, Jsonb(prompt_versions), email_paper_id),
     )
 
 

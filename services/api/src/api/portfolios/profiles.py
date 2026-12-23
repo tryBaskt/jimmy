@@ -14,7 +14,8 @@ import boto3
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from pydantic import BaseModel
 
-from api.portfolios.prompts import TRAITS
+from api.portfolios.traits import TRAITS
+from api.prompts.store import Versions
 
 Confidence = Literal["HIGH", "MEDIUM", "LOW"]
 
@@ -37,7 +38,7 @@ class Holding(BaseModel):
     symbol: str
     name: str
     weight_pct: float
-    about: dict  # what prompts.DESCRIBE says about it
+    about: dict  # what the `describe_new_holdings` prompt says about it
 
 
 class WeightChange(BaseModel):
@@ -88,14 +89,15 @@ class SavedProfile(BaseModel):
     upload_id: UUID
     report_month: str  # the latest one
     months_covered: int
-    prompt_version: int
+    prompt_version: int | None = None  # one number for all the prompts, only in older profiles
+    prompt_versions: Versions = {}
     llm_model: str
     profile: Profile
 
 
 def save(**fields) -> None:
     saved = SavedProfile(created_at=datetime.now(UTC), **fields)
-    item = json.loads(saved.model_dump_json(), parse_float=Decimal)
+    item = json.loads(saved.model_dump_json(exclude={"prompt_version"}), parse_float=Decimal)
     serialize = TypeSerializer().serialize
     boto3.client("dynamodb").put_item(TableName=_table(), Item={name: serialize(value) for name, value in item.items()})
 

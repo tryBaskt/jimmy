@@ -8,6 +8,9 @@ the one before.
 from uuid import UUID
 
 import psycopg
+from psycopg.types.json import Jsonb
+
+from api.prompts.store import Versions
 
 
 def create_upload(conn: psycopg.Connection, portfolio_id: UUID) -> UUID:
@@ -101,15 +104,21 @@ def release_report(conn: psycopg.Connection, report_id: UUID) -> None:
 
 
 def finish_report(
-    conn: psycopg.Connection, report_id: UUID, status: str, month: str | None, problem: str | None
+    conn: psycopg.Connection,
+    report_id: UUID,
+    status: str,
+    month: str | None,
+    problem: str | None,
+    prompt_versions: Versions,
 ) -> None:
     conn.execute(
         """
         UPDATE portfolio_reports
-        SET status = %s, report_month = coalesce(%s, report_month), problem = %s, updated_at = now()
+        SET status = %s, report_month = coalesce(%s, report_month), problem = %s, prompt_versions = %s,
+            updated_at = now()
         WHERE id = %s AND status = 'PENDING'
         """,
-        (status, month, problem, report_id),
+        (status, month, problem, Jsonb(prompt_versions), report_id),
     )
 
 

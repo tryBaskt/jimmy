@@ -6,14 +6,14 @@
 <text x="50.0" y="2377.0" font-size="16" text-anchor="start"><tspan font-weight="700">Email Accounts API</tspan></text>
 <rect x="50" y="705.9999999999999" width="980" height="490" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="694.0" font-size="16" text-anchor="start"><tspan font-weight="700">Plug-ins API</tspan></text>
-<rect x="1079.8639652571571" y="705.9999999999999" width="1570" height="1010" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<rect x="1079.8639652571571" y="705.9999999999999" width="1570" height="1050" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="1079.9" y="694.0" font-size="16" text-anchor="start"><tspan font-weight="700">Database tables (RDS Postgres)</tspan></text>
 <rect x="1270" y="40" width="496" height="590" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="1270.0" y="28.0" font-size="16" text-anchor="start"><tspan font-weight="700">Shared services</tspan></text>
 <rect x="50" y="3353" width="980" height="152" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="3341.0" font-size="16" text-anchor="start"><tspan font-weight="700">Users API</tspan></text>
-<rect x="1079.8639652571571" y="1776" width="1180" height="480" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
-<text x="1079.9" y="1764.0" font-size="16" text-anchor="start"><tspan font-weight="700">DynamoDB table</tspan></text>
+<rect x="1079.8639652571571" y="1796" width="1180" height="480" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
+<text x="1079.9" y="1784.0" font-size="16" text-anchor="start"><tspan font-weight="700">DynamoDB tables</tspan></text>
 <rect x="50" y="3565" width="980" height="800" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
 <text x="50.0" y="3553.0" font-size="16" text-anchor="start"><tspan font-weight="700">Portfolios API</tspan></text>
 <rect x="50" y="1232.418543729745" width="980" height="440" rx="12" fill="#f3f4f6" stroke="#c9ced6"/>
@@ -34,6 +34,8 @@
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="670.0,360.0 670.0,550.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="830.0,582.0 900.0,582.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1180.0,582.0 1270.0,582.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="1860.0,110.0 1766.0,110.0" marker-start="url(#h)" marker-end="url(#h)"/>
+<polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="930.0,550.0 930.0,520.0 800.0,520.0 800.0,490.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="830.0,232.0 900.0,232.0" marker-start="url(#h)" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="250.0,144.0 215.0,144.0 215.0,102.0 180.0,102.0" marker-end="url(#h)"/>
 <polyline fill="none" stroke="#1f2328" stroke-width="1.5" points="115.0,134.0 115.0,248.0" marker-end="url(#h)"/>
@@ -73,9 +75,10 @@
 <text x="1815.9" y="1333.6" font-size="12" text-anchor="start">reason: why it wasn't saved,</text>
 <text x="1815.9" y="1349.8" font-size="12" text-anchor="start">research_paper_id: the saved paper, or the one it duplicates,</text>
 <text x="1815.9" y="1366.0" font-size="12" text-anchor="start">retry_until: 3 days after it was found,</text>
-<text x="1815.9" y="1382.2" font-size="12" text-anchor="start">created_at,</text>
-<text x="1815.9" y="1398.4" font-size="12" text-anchor="start">updated_at</text>
-<text x="1815.9" y="1414.6" font-size="12" text-anchor="start">)</text>
+<text x="1815.9" y="1382.2" font-size="12" text-anchor="start">prompt_versions: the version of each prompt behind it,</text>
+<text x="1815.9" y="1398.4" font-size="12" text-anchor="start">created_at,</text>
+<text x="1815.9" y="1414.6" font-size="12" text-anchor="start">updated_at</text>
+<text x="1815.9" y="1430.8" font-size="12" text-anchor="start">)</text>
 <text x="74.0" y="2429.0" font-size="16" text-anchor="start"><tspan font-weight="700">1. List accounts: GET /email-accounts</tspan></text>
 <text x="74.0" y="2459.0" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="2477.9" font-size="14" text-anchor="start">Lists the user's connected email addresses, when each was last scanned, how its latest scan is going, which need signing in again, and the scan frequency.</text>
@@ -156,12 +159,12 @@
 <text x="74.0" y="3235.0" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="3253.9" font-size="14" text-anchor="start">Sent by Scan email on the Research papers page. Adds a RUNNING scan and an SQS message for each account that isn't being scanned.</text>
 <text x="74.0" y="3272.8" font-size="14" text-anchor="start">The page asks for the accounts and papers again every few seconds until the scans are done.</text>
-<text x="1103.9" y="1302.0" font-size="12" text-anchor="start">jimmy-dev2-users(</text>
-<text x="1103.9" y="1318.2" font-size="12" text-anchor="start">id: from Cognito, the user_id in the other tables,</text>
-<text x="1103.9" y="1334.4" font-size="12" text-anchor="start">email: verified by Cognito, which also keeps the password,</text>
-<text x="1103.9" y="1350.6" font-size="12" text-anchor="start">created_at,</text>
-<text x="1103.9" y="1366.8" font-size="12" text-anchor="start">updated_at</text>
-<text x="1103.9" y="1383.0" font-size="12" text-anchor="start">)</text>
+<text x="1103.9" y="1320.0" font-size="12" text-anchor="start">jimmy-dev2-users(</text>
+<text x="1103.9" y="1336.2" font-size="12" text-anchor="start">id: from Cognito, the user_id in the other tables,</text>
+<text x="1103.9" y="1352.4" font-size="12" text-anchor="start">email: verified by Cognito, which also keeps the password,</text>
+<text x="1103.9" y="1368.6" font-size="12" text-anchor="start">created_at,</text>
+<text x="1103.9" y="1384.8" font-size="12" text-anchor="start">updated_at</text>
+<text x="1103.9" y="1401.0" font-size="12" text-anchor="start">)</text>
 <text x="74.0" y="3393.0" font-size="16" text-anchor="start"><tspan font-weight="700">1. Save the signed-in user: PUT /users/me</tspan></text>
 <text x="74.0" y="3423.0" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="3441.9" font-size="14" text-anchor="start">Sent each time the website opens, with the Cognito ID token instead of the access token, because only that one has the email.</text>
@@ -179,50 +182,52 @@
 <text x="1815.9" y="1599.2" font-size="12" text-anchor="start">file_hash: unique per portfolio,</text>
 <text x="1815.9" y="1615.4" font-size="12" text-anchor="start">report_month: empty until read,</text>
 <text x="1815.9" y="1631.6" font-size="12" text-anchor="start">status: PENDING | DONE | FAILED,</text>
-<text x="1815.9" y="1647.8" font-size="12" text-anchor="start">problem: what failed, or didn't add up,</text>
-<text x="1815.9" y="1664.0" font-size="12" text-anchor="start">created_at,</text>
-<text x="1815.9" y="1680.2" font-size="12" text-anchor="start">updated_at</text>
-<text x="1815.9" y="1696.4" font-size="12" text-anchor="start">)</text>
-<text x="1103.9" y="1812.0" font-size="12" text-anchor="start">jimmy-dev2-portfolio-profiles(</text>
-<text x="1103.9" y="1828.2" font-size="12" text-anchor="start">portfolio_id: partition key, from portfolios,</text>
-<text x="1103.9" y="1844.4" font-size="12" text-anchor="start">created_at: sort key,</text>
-<text x="1103.9" y="1860.6" font-size="12" text-anchor="start">user_id,</text>
-<text x="1103.9" y="1876.8" font-size="12" text-anchor="start">upload_id: the upload that led to it, from portfolio-uploads,</text>
-<text x="1103.9" y="1893.0" font-size="12" text-anchor="start">report_month: the latest one,</text>
-<text x="1103.9" y="1909.2" font-size="12" text-anchor="start">months_covered: how many months are behind it,</text>
-<text x="1103.9" y="1925.4" font-size="12" text-anchor="start">prompt_version: goes up whenever any prompt changes,</text>
-<text x="1103.9" y="1941.6" font-size="12" text-anchor="start">llm_model,</text>
-<text x="1103.9" y="1957.8" font-size="12" text-anchor="start">profile: always in the same format</text>
-<text x="1103.9" y="1974.0" font-size="12" text-anchor="start">)</text>
-<text x="1103.9" y="1990.2" font-size="12" text-anchor="start"></text>
-<text x="1103.9" y="2006.4" font-size="12" text-anchor="start">A new upload adds a new profile. Old ones never change.</text>
-<text x="1103.9" y="2022.6" font-size="12" text-anchor="start">The newest one is the one users see.</text>
+<text x="1815.9" y="1647.8" font-size="12" text-anchor="start">problem: what failed, why it was skipped, or didn't add up,</text>
+<text x="1815.9" y="1664.0" font-size="12" text-anchor="start">prompt_versions: the version of each prompt behind it,</text>
+<text x="1815.9" y="1680.2" font-size="12" text-anchor="start">sent_at, claimed_at: when queued, and when started,</text>
+<text x="1815.9" y="1696.4" font-size="12" text-anchor="start">created_at,</text>
+<text x="1815.9" y="1712.6" font-size="12" text-anchor="start">updated_at</text>
+<text x="1815.9" y="1728.8" font-size="12" text-anchor="start">)</text>
+<text x="1103.9" y="1832.0" font-size="12" text-anchor="start">jimmy-dev2-portfolio-profiles(</text>
+<text x="1103.9" y="1848.2" font-size="12" text-anchor="start">portfolio_id: partition key, from portfolios,</text>
+<text x="1103.9" y="1864.4" font-size="12" text-anchor="start">created_at: sort key,</text>
+<text x="1103.9" y="1880.6" font-size="12" text-anchor="start">user_id,</text>
+<text x="1103.9" y="1896.8" font-size="12" text-anchor="start">upload_id: the upload that led to it, from portfolio-uploads,</text>
+<text x="1103.9" y="1913.0" font-size="12" text-anchor="start">report_month: the latest one,</text>
+<text x="1103.9" y="1929.2" font-size="12" text-anchor="start">months_covered: how many months are behind it,</text>
+<text x="1103.9" y="1945.4" font-size="12" text-anchor="start">prompt_versions: the version of each prompt behind it,</text>
+<text x="1103.9" y="1961.6" font-size="12" text-anchor="start">llm_model,</text>
+<text x="1103.9" y="1977.8" font-size="12" text-anchor="start">profile: always in the same format</text>
+<text x="1103.9" y="1994.0" font-size="12" text-anchor="start">)</text>
+<text x="1103.9" y="2010.2" font-size="12" text-anchor="start"></text>
+<text x="1103.9" y="2026.4" font-size="12" text-anchor="start">A new upload adds a new profile. Old ones never change.</text>
+<text x="1103.9" y="2042.6" font-size="12" text-anchor="start">The newest one is the one users see.</text>
 <text x="74.0" y="1022.0" font-size="16" text-anchor="start"><tspan font-weight="700">3. Remove a plug-in: DELETE /plugins/{id}/key</tspan></text>
-<text x="1459.9" y="1812.0" font-size="12" text-anchor="start"><tspan font-weight="700">profile, the same format every time</tspan></text>
-<text x="1459.9" y="1828.2" font-size="12" text-anchor="start">{</text>
-<text x="1467.1" y="1844.4" font-size="12" text-anchor="start">"summary": "...",</text>
-<text x="1467.1" y="1860.6" font-size="12" text-anchor="start">"traits": {</text>
-<text x="1474.3" y="1876.8" font-size="12" text-anchor="start">"key_beliefs": {</text>
-<text x="1481.5" y="1893.0" font-size="12" text-anchor="start">"status": "INFERRED",</text>
-<text x="1481.5" y="1909.2" font-size="12" text-anchor="start">"finding": "...",</text>
-<text x="1481.5" y="1925.4" font-size="12" text-anchor="start">"confidence": "MEDIUM",</text>
-<text x="1481.5" y="1941.6" font-size="12" text-anchor="start">"evidence": [{"text", "month", "page"}],</text>
-<text x="1481.5" y="1957.8" font-size="12" text-anchor="start">"change": "what's new since the last profile, or null"</text>
-<text x="1474.3" y="1974.0" font-size="12" text-anchor="start">},</text>
-<text x="1474.3" y="1990.2" font-size="12" text-anchor="start">... the same 24 traits, in the same order</text>
-<text x="1467.1" y="2006.4" font-size="12" text-anchor="start">},</text>
-<text x="1467.1" y="2022.6" font-size="12" text-anchor="start">"holdings": [</text>
-<text x="1474.3" y="2038.8" font-size="12" text-anchor="start">{"symbol", "name", "weight_pct", "about"}</text>
-<text x="1467.1" y="2055.0" font-size="12" text-anchor="start">],</text>
-<text x="1467.1" y="2071.2" font-size="12" text-anchor="start">"months": [  // one for each month in the upload</text>
-<text x="1474.3" y="2087.4" font-size="12" text-anchor="start">{</text>
-<text x="1481.5" y="2103.6" font-size="12" text-anchor="start">"month": "2026-10",</text>
-<text x="1481.5" y="2119.8" font-size="12" text-anchor="start">"numbers": {"Largest 5 holdings": "59%", ...},</text>
-<text x="1481.5" y="2136.0" font-size="12" text-anchor="start">"decisions": [{"title", "changes", "summary",</text>
-<text x="1535.5" y="2152.2" font-size="12" text-anchor="start">"reasons", "sources"}]</text>
-<text x="1474.3" y="2168.4" font-size="12" text-anchor="start">}</text>
-<text x="1467.1" y="2184.6" font-size="12" text-anchor="start">]</text>
-<text x="1459.9" y="2200.8" font-size="12" text-anchor="start">}</text>
+<text x="1459.9" y="1832.0" font-size="12" text-anchor="start"><tspan font-weight="700">profile, the same format every time</tspan></text>
+<text x="1459.9" y="1848.2" font-size="12" text-anchor="start">{</text>
+<text x="1467.1" y="1864.4" font-size="12" text-anchor="start">"summary": "...",</text>
+<text x="1467.1" y="1880.6" font-size="12" text-anchor="start">"traits": {</text>
+<text x="1474.3" y="1896.8" font-size="12" text-anchor="start">"key_beliefs": {</text>
+<text x="1481.5" y="1913.0" font-size="12" text-anchor="start">"status": "INFERRED",</text>
+<text x="1481.5" y="1929.2" font-size="12" text-anchor="start">"finding": "...",</text>
+<text x="1481.5" y="1945.4" font-size="12" text-anchor="start">"confidence": "MEDIUM",</text>
+<text x="1481.5" y="1961.6" font-size="12" text-anchor="start">"evidence": [{"text", "month", "page"}],</text>
+<text x="1481.5" y="1977.8" font-size="12" text-anchor="start">"change": "what's new since the last profile, or null"</text>
+<text x="1474.3" y="1994.0" font-size="12" text-anchor="start">},</text>
+<text x="1474.3" y="2010.2" font-size="12" text-anchor="start">... the same 24 traits, in the same order</text>
+<text x="1467.1" y="2026.4" font-size="12" text-anchor="start">},</text>
+<text x="1467.1" y="2042.6" font-size="12" text-anchor="start">"holdings": [</text>
+<text x="1474.3" y="2058.8" font-size="12" text-anchor="start">{"symbol", "name", "weight_pct", "about"}</text>
+<text x="1467.1" y="2075.0" font-size="12" text-anchor="start">],</text>
+<text x="1467.1" y="2091.2" font-size="12" text-anchor="start">"months": [  // one for each month in the upload</text>
+<text x="1474.3" y="2107.4" font-size="12" text-anchor="start">{</text>
+<text x="1481.5" y="2123.6" font-size="12" text-anchor="start">"month": "2026-10",</text>
+<text x="1481.5" y="2139.8" font-size="12" text-anchor="start">"numbers": {"Largest 5 holdings": "59%", ...},</text>
+<text x="1481.5" y="2156.0" font-size="12" text-anchor="start">"decisions": [{"title", "changes", "summary",</text>
+<text x="1535.5" y="2172.2" font-size="12" text-anchor="start">"reasons", "sources"}]</text>
+<text x="1474.3" y="2188.4" font-size="12" text-anchor="start">}</text>
+<text x="1467.1" y="2204.6" font-size="12" text-anchor="start">]</text>
+<text x="1459.9" y="2220.8" font-size="12" text-anchor="start">}</text>
 <text x="1103.9" y="1502.0" font-size="12" text-anchor="start">jimmy-dev2-portfolios(</text>
 <text x="1103.9" y="1518.2" font-size="12" text-anchor="start">id,</text>
 <text x="1103.9" y="1534.4" font-size="12" text-anchor="start">user_id,</text>
@@ -231,7 +236,7 @@
 <text x="1103.9" y="1583.0" font-size="12" text-anchor="start">)</text>
 <rect x="1530.0" y="72.0" width="212.0" height="76.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="1636.0" y="104.4" font-size="16" text-anchor="middle">DynamoDB</text>
-<text x="1636.0" y="126.0" font-size="16" text-anchor="middle">portfolio profiles</text>
+<text x="1636.0" y="126.0" font-size="16" text-anchor="middle">portfolio profiles, prompts</text>
 <text x="74.0" y="1052.0" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="1070.9" font-size="14" text-anchor="start">Marks the user's row INACTIVE and erases the saved key. Adding a key again (request 2) makes the same row ACTIVE.</text>
 <rect x="1530.0" y="216.0" width="212.0" height="76.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
@@ -269,7 +274,8 @@
 <text x="82.4" y="4120.8" font-size="14" text-anchor="start">"files": [{"file_id": "9b41d7e0-...", "file_name": "october.pdf"}, ...]</text>
 <text x="74.0" y="4139.7" font-size="14" text-anchor="start">}</text>
 <text x="74.0" y="4158.6" font-size="14" text-anchor="start">Saves the upload and its reports as PENDING, and puts a message for each report on the SQS queue. The Lambda reads them,</text>
-<text x="74.0" y="4177.5" font-size="14" text-anchor="start">and writes one new profile once all of them are read. Files that can't be read, or are already in the portfolio, are left out.</text>
+<text x="74.0" y="4177.5" font-size="14" text-anchor="start">and writes one new profile once all of them are read. Files that aren't monthly reports, can't be read, or are already in the</text>
+<text x="74.0" y="4196.4" font-size="14" text-anchor="start">portfolio are left out. The new profile is then checked against the papers from the last 30 days.</text>
 <text x="74.0" y="4261.0" font-size="16" text-anchor="start"><tspan font-weight="700">6. Open one: GET /portfolios/{id}</tspan></text>
 <text x="74.0" y="1272.4" font-size="16" text-anchor="start"><tspan font-weight="700">1. List the watchlist: GET /watchlist</tspan></text>
 <text x="74.0" y="4291.0" font-size="14" text-anchor="start">No request body</text>
@@ -280,12 +286,13 @@
 <text x="1459.9" y="1534.4" font-size="12" text-anchor="start">portfolio_id: the portfolio it was uploaded to,</text>
 <text x="1459.9" y="1550.6" font-size="12" text-anchor="start">status: PENDING | DONE | FAILED,</text>
 <text x="1459.9" y="1566.8" font-size="12" text-anchor="start">problem: why its profile wasn't written,</text>
-<text x="1459.9" y="1583.0" font-size="12" text-anchor="start">created_at,</text>
-<text x="1459.9" y="1599.2" font-size="12" text-anchor="start">updated_at</text>
-<text x="1459.9" y="1615.4" font-size="12" text-anchor="start">)</text>
-<text x="1459.9" y="1631.6" font-size="12" text-anchor="start"></text>
-<text x="1459.9" y="1647.8" font-size="12" text-anchor="start">One upload can have many reports. It gets one profile,</text>
-<text x="1459.9" y="1664.0" font-size="12" text-anchor="start">once all of them have been read.</text>
+<text x="1459.9" y="1583.0" font-size="12" text-anchor="start">sent_at, claimed_at: when queued, and when started,</text>
+<text x="1459.9" y="1599.2" font-size="12" text-anchor="start">created_at,</text>
+<text x="1459.9" y="1615.4" font-size="12" text-anchor="start">updated_at</text>
+<text x="1459.9" y="1631.6" font-size="12" text-anchor="start">)</text>
+<text x="1459.9" y="1647.8" font-size="12" text-anchor="start"></text>
+<text x="1459.9" y="1664.0" font-size="12" text-anchor="start">One upload can have many reports. It gets one profile,</text>
+<text x="1459.9" y="1680.2" font-size="12" text-anchor="start">once all of them have been read.</text>
 <text x="2290.0" y="742.0" font-size="12" text-anchor="start">jimmy-dev2-portfolio-checks(</text>
 <text x="2290.0" y="758.2" font-size="12" text-anchor="start">id,</text>
 <text x="2290.0" y="774.4" font-size="12" text-anchor="start">research_paper_id,</text>
@@ -298,18 +305,19 @@
 <text x="2290.0" y="887.8" font-size="12" text-anchor="start">explanation: why it would interest them, or wouldn't,</text>
 <text x="2290.0" y="904.0" font-size="12" text-anchor="start">evidence: quotes with page numbers,</text>
 <text x="2290.0" y="920.2" font-size="12" text-anchor="start">error: what failed,</text>
-<text x="2290.0" y="936.4" font-size="12" text-anchor="start">sent_at, claimed_at: when queued, and when started,</text>
-<text x="2290.0" y="952.6" font-size="12" text-anchor="start">created_at,</text>
-<text x="2290.0" y="968.8" font-size="12" text-anchor="start">updated_at</text>
-<text x="2290.0" y="985.0" font-size="12" text-anchor="start">)</text>
-<text x="2290.0" y="1024.0" font-size="12" text-anchor="start"><tspan font-weight="700">score scale: would it interest them?</tspan></text>
-<text x="2290.0" y="1040.2" font-size="12" text-anchor="start">0: nothing to do with how they invest</text>
-<text x="2290.0" y="1056.4" font-size="12" text-anchor="start">1-39: would suit almost any investor</text>
-<text x="2290.0" y="1072.6" font-size="12" text-anchor="start">40-69: loosely fits a theme, or part of their style</text>
-<text x="2290.0" y="1088.8" font-size="12" text-anchor="start">70-89: clearly fits their themes, style, or framework</text>
-<text x="2290.0" y="1105.0" font-size="12" text-anchor="start">90-100: about a core theme, and thinks the way they do</text>
-<text x="2290.0" y="1121.2" font-size="12" text-anchor="start">Measures interest, not agreement.</text>
-<text x="2290.0" y="1137.4" font-size="12" text-anchor="start">Papers are highlighted from 70.</text>
+<text x="2290.0" y="936.4" font-size="12" text-anchor="start">prompt_versions: the version of each prompt behind it,</text>
+<text x="2290.0" y="952.6" font-size="12" text-anchor="start">sent_at, claimed_at: when queued, and when started,</text>
+<text x="2290.0" y="968.8" font-size="12" text-anchor="start">created_at,</text>
+<text x="2290.0" y="985.0" font-size="12" text-anchor="start">updated_at</text>
+<text x="2290.0" y="1001.2" font-size="12" text-anchor="start">)</text>
+<text x="2290.0" y="1042.0" font-size="12" text-anchor="start"><tspan font-weight="700">score scale: would it interest them?</tspan></text>
+<text x="2290.0" y="1058.2" font-size="12" text-anchor="start">0: nothing to do with how they invest</text>
+<text x="2290.0" y="1074.4" font-size="12" text-anchor="start">1-39: would suit almost any investor</text>
+<text x="2290.0" y="1090.6" font-size="12" text-anchor="start">40-69: loosely fits a theme, or part of their style</text>
+<text x="2290.0" y="1106.8" font-size="12" text-anchor="start">70-89: clearly fits their themes, style, or framework</text>
+<text x="2290.0" y="1123.0" font-size="12" text-anchor="start">90-100: about a core theme, and thinks the way they do</text>
+<text x="2290.0" y="1139.2" font-size="12" text-anchor="start">Measures interest, not agreement.</text>
+<text x="2290.0" y="1155.4" font-size="12" text-anchor="start">Papers are highlighted from 70.</text>
 <text x="74.0" y="1302.4" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="1352.4" font-size="16" text-anchor="start"><tspan font-weight="700">2. Add an idea: POST /watchlist</tspan></text>
 <text x="74.0" y="1382.4" font-size="14" text-anchor="start">Request body (counts and does_not_count are optional)</text>
@@ -329,6 +337,17 @@
 <rect x="900.0" y="200.0" width="280.0" height="64.0" fill="#ede9fe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="1040.0" y="226.4" font-size="16" text-anchor="middle">Bedrock</text>
 <text x="1040.0" y="248.0" font-size="16" text-anchor="middle">Kimi K3, Titan</text>
+<text x="2290.0" y="1204.0" font-size="12" text-anchor="start">jimmy-dev2-schema-migrations(</text>
+<text x="2290.0" y="1220.2" font-size="12" text-anchor="start">service,</text>
+<text x="2290.0" y="1236.4" font-size="12" text-anchor="start">file: each table change that has run,</text>
+<text x="2290.0" y="1252.6" font-size="12" text-anchor="start">applied_at</text>
+<text x="2290.0" y="1268.8" font-size="12" text-anchor="start">)</text>
+<rect x="1860.0" y="78.0" width="212.0" height="64.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
+<text x="1966.0" y="104.4" font-size="16" text-anchor="middle">Lambda</text>
+<text x="1966.0" y="126.0" font-size="16" text-anchor="middle">migrations</text>
+<text x="1966.0" y="162.0" font-size="12" text-anchor="middle">Updates Aurora's tables and adds</text>
+<text x="1966.0" y="178.2" font-size="12" text-anchor="middle">new prompts on each deploy,</text>
+<text x="1966.0" y="194.4" font-size="12" text-anchor="middle">before the new version runs</text>
 <text x="74.0" y="1118.0" font-size="16" text-anchor="start"><tspan font-weight="700">4. List the LLMs the user's keys can use: GET /plugins/models</tspan></text>
 <text x="74.0" y="1148.0" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="1166.9" font-size="14" text-anchor="start">Asks each LLM provider with the user's saved keys. The watchlist page calls this when it opens.</text>
@@ -343,8 +362,9 @@
 <text x="1459.9" y="823.0" font-size="12" text-anchor="start">file_hash: unique per user,</text>
 <text x="1459.9" y="839.2" font-size="12" text-anchor="start">text_hash: unique per user, ignores lines on every page,</text>
 <text x="1459.9" y="855.4" font-size="12" text-anchor="start">embedding: its vector (pgvector), to find similar papers,</text>
-<text x="1459.9" y="871.6" font-size="12" text-anchor="start">created_at</text>
-<text x="1459.9" y="887.8" font-size="12" text-anchor="start">)</text>
+<text x="1459.9" y="871.6" font-size="12" text-anchor="start">prompt_versions: the version of each prompt behind it,</text>
+<text x="1459.9" y="887.8" font-size="12" text-anchor="start">created_at</text>
+<text x="1459.9" y="904.0" font-size="12" text-anchor="start">)</text>
 <text x="1459.9" y="956.0" font-size="12" text-anchor="start">jimmy-dev2-watchlist-check(</text>
 <text x="1459.9" y="972.2" font-size="12" text-anchor="start">id,</text>
 <text x="1459.9" y="988.4" font-size="12" text-anchor="start">research_paper_id,</text>
@@ -356,17 +376,18 @@
 <text x="1459.9" y="1085.6" font-size="12" text-anchor="start">explanation: why it got that percentage,</text>
 <text x="1459.9" y="1101.8" font-size="12" text-anchor="start">evidence: quotes with page numbers,</text>
 <text x="1459.9" y="1118.0" font-size="12" text-anchor="start">error: what failed,</text>
-<text x="1459.9" y="1134.2" font-size="12" text-anchor="start">sent_at, claimed_at: when queued, and when started,</text>
-<text x="1459.9" y="1150.4" font-size="12" text-anchor="start">created_at,</text>
-<text x="1459.9" y="1166.6" font-size="12" text-anchor="start">updated_at</text>
-<text x="1459.9" y="1182.8" font-size="12" text-anchor="start">)</text>
-<text x="1459.9" y="1204.0" font-size="12" text-anchor="start"><tspan font-weight="700">match_pct scale, given to every model</tspan></text>
-<text x="1459.9" y="1220.2" font-size="12" text-anchor="start">0: unrelated</text>
-<text x="1459.9" y="1236.4" font-size="12" text-anchor="start">1-39: same general area, but doesn't address the idea</text>
-<text x="1459.9" y="1252.6" font-size="12" text-anchor="start">40-69: addresses part of the idea, or only briefly</text>
-<text x="1459.9" y="1268.8" font-size="12" text-anchor="start">70-89: clearly addresses the idea, with evidence</text>
-<text x="1459.9" y="1285.0" font-size="12" text-anchor="start">90-100: the idea is the paper's main subject</text>
-<text x="1459.9" y="1301.2" font-size="12" text-anchor="start">Measures relevance, not agreement. Direction is empty at 0.</text>
+<text x="1459.9" y="1134.2" font-size="12" text-anchor="start">prompt_versions: the version of each prompt behind it,</text>
+<text x="1459.9" y="1150.4" font-size="12" text-anchor="start">sent_at, claimed_at: when queued, and when started,</text>
+<text x="1459.9" y="1166.6" font-size="12" text-anchor="start">created_at,</text>
+<text x="1459.9" y="1182.8" font-size="12" text-anchor="start">updated_at</text>
+<text x="1459.9" y="1199.0" font-size="12" text-anchor="start">)</text>
+<text x="1459.9" y="1232.0" font-size="12" text-anchor="start"><tspan font-weight="700">match_pct scale, given to every model</tspan></text>
+<text x="1459.9" y="1248.2" font-size="12" text-anchor="start">0: unrelated</text>
+<text x="1459.9" y="1264.4" font-size="12" text-anchor="start">1-39: same general area, but doesn't address the idea</text>
+<text x="1459.9" y="1280.6" font-size="12" text-anchor="start">40-69: addresses part of the idea, or only briefly</text>
+<text x="1459.9" y="1296.8" font-size="12" text-anchor="start">70-89: clearly addresses the idea, with evidence</text>
+<text x="1459.9" y="1313.0" font-size="12" text-anchor="start">90-100: the idea is the paper's main subject</text>
+<text x="1459.9" y="1329.2" font-size="12" text-anchor="start">Measures relevance, not agreement. Direction is empty at 0.</text>
 <text x="74.0" y="1756.8" font-size="16" text-anchor="start"><tspan font-weight="700">1. Get an upload link: POST /research-papers/upload-link</tspan></text>
 <text x="74.0" y="1786.8" font-size="14" text-anchor="start">No request body</text>
 <text x="74.0" y="1805.7" font-size="14" text-anchor="start">Creates an upload_id and a link to the temporary S3 folder. The link takes one PDF, up to 25 MB, and expires after 10 minutes.</text>
@@ -415,27 +436,27 @@
 <rect x="1294.0" y="72.0" width="212.0" height="76.0" fill="#dcfce7" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="1400.0" y="104.4" font-size="16" text-anchor="middle">Aurora</text>
 <text x="1400.0" y="126.0" font-size="16" text-anchor="middle">Lambdas use its Data API</text>
-<text x="1103.9" y="1129.7" font-size="12" text-anchor="start">jimmy-dev2-plugins(</text>
-<text x="1103.9" y="1145.9" font-size="12" text-anchor="start">id,</text>
-<text x="1103.9" y="1162.1" font-size="12" text-anchor="start">name: any text,</text>
-<text x="1103.9" y="1178.3" font-size="12" text-anchor="start">description,</text>
-<text x="1103.9" y="1194.5" font-size="12" text-anchor="start">logo_file,</text>
-<text x="1103.9" y="1210.7" font-size="12" text-anchor="start">background_color,</text>
-<text x="1103.9" y="1226.9" font-size="12" text-anchor="start">key_url: where users get a key, empty for Gmail,</text>
-<text x="1103.9" y="1243.1" font-size="12" text-anchor="start">enabled: true | false,</text>
-<text x="1103.9" y="1259.3" font-size="12" text-anchor="start">created_at</text>
-<text x="1103.9" y="1275.5" font-size="12" text-anchor="start">)</text>
+<text x="1103.9" y="1147.7" font-size="12" text-anchor="start">jimmy-dev2-plugins(</text>
+<text x="1103.9" y="1163.9" font-size="12" text-anchor="start">id,</text>
+<text x="1103.9" y="1180.1" font-size="12" text-anchor="start">name: any text,</text>
+<text x="1103.9" y="1196.3" font-size="12" text-anchor="start">description,</text>
+<text x="1103.9" y="1212.5" font-size="12" text-anchor="start">logo_file,</text>
+<text x="1103.9" y="1228.7" font-size="12" text-anchor="start">background_color,</text>
+<text x="1103.9" y="1244.9" font-size="12" text-anchor="start">key_url: where users get a key, empty for Gmail,</text>
+<text x="1103.9" y="1261.1" font-size="12" text-anchor="start">enabled: true | false,</text>
+<text x="1103.9" y="1277.3" font-size="12" text-anchor="start">created_at</text>
+<text x="1103.9" y="1293.5" font-size="12" text-anchor="start">)</text>
 <rect x="250.0" y="426.0" width="130.0" height="64.0" fill="#fff" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="315.0" y="463.2" font-size="16" text-anchor="middle">Cognito</text>
-<text x="1103.9" y="956.0" font-size="12" text-anchor="start">jimmy-dev2-user-plugins(</text>
-<text x="1103.9" y="972.2" font-size="12" text-anchor="start">user_id,</text>
-<text x="1103.9" y="988.4" font-size="12" text-anchor="start">plugin_id,</text>
-<text x="1103.9" y="1004.6" font-size="12" text-anchor="start">encrypted_key,</text>
-<text x="1103.9" y="1020.8" font-size="12" text-anchor="start">key_last4,</text>
-<text x="1103.9" y="1037.0" font-size="12" text-anchor="start">status: ACTIVE | INACTIVE,</text>
-<text x="1103.9" y="1053.2" font-size="12" text-anchor="start">created_at,</text>
-<text x="1103.9" y="1069.4" font-size="12" text-anchor="start">updated_at</text>
-<text x="1103.9" y="1085.6" font-size="12" text-anchor="start">)</text>
+<text x="1103.9" y="974.0" font-size="12" text-anchor="start">jimmy-dev2-user-plugins(</text>
+<text x="1103.9" y="990.2" font-size="12" text-anchor="start">user_id,</text>
+<text x="1103.9" y="1006.4" font-size="12" text-anchor="start">plugin_id,</text>
+<text x="1103.9" y="1022.6" font-size="12" text-anchor="start">encrypted_key,</text>
+<text x="1103.9" y="1038.8" font-size="12" text-anchor="start">key_last4,</text>
+<text x="1103.9" y="1055.0" font-size="12" text-anchor="start">status: ACTIVE | INACTIVE,</text>
+<text x="1103.9" y="1071.2" font-size="12" text-anchor="start">created_at,</text>
+<text x="1103.9" y="1087.4" font-size="12" text-anchor="start">updated_at</text>
+<text x="1103.9" y="1103.6" font-size="12" text-anchor="start">)</text>
 <text x="1103.9" y="742.0" font-size="12" text-anchor="start">jimmy-dev2-research-watchlist(</text>
 <text x="1103.9" y="758.2" font-size="12" text-anchor="start">id,</text>
 <text x="1103.9" y="774.4" font-size="12" text-anchor="start">user_id,</text>
@@ -445,7 +466,23 @@
 <text x="1103.9" y="839.2" font-size="12" text-anchor="start">llm_model,</text>
 <text x="1103.9" y="855.4" font-size="12" text-anchor="start">does_not_count: optional,</text>
 <text x="1103.9" y="871.6" font-size="12" text-anchor="start">status: ACTIVE | INACTIVE,</text>
-<text x="1103.9" y="887.8" font-size="12" text-anchor="start">created_at,</text>
-<text x="1103.9" y="904.0" font-size="12" text-anchor="start">updated_at</text>
-<text x="1103.9" y="920.2" font-size="12" text-anchor="start">)</text>
+<text x="1103.9" y="887.8" font-size="12" text-anchor="start">prompt_versions: the version of each prompt behind it,</text>
+<text x="1103.9" y="904.0" font-size="12" text-anchor="start">created_at,</text>
+<text x="1103.9" y="920.2" font-size="12" text-anchor="start">updated_at</text>
+<text x="1103.9" y="936.4" font-size="12" text-anchor="start">)</text>
+<text x="1815.9" y="1832.0" font-size="12" text-anchor="start">jimmy-dev2-prompts(</text>
+<text x="1815.9" y="1848.2" font-size="12" text-anchor="start">prompt_id: partition key, such as check_is_research_paper,</text>
+<text x="1815.9" y="1864.4" font-size="12" text-anchor="start">version: sort key, 1, 2, 3, ...,</text>
+<text x="1815.9" y="1880.6" font-size="12" text-anchor="start">text: with placeholders that code fills in,</text>
+<text x="1815.9" y="1896.8" font-size="12" text-anchor="start">note: what changed, and why,</text>
+<text x="1815.9" y="1913.0" font-size="12" text-anchor="start">created_at</text>
+<text x="1815.9" y="1929.2" font-size="12" text-anchor="start">)</text>
+<text x="1815.9" y="1945.4" font-size="12" text-anchor="start"></text>
+<text x="1815.9" y="1961.6" font-size="12" text-anchor="start">A change adds a new version. Old ones never change.</text>
+<text x="1815.9" y="1977.8" font-size="12" text-anchor="start">The newest one is always live.</text>
+<text x="1815.9" y="1994.0" font-size="12" text-anchor="start"></text>
+<text x="1815.9" y="2010.2" font-size="12" text-anchor="start"><tspan font-weight="700">prompt_versions, wherever a prompt was used</tspan></text>
+<text x="1815.9" y="2026.4" font-size="12" text-anchor="start">{"group_changes_into_decisions": 2, "explain_portfolio_decision": 1}</text>
+<text x="1815.9" y="2042.6" font-size="12" text-anchor="start">Lists only the prompts that ran. Rows from before</text>
+<text x="1815.9" y="2058.8" font-size="12" text-anchor="start">versions were saved don't have it.</text>
 </svg>

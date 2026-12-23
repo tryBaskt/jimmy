@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from botocore.exceptions import ClientError
 from pydantic import BaseModel, Field
 
+from api.prompts.store import PromptUnavailable
 from jimmy_common import db, keys, plugins
 
 
@@ -24,16 +25,17 @@ class NoKey(Exception):
     """The user has no key saved for this provider."""
 
 
-# What users see when their key doesn't work, for the errors in jimmy_common/plugins/errors.py
+# What users see when a model can't be asked. Most are the errors in jimmy_common/plugins/errors.py.
 ERRORS = {
     plugins.KeyRejected: "The provider rejected your saved key.",
     plugins.OutOfCredit: "Your account with the provider is out of credit.",
     plugins.RateLimited: "Your account with the provider reached its rate limit.",
     plugins.ModelUnavailable: "Your key can't use the model this needs.",
     plugins.ProviderUnavailable: "The provider didn't give an answer.",
+    PromptUnavailable: "Something went wrong.",
 }
 # The ones that can pass by waiting
-TEMPORARY = (plugins.RateLimited, plugins.ProviderUnavailable)
+TEMPORARY = (plugins.RateLimited, plugins.ProviderUnavailable, PromptUnavailable)
 
 # What reads a user's email and compares papers that look alike. The first one the user has a key for is used.
 RESEARCH_MODELS = {"anthropic": "claude-opus-5-5", "openai": "gpt-6.2-sol"}

@@ -50,9 +50,10 @@ summary, the traits, the holdings with their weights, and the main numbers and d
 **Every profile has the same format**, with the same 24 traits in the same order, so that a model can read earlier profiles and
 compare them. A trait with nothing to say is still there, with the status `NEEDS_MORE` or `NOT_AVAILABLE`.
 
-**`prompt_version`** is one number for the whole set of prompts, kept next to them in the code. It goes up when any prompt changes,
-and is saved with each profile. The model that wrote it is saved too. Prompts can change, but the format shouldn't: if it has to,
-earlier profiles need converting. `profiles.py` does that for version 1, which wrote one profile for each statement.
+**`prompt_versions`** says which version of each prompt a profile came from, such as `{"group_changes_into_decisions": 2, "explain_portfolio_decision": 1}`. The versions of the
+prompts that read a statement are saved with the statement. The model that wrote the profile is saved too. Older profiles have
+`prompt_version` instead, one number for the whole set. Prompts can change, but the format shouldn't: if it has to,
+earlier profiles need converting. `profiles.py` does that for `prompt_version` 1, which wrote one profile for each statement.
 
 ## Rules for every prompt
 
@@ -66,16 +67,17 @@ earlier profiles need converting. `profiles.py` does that for version 1, which w
 
 ## The prompts
 
-Their full text is in [prompts.py](../services/api/src/api/portfolios/prompts.py).
+Their full text is in DynamoDB, in `jimmy-dev2-prompts`, under the names below. [services/README.md](../services/README.md) says how to
+read or change one.
 
 | Prompt | Gets | Returns |
 |---|---|---|
-| 1. Read the statement (`READ`) | The PDF | Whether it's a monthly report, and if so, for each account: the period, the opening and closing value, the cash, the positions, and the activity |
-| 2. Read it again (`READ_AGAIN`) | The PDF, the first answer, and what doesn't add up | The same as prompt 1 |
-| 3. Describe holdings (`DESCRIBE`) | Symbols and names | What each one is, its asset class, regions, sectors, company size, styles, currency, and what moves its price |
-| 4. Group the changes (`GROUP`) | The month's meaningful changes, and how many searches are left | Decisions, each with a title, its changes, and a search if one is worth it. Code sets the dates: from 14 days before the first trade to the day of the last one. |
-| 5. Explain one decision (`EXPLAIN`) | Its trades, the month's numbers, earlier decisions and changes in the same securities, and the news | Up to 3 reasons with evidence and confidence, a summary, and one more search if it needs it |
-| 6. Write the next profile (`WRITE_PROFILE`) | The latest holdings, the numbers, trades, and decisions of each month in the upload, the last profile, and the numbers and decisions of the months added before | A summary and the 24 traits |
+| 1. Read the statement (`read_monthly_statement`) | The PDF | Whether it's a monthly report, and if so, for each account: the period, the opening and closing value, the cash, the positions, and the activity |
+| 2. Read it again (`reread_monthly_statement`) | The PDF, the first answer, and what doesn't add up | The same as prompt 1 |
+| 3. Describe holdings (`describe_new_holdings`) | Symbols and names | What each one is, its asset class, regions, sectors, company size, styles, currency, and what moves its price |
+| 4. Group the changes (`group_changes_into_decisions`) | The month's meaningful changes, and how many searches are left | Decisions, each with a title, its changes, and a search if one is worth it. Code sets the dates: from 14 days before the first trade to the day of the last one. |
+| 5. Explain one decision (`explain_portfolio_decision`) | Its trades, the month's numbers, earlier decisions and changes in the same securities, and the news | Up to 3 reasons with evidence and confidence, a summary, and one more search if it needs it |
+| 6. Write the next profile (`write_portfolio_profile`) | The latest holdings, the numbers, trades, and decisions of each month in the upload, the last profile, and the numbers and decisions of the months added before | A summary and the 24 traits |
 
 An empty string stands for anything missing, because the models' JSON schemas allow only a few fields to be null.
 
@@ -93,8 +95,8 @@ An empty string stands for anything missing, because the models' JSON schemas al
 
 ## Checking research papers
 
-Each research paper is checked against each portfolio's newest profile, with one more prompt, in
-[interest.py](../services/api/src/api/portfolio_checks/interest.py). It asks whether the paper would interest the person behind the
+Each research paper is checked against each portfolio's newest profile, with one more prompt, `score_paper_to_portfolio`,
+asked in [interest.py](../services/api/src/api/portfolio_checks/interest.py). It asks whether the paper would interest the person behind the
 portfolio, given how they invest.
 
 - **It gets** the PDF, the profile's summary, the findings that are shown or inferred, with their confidence, and the 15 largest
@@ -104,5 +106,3 @@ portfolio, given how they invest.
 - **Code checks the answer.** Quotes must be in the paper, and findings must be in the profile. Without a finding, the score is capped
   at 69, and papers are highlighted from 70.
 - It never says what to buy, sell, or hold.
-
-`prompt_version` doesn't cover this prompt, because it doesn't change the profiles.

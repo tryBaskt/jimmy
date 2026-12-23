@@ -212,9 +212,10 @@ def _read_email(account: dict, scan_id: UUID, message_id: str, model: llm_access
         papers = scans.list_papers(conn, account["id"], message_id)
     if not papers:
         # Save what the model found right away, so a retry doesn't pay for asking it again
-        found = [(None, name) for name in email.pdfs] + find_links(model, email)
+        links, link_versions = find_links(model, email)
+        found = [(None, name) for name in email.pdfs] + links
         with db.connect() as conn:
-            scans.add_papers(conn, account["id"], scan_id, message_id, found)
+            scans.add_papers(conn, account["id"], scan_id, message_id, found, link_versions)
             papers = scans.list_papers(conn, account["id"], message_id)
     for paper in papers:
         if paper["status"] == "PENDING":
@@ -233,8 +234,10 @@ def _add_paper(
     user_id: str, paper: dict, get_file: Callable[[], bytes], model: llm_access.ResearchModel | None, adding: Lock
 ) -> None:
     """Get the paper, and save it unless it isn't new or isn't research. Either way, record what happened."""
+    prompt_versions = {}
     try:
-        result = ("SAVED", None, intake.add(user_id, paper["file_name"], get_file(), model, adding))
+        paper_id, prompt_versions = intake.add(user_id, paper["file_name"], get_file(), model, adding)
+        result = ("SAVED", None, paper_id)
     except SiteDown as error:
         if not paper["is_last_try"]:
             with db.connect() as conn:
@@ -244,9 +247,9 @@ def _add_paper(
     except NoPdf as error:
         result = ("SKIPPED", str(error))
     except intake.Duplicate as duplicate:
-        result = ("DUPLICATE", None, duplicate.paper_id)
+        result, prompt_versions = ("DUPLICATE", None, duplicate.paper_id), duplicate.prompt_versions
     except paper_check.NotResearch as refusal:
-        result = ("NOT_RESEARCH", str(refusal))
+        result, prompt_versions = ("NOT_RESEARCH", str(refusal)), refusal.prompt_versions
     except pdf.Unreadable as error:
         result = ("FAILED", str(error))
     except TEMPORARY:
@@ -255,4 +258,4 @@ def _add_paper(
         log.exception("Couldn't add email paper %s", paper["id"])
         result = ("FAILED", UNEXPECTED)
     with db.connect() as conn:
-        scans.finish_paper(conn, paper["id"], *result)
+        scans.finish_paper(conn, paper["id"], *result, prompt_versions=prompt_versions)

@@ -22,12 +22,13 @@ module "watchlist_checks" {
     PAPERS_BUCKET              = aws_s3_bucket.research_papers.id
     WATCHLIST_CHECKS_QUEUE_URL = "${local.queue_url}-watchlist-checks"
     PORTFOLIO_PROFILES_TABLE   = aws_dynamodb_table.portfolio_profiles.name
+    PROMPTS_TABLE              = aws_dynamodb_table.prompts.name
   }
   extra_policy_json = data.aws_iam_policy_document.watchlist_checks.json
 }
 
 data "aws_iam_policy_document" "watchlist_checks" {
-  source_policy_documents = [data.aws_iam_policy_document.research_papers.json]
+  source_policy_documents = [data.aws_iam_policy_document.prompts.json, data.aws_iam_policy_document.research_papers.json]
 
   statement {
     actions   = ["dynamodb:Query"]
@@ -51,13 +52,14 @@ module "portfolio_reports" {
     PORTFOLIO_REPORTS_BUCKET    = aws_s3_bucket.portfolio_reports.id
     PORTFOLIO_REPORTS_QUEUE_URL = "${local.queue_url}-portfolio-reports"
     PORTFOLIO_PROFILES_TABLE    = aws_dynamodb_table.portfolio_profiles.name
+    PROMPTS_TABLE               = aws_dynamodb_table.prompts.name
     WATCHLIST_CHECKS_QUEUE_URL  = module.watchlist_checks.queue_url
   }
   extra_policy_json = data.aws_iam_policy_document.portfolio_reports.json
 }
 
 data "aws_iam_policy_document" "portfolio_reports" {
-  source_policy_documents = [data.aws_iam_policy_document.portfolios.json]
+  source_policy_documents = [data.aws_iam_policy_document.portfolios.json, data.aws_iam_policy_document.prompts.json]
 
   # To itself, for the portfolio's next profile, and to check papers against a new one
   statement {
@@ -83,6 +85,7 @@ module "email_scans" {
     GOOGLE_SECRET_ID           = aws_secretsmanager_secret.google.arn
     MICROSOFT_SECRET_ID        = aws_secretsmanager_secret.microsoft.arn
     EMAIL_SCANS_QUEUE_URL      = "${local.queue_url}-email-scans"
+    PROMPTS_TABLE              = aws_dynamodb_table.prompts.name
     WATCHLIST_CHECKS_QUEUE_URL = module.watchlist_checks.queue_url
   }
   extra_policy_json = data.aws_iam_policy_document.email_scans.json
@@ -92,6 +95,7 @@ data "aws_iam_policy_document" "email_scans" {
   source_policy_documents = [
     data.aws_iam_policy_document.bedrock.json,
     data.aws_iam_policy_document.email_sign_in.json,
+    data.aws_iam_policy_document.prompts.json,
     data.aws_iam_policy_document.research_papers.json,
   ]
 

@@ -36,6 +36,7 @@ module "service" {
     EMAIL_SCANS_QUEUE_ARN       = module.email_scans.queue_arn
     SCAN_SCHEDULE_GROUP         = aws_scheduler_schedule_group.email_scans.name
     SCAN_SCHEDULE_ROLE_ARN      = aws_iam_role.email_scan_schedules.arn
+    PROMPTS_TABLE               = aws_dynamodb_table.prompts.name
   }
   extra_policy_json = data.aws_iam_policy_document.extra.json
 }
@@ -46,6 +47,7 @@ data "aws_iam_policy_document" "extra" {
     data.aws_iam_policy_document.email_sign_in.json,
     data.aws_iam_policy_document.hand_over.json,
     data.aws_iam_policy_document.portfolios.json,
+    data.aws_iam_policy_document.prompts.json,
     data.aws_iam_policy_document.research_papers.json,
   ]
 }

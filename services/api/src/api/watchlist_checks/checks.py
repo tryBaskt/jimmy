@@ -7,6 +7,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
+from api.prompts.store import Versions
 from api.research_papers.quotes import Quote
 
 Direction = Literal["SUPPORTS", "CONTRADICTS", "MIXED"]
@@ -17,6 +18,7 @@ class Result(BaseModel):
     direction: Direction | None
     explanation: str
     evidence: list[Quote]
+    prompt_versions: Versions
 
 
 class Check(BaseModel):
@@ -127,7 +129,8 @@ def save_result(conn: psycopg.Connection, check_id: UUID, result: Result) -> Non
     conn.execute(
         """
         UPDATE watchlist_check
-        SET status = 'DONE', match_pct = %s, direction = %s, explanation = %s, evidence = %s, updated_at = now()
+        SET status = 'DONE', match_pct = %s, direction = %s, explanation = %s, evidence = %s,
+            prompt_versions = %s, updated_at = now()
         WHERE id = %s AND status = 'PENDING'
         """,
         (
@@ -135,6 +138,7 @@ def save_result(conn: psycopg.Connection, check_id: UUID, result: Result) -> Non
             result.direction,
             result.explanation,
             Jsonb([quote.model_dump() for quote in result.evidence]),
+            Jsonb(result.prompt_versions),
             check_id,
         ),
     )

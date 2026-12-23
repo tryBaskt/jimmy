@@ -14,10 +14,11 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from api.plugins import llm_access
-from api.portfolios import calculate, prompts
+from api.portfolios import calculate
 from api.portfolios.answers import Explanation, Plan, ask
 from api.portfolios.facts import Facts
 from api.portfolios.profiles import Decision, Reason, Source, WeightChange
+from api.prompts.store import Prompt
 from jimmy_common import plugins
 from jimmy_common.plugins import bigdata
 
@@ -45,6 +46,7 @@ class Draft:
 
 class State(TypedDict, total=False):
     model: llm_access.ResearchModel
+    prompts: dict[str, Prompt]
     news_key: str | None
     month: str
     calculated: calculate.Month
@@ -59,7 +61,7 @@ class State(TypedDict, total=False):
 
 
 def run(state: State) -> list[Decision]:
-    """Takes the first 8 fields of the state. Raises any of the errors in jimmy_common/plugins/errors.py."""
+    """Takes the first 9 fields of the state. Raises any of the errors in llm_access.ERRORS."""
     if not state["calculated"].changes:
         return []
     left = MAX_SEARCHES if state["news_key"] else 0
@@ -81,7 +83,7 @@ def group(state: State) -> State:
         }
         for id, change in changes.items()
     ]
-    instructions = prompts.GROUP.replace("{searches_left}", str(state["searches_left"]))
+    instructions = state["prompts"]["group_changes_into_decisions"].fill(searches_left=state["searches_left"])
     plan = ask(state["model"], instructions, {"changes": data}, Plan)
 
     trades = state["facts"].trades(state["calculated"].trades, state["month"])
@@ -176,7 +178,7 @@ def explain(state: State) -> State:
             ],
             "searches_left": state["searches_left"],
         }
-        return ask(state["model"], prompts.EXPLAIN, data, Explanation)
+        return ask(state["model"], state["prompts"]["explain_portfolio_decision"].text, data, Explanation)
 
     with ThreadPoolExecutor() as pool:
         for draft, explanation in zip(waiting, pool.map(explain_one, waiting)):

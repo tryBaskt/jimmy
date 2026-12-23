@@ -8,7 +8,9 @@ import pytest
 
 from api.portfolio_checks import checks, interest
 from api.portfolios import profiles
-from api.portfolios.prompts import TRAITS
+from api.portfolios.traits import TRAITS
+from api.prompts import store
+from api.research_papers.quotes import MAX_QUOTES
 from api.watchlist_checks import worker
 
 GOOD = {
@@ -46,7 +48,6 @@ def add_portfolio(ana):
             upload_id=upload_id,
             report_month="2026-10",
             months_covered=1,
-            prompt_version=2,
             llm_model="claude-opus-5-5",
             profile=make_profile(),
         )
@@ -82,8 +83,10 @@ def test_a_new_paper_is_checked_against_every_portfolio_with_a_profile(ana, add_
         "error": None,
     }
     with psycopg.connect() as conn:
-        saved = conn.execute("SELECT llm_model, profile_created_at IS NOT NULL FROM portfolio_checks").fetchone()
-    assert saved == ("claude-opus-5-5", True)
+        saved = conn.execute(
+            "SELECT llm_model, profile_created_at IS NOT NULL, prompt_versions FROM portfolio_checks"
+        ).fetchone()
+    assert saved == ("claude-opus-5-5", True, {"score_paper_to_portfolio": 1})
 
 
 def test_what_the_model_gets(ana, add_portfolio, add_paper, llm, run_checks):
@@ -92,7 +95,7 @@ def test_what_the_model_gets(ana, add_portfolio, add_paper, llm, run_checks):
     llm.answer = GOOD
     run_checks()
     [(_, _, body)] = llm.calls
-    assert body["system"] == interest.INSTRUCTIONS
+    assert body["system"] == store.load("score_paper_to_portfolio").fill(max_quotes=MAX_QUOTES)
     [file, question] = body["messages"][0]["content"]
     assert file["source"]["media_type"] == "application/pdf"
     profile = json.loads(question["text"].split("\n")[1])
