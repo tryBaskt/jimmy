@@ -3,10 +3,11 @@ from uuid import UUID
 
 import boto3
 import psycopg
+import pytest
 from made_up import OCTOBER, account, position, trade
 
 from api import sqs
-from api.portfolios import worker
+from api.portfolios import reports, worker
 from api.portfolios.traits import TRAITS
 
 
@@ -397,6 +398,30 @@ def test_writing_that_is_always_cut_off_fails(model, portfolio, add_upload, run_
     worker.write_profile(UUID(portfolio), sqs.MAX_TRIES + 1)
     [report] = details()["reports"]
     assert (report["status"], report["upload_problem"]) == ("DONE", "Something went wrong.")
+
+
+@pytest.mark.parametrize("tries", [2, sqs.MAX_TRIES + 1])
+def test_a_saved_profile_is_not_written_again(
+    tries, bigdata, model, portfolio, add_upload, run_reports, details, monkeypatch
+):
+    def database_down(*_):
+        raise ConnectionError
+
+    add_upload("2026-10")
+    run_reports(only=1)
+    with monkeypatch.context() as patch:
+        patch.setattr(reports, "finish_upload", database_down)
+        with pytest.raises(ConnectionError):
+            worker.write_profile(UUID(portfolio))
+    assert details()["reports"][0]["upload_status"] == "PENDING"
+
+    with psycopg.connect() as conn:
+        conn.execute(CUT_OFF.format("portfolio_uploads"))
+    worker.write_profile(UUID(portfolio), tries)
+    [report] = details()["reports"]
+    assert (report["upload_status"], report["upload_problem"]) == ("DONE", None)
+    assert len(writes(model)) == 1
+    assert len(boto3.client("dynamodb").scan(TableName="profiles")["Items"]) == 1
 
 
 def test_a_new_profile_is_checked_against_recent_papers(ana, model, add_paper, add_upload, run_reports, run_checks):

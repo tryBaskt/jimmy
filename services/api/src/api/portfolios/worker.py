@@ -108,7 +108,11 @@ def write_profile(portfolio_id: UUID, tries: int = 1) -> None:
         with db.connect() as conn:
             reports.release_upload(conn, upload["id"])
 
-    _, problem = _try(lambda: _write(portfolio_id, upload, report_ids), tries, release)
+    # An earlier try can save the profile and then stop before the upload is marked as done
+    if any(profile.upload_id == upload["id"] for profile in profiles.list_for_portfolio(portfolio_id)):
+        problem = None
+    else:
+        _, problem = _try(lambda: _write(portfolio_id, upload, report_ids), tries, release)
     with db.connect() as conn:
         watchlist_checks.lock_user(conn, upload["user_id"])
         reports.finish_upload(conn, portfolio_id, upload["id"], problem)
