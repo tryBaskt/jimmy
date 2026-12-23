@@ -82,6 +82,18 @@ jobs:
           aws secretsmanager put-secret-value --secret-id "$SECRET_ID" --secret-string "file://$RUNNER_TEMP/google.json" > /dev/null
           rm "$RUNNER_TEMP/google.json"
 
+      - name: Save the Microsoft client in Secrets Manager
+        env:
+          MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
+          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
+          SECRET_ID: ${{ fromJSON(steps.stack.outputs.outputs-json).microsoft_secret_id.value }}
+        run: |
+          set -euo pipefail
+          : "${MICROSOFT_CLIENT_ID:?Add it to the GitHub environment}" "${MICROSOFT_CLIENT_SECRET:?Add it to the GitHub environment}"
+          jq -n '{client_id: env.MICROSOFT_CLIENT_ID, client_secret: env.MICROSOFT_CLIENT_SECRET}' > "$RUNNER_TEMP/microsoft.json"
+          aws secretsmanager put-secret-value --secret-id "$SECRET_ID" --secret-string "file://$RUNNER_TEMP/microsoft.json" > /dev/null
+          rm "$RUNNER_TEMP/microsoft.json"
+
   gateway:
     name: Gateway (API Gateway and Lambda)
     needs: [platform, frontend, api]

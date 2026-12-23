@@ -27,6 +27,7 @@ module "service" {
     PAPERS_BUCKET               = aws_s3_bucket.research_papers.id
     WEB_URL                     = data.terraform_remote_state.stack["frontend"].outputs.url
     GOOGLE_SECRET_ID            = aws_secretsmanager_secret.google.arn
+    MICROSOFT_SECRET_ID         = aws_secretsmanager_secret.microsoft.arn
     WATCHLIST_CHECKS_QUEUE_URL  = module.watchlist_checks.queue_url
     PORTFOLIO_REPORTS_BUCKET    = aws_s3_bucket.portfolio_reports.id
     PORTFOLIO_REPORTS_QUEUE_URL = module.portfolio_reports.queue_url
@@ -43,7 +44,7 @@ module "service" {
 data "aws_iam_policy_document" "extra" {
   source_policy_documents = [
     data.aws_iam_policy_document.bedrock.json,
-    data.aws_iam_policy_document.google.json,
+    data.aws_iam_policy_document.email_sign_in.json,
     data.aws_iam_policy_document.hand_over.json,
     data.aws_iam_policy_document.portfolios.json,
     data.aws_iam_policy_document.prompts.json,

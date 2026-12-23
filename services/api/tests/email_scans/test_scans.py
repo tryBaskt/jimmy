@@ -274,7 +274,7 @@ def test_scanning_now_says_what_is_missing(ana, account):
         answer = ana.post("/email-accounts/scan", **options)
         return answer.status_code, answer.json()["detail"]
 
-    missing = (409, "Connect Gmail, and add an Anthropic or OpenAI key, in Plug-ins first.")
+    missing = (409, "Connect Gmail or Outlook, and add an Anthropic or OpenAI key, in Plug-ins first.")
     assert refusal(headers={"x-user-id": "ben"}) == missing
     with psycopg.connect() as conn:
         conn.execute("UPDATE email_accounts SET status = 'NEEDS_SIGN_IN'")

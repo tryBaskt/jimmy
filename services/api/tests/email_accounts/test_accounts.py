@@ -131,5 +131,6 @@ def test_removing_an_account_erases_the_permission_and_its_schedule(client, conn
     assert len(schedules()) == 1
 
 
-def test_gmail_has_no_key(client):
-    assert client.put("/plugins/gmail/key", json=ANTHROPIC).status_code == 404
+@pytest.mark.parametrize("plugin", ["gmail", "outlook"])
+def test_email_plugins_have_no_key(client, plugin):
+    assert client.put(f"/plugins/{plugin}/key", json=ANTHROPIC).status_code == 404

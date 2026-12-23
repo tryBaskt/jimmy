@@ -7,9 +7,10 @@ import {
   removeKey,
   saveKey,
   type EmailAccount,
+  type EmailProvider,
   type Plugin,
 } from '../api'
-import { GmailDialog } from './GmailDialog'
+import { EmailDialog, SIGN_IN_KEY } from './EmailDialog'
 import { Logo } from './Logo'
 
 // Checks for the providers whose key format we know, to catch a key pasted into the wrong window.
@@ -23,14 +24,23 @@ const KEY_FORMATS: Record<string, { isKey: (key: string) => boolean; hint: strin
   bigdata: { isKey: (key) => !key.startsWith('sk-'), hint: 'Copy the whole key from your Bigdata.com account.' },
 }
 
+// The plug-ins that are connected by signing in, instead of with a key
+const EMAIL_PLUGINS: Record<string, { provider: EmailProvider; company: string }> = {
+  gmail: { provider: 'GMAIL', company: 'Google' },
+  outlook: { provider: 'OUTLOOK', company: 'Microsoft' },
+}
+
 export function PlugIns() {
   const [plugins, setPlugins] = useState<Plugin[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [accounts, setAccounts] = useState<EmailAccount[]>([])
   const [openId, setOpenId] = useState<string | null>(null)
+  /** The plug-in whose sign-in the user is back from */
+  const [signedInId, setSignedInId] = useState<string | null>(null)
   const [connecting, setConnecting] = useState(false)
   const [connectError, setConnectError] = useState('')
   const open = plugins?.find((plugin) => plugin.id === openId)
+  const openEmail = open && EMAIL_PLUGINS[open.id]
 
   const load = () => {
     setFailed(false)
@@ -43,9 +53,12 @@ export function PlugIns() {
     )
   }
 
-  // Google sends the user back here with a code, or with an error if they cancelled
-  const finishGoogleSignIn = async (answer: URLSearchParams) => {
-    setOpenId('gmail')
+  // The provider sends the user back here with a code, or with an error if they cancelled
+  const finishSignIn = async (answer: URLSearchParams) => {
+    const id = sessionStorage.getItem(SIGN_IN_KEY) ?? 'gmail'
+    const { company } = EMAIL_PLUGINS[id]
+    setOpenId(id)
+    setSignedInId(id)
     const [code, state] = [answer.get('code'), answer.get('state')]
     if (!code || !state) {
       setConnectError("Your account wasn't connected.")
@@ -58,7 +71,7 @@ export function PlugIns() {
     } catch (e) {
       setConnectError(
         e instanceof ApiError && e.status === 400
-          ? "Google sign-in didn't finish. Try again, and let Jimmy read your email when Google asks."
+          ? `${company} sign-in didn't finish. Try again, and let Jimmy read your email when ${company} asks.`
           : "Your account wasn't connected. Try again.",
       )
     }
@@ -71,9 +84,11 @@ export function PlugIns() {
     if (answer.has('state')) {
       // The code only works once, so don't leave it in the address
       window.history.replaceState(window.history.state, '', window.location.pathname)
-      finishGoogleSignIn(answer)
+      finishSignIn(answer)
     }
   }, [])
+
+  const accountsOf = (id: string) => accounts.filter((account) => account.provider === EMAIL_PLUGINS[id].provider)
 
   const setEnding = (id: string, ending: string | null) =>
     setPlugins((current) => current && current.map((p) => (p.id === id ? { ...p, key_last4: ending } : p)))
@@ -95,11 +110,8 @@ export function PlugIns() {
               <span className="tile-text">
                 <span className="tile-name">{plugin.name}</span>
                 <span className="tile-offers">{plugin.description}</span>
-                {plugin.id === 'gmail' ? (
-                  <TileStatus
-                    added={accounts.length && `${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'} connected`}
-                    action="Connect"
-                  />
+                {EMAIL_PLUGINS[plugin.id] ? (
+                  <TileStatus added={connected(accountsOf(plugin.id).length)} action="Connect" />
                 ) : (
                   <TileStatus added={plugin.key_last4 && `Key added, ends in ${plugin.key_last4}`} action="Add key" />
                 )}
@@ -108,26 +120,32 @@ export function PlugIns() {
           </li>
         ))}
       </ul>
-      {open?.id === 'gmail' && (
-        <GmailDialog
+      {open && openEmail && (
+        <EmailDialog
           plugin={open}
-          accounts={accounts}
+          provider={openEmail.provider}
+          company={openEmail.company}
+          accounts={accountsOf(open.id)}
           hasKey={!!plugins?.some((plugin) => ['anthropic', 'openai'].includes(plugin.id) && plugin.key_last4)}
-          connecting={connecting}
-          connectError={connectError}
-          onChange={setAccounts}
+          connecting={connecting && open.id === signedInId}
+          connectError={open.id === signedInId ? connectError : ''}
+          onChange={(changed) =>
+            setAccounts((current) => [...current.filter((a) => a.provider !== openEmail.provider), ...changed])
+          }
           onClosed={() => {
             setOpenId(null)
             setConnectError('')
           }}
         />
       )}
-      {open && open.id !== 'gmail' && (
+      {open && !openEmail && (
         <KeyDialog plugin={open} onChange={(ending) => setEnding(open.id, ending)} onClosed={() => setOpenId(null)} />
       )}
     </>
   )
 }
+
+const connected = (count: number) => count && `${count} ${count === 1 ? 'account' : 'accounts'} connected`
 
 function TileStatus({ added, action }: { added: string | 0 | null; action: string }) {
   if (!added) return <span className="tile-action">{action}</span>

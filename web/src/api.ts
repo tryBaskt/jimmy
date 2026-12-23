@@ -14,11 +14,14 @@ export interface Plugin {
 
 export type ScanFrequency = 'EVERY_4_HOURS' | 'EVERY_8_HOURS' | 'DAILY' | 'WEEKLY' | 'EVERY_2_WEEKS' | 'MONTHLY'
 
+export type EmailProvider = 'GMAIL' | 'OUTLOOK'
+
 export interface EmailAccount {
   id: string
+  provider: EmailProvider
   email: string
   status: 'ACTIVE' | 'NEEDS_SIGN_IN'
-  /** The same for all of the user's accounts */
+  /** The same for all of the user's accounts with this provider */
   scan_frequency: ScanFrequency
   last_scanned_at: string | null
   /** The latest scan's */
@@ -214,9 +217,9 @@ export const removeKey = async (pluginId: string) => {
 
 export const listEmailAccounts = async (): Promise<EmailAccount[]> => (await request('GET', '/email-accounts')).json()
 
-/** Google's sign-in page, which sends the user back to Plug-ins with a code and a state */
-export const getSignInLink = async (): Promise<string> =>
-  (await (await request('POST', '/email-accounts/sign-in-link', { provider: 'GMAIL' })).json()).url
+/** The provider's sign-in page, which sends the user back to Plug-ins with a code and a state */
+export const getSignInLink = async (provider: EmailProvider): Promise<string> =>
+  (await (await request('POST', '/email-accounts/sign-in-link', { provider })).json()).url
 
 export const connectEmailAccount = async (code: string, state: string) => {
   await request('POST', '/email-accounts', { code, state })
@@ -231,8 +234,8 @@ export const scanEmail = async () => {
   await request('POST', '/email-accounts/scan')
 }
 
-export const setScanFrequency = async (frequency: ScanFrequency) => {
-  await request('PUT', '/email-accounts/scan-frequency', { provider: 'GMAIL', scan_frequency: frequency })
+export const setScanFrequency = async (provider: EmailProvider, frequency: ScanFrequency) => {
+  await request('PUT', '/email-accounts/scan-frequency', { provider, scan_frequency: frequency })
 }
 
 export const listIdeas = async (): Promise<Idea[]> => (await request('GET', '/watchlist')).json()

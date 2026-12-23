@@ -19,7 +19,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `research_papers/` | The paper requests, the files in S3 (`storage.py`), the check that a file is a research paper (`paper_check.py`), finding papers the user already has (`duplicates.py`), keeping only quotes that are really in a paper (`quotes.py`), and the steps that add one (`intake.py`) |
 | `watchlist_checks/` | Papers compared with ideas: the table (`checks.py`), the question for the model (`compare.py`), and the Lambda that runs these and the portfolio checks (`worker.py`) |
 | `portfolio_checks/` | Papers judged against portfolios: the table (`checks.py`), and the question for the model (`interest.py`) |
-| `email_accounts/` | The email account requests, Google's sign-in and Gmail (`google.py`), and when each account is scanned (`schedules.py`) |
+| `email_accounts/` | The email account requests, Google's sign-in and Gmail (`google.py`), Microsoft's sign-in and Outlook (`microsoft.py`), what they have in common (`shared.py`), and when each account is scanned (`schedules.py`) |
 | `email_scans/` | Research papers from email: the tables (`scans.py`), reading an email (`parse.py`), the links to open (`find_links.py`), opening them (`download.py`), emails kept for retries (`saved_emails.py`), and the Lambda (`worker.py`) |
 | `portfolios/` | The portfolio requests, the uploads and statements (`reports.py` for the tables, `storage.py` for the files), what a model reads in one (`statement.py`), the arithmetic (`calculate.py`), the traits in each profile (`traits.py`), the models' answers (`answers.py`), what counts as evidence (`facts.py`), the steps as LangGraph graphs (`reading.py` for one statement, `workflow.py` for a profile, and `decisions.py` for one month's changes), the profiles in DynamoDB (`profiles.py`), and the Lambda (`worker.py`) |
 | `prompts/` | The prompts: loading them from DynamoDB (`store.py`), the command that changes one (`publish.py`), and the first version of each (`first_versions/`) |
@@ -35,10 +35,10 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `GET /plugins/models` | Asks each LLM provider which models the user's saved keys can use right now. Also lists the providers that rejected their key, or couldn't be reached. |
 | `DELETE /plugins/{id}/key` | Marks the user's row `INACTIVE` and erases the key |
 | `GET /email-accounts` | Lists the user's email accounts, with when each was last scanned, and how its latest scan is going |
-| `POST /email-accounts/sign-in-link` | Gives a link to Google's sign-in, which only asks to read email. It works for 15 minutes. |
-| `POST /email-accounts` | Finishes the sign-in with the code Google sent back, and saves the account. Answers 400 if permission wasn't given or the link is too old, and 502 if Google can't be reached. |
+| `POST /email-accounts/sign-in-link` | Gives a link to Google's or Microsoft's sign-in, which only asks to read email. It works for 15 minutes. |
+| `POST /email-accounts` | Finishes the sign-in with the code the provider sent back, and saves the account. Answers 400 if permission wasn't given or the link is too old, and 502 if the provider can't be reached. |
 | `DELETE /email-accounts/{id}` | Marks the account `INACTIVE`, erases its permission, and stops its scans |
-| `PUT /email-accounts/scan-frequency` | Sets how often all of the user's Gmail accounts are scanned |
+| `PUT /email-accounts/scan-frequency` | Sets how often all of the user's accounts with one provider are scanned |
 | `POST /email-accounts/scan` | Scans all of the user's email accounts now. Answers 409 if there's no account, no LLM key, or the sign-in expired. |
 | `GET /watchlist` | Lists the user's ideas, newest first |
 | `POST /watchlist` | Checks the idea and names it (at most 20 characters), then saves it. Answers 400 with a reason if it isn't a research idea, 409 if the user's keys can't use the chosen model, and 502 if either can't be checked; nothing is saved in any of those cases. |
@@ -82,7 +82,8 @@ since the last finished one, and 2 minutes before that in case an email arrived 
 both an account and an Anthropic or OpenAI key, so older emails are never read. In each email, attached PDFs are taken as they
 are, and the user's model (Claude Opus 5.5, or GPT-6.2 Sol without an Anthropic key) picks which links lead to research papers.
 Links to a login or a web page are skipped, and links to a site that's down are tried once a day for 3 days. Emails are kept in
-S3 only until the scan finishes, and for a day at most.
+S3 only until the scan finishes, and for a day at most. Microsoft's permission expires (usually after 90 days), but each scan gets
+a new one and saves it. Outlook emails are asked for by their permanent IDs, so moving one to another folder doesn't make it new.
 
 **Portfolio profiles** are written once for each upload, when all of its statements have been read, by the user's own model (Claude Opus 5.5, or GPT-6.2 Sol without an
 Anthropic key). A model copies out the positions and trades, and code checks that they add up, calculates the numbers, and finds
@@ -144,7 +145,8 @@ This runs the API. `local.py` isn't in the repo, so get a copy from someone who 
 AWS_PROFILE=siby_baskt .venv/bin/python services/api/local.py
 ```
 
-It runs the queues' work too, but not the schedules. To connect Gmail, also set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+It runs the queues' work too, but not the schedules. To connect Gmail, also set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`,
+and for Outlook, `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET`.
 
 These run the tests:
 

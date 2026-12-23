@@ -83,6 +83,7 @@ module "email_scans" {
   extra_environment = {
     PAPERS_BUCKET              = aws_s3_bucket.research_papers.id
     GOOGLE_SECRET_ID           = aws_secretsmanager_secret.google.arn
+    MICROSOFT_SECRET_ID        = aws_secretsmanager_secret.microsoft.arn
     EMAIL_SCANS_QUEUE_URL      = "${local.queue_url}-email-scans"
     PROMPTS_TABLE              = aws_dynamodb_table.prompts.name
     WATCHLIST_CHECKS_QUEUE_URL = module.watchlist_checks.queue_url
@@ -93,7 +94,7 @@ module "email_scans" {
 data "aws_iam_policy_document" "email_scans" {
   source_policy_documents = [
     data.aws_iam_policy_document.bedrock.json,
-    data.aws_iam_policy_document.google.json,
+    data.aws_iam_policy_document.email_sign_in.json,
     data.aws_iam_policy_document.prompts.json,
     data.aws_iam_policy_document.research_papers.json,
   ]
@@ -101,6 +102,12 @@ data "aws_iam_policy_document" "email_scans" {
   statement {
     actions   = ["sqs:SendMessage"]
     resources = [module.watchlist_checks.queue_arn, "arn:aws:sqs:${var.region}:${local.account_id}:${local.name}-email-scans"]
+  }
+
+  # Microsoft gives new credentials at each scan, which are saved for the next one
+  statement {
+    actions   = ["kms:Encrypt"]
+    resources = [local.platform.plugin_keys_kms_arn]
   }
 }
 
@@ -157,18 +164,23 @@ resource "aws_iam_role_policy" "email_scan_schedules" {
   policy = data.aws_iam_policy_document.email_scan_schedules.json
 }
 
-# --- Google sign-in ---
+# --- Google and Microsoft sign-in ---
 
-# The deploy workflow fills this from the GitHub environment's GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
+# The deploy workflow fills these from the GitHub environment's secrets, such as GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
 resource "aws_secretsmanager_secret" "google" {
   name        = "${local.name}-google-sign-in"
   description = "Jimmy's Google client, which users connect Gmail through (client_id and client_secret)"
 }
 
-data "aws_iam_policy_document" "google" {
+resource "aws_secretsmanager_secret" "microsoft" {
+  name        = "${local.name}-microsoft-sign-in"
+  description = "Jimmy's Microsoft client, which users connect Outlook through (client_id and client_secret)"
+}
+
+data "aws_iam_policy_document" "email_sign_in" {
   statement {
     actions   = ["secretsmanager:GetSecretValue"]
-    resources = [aws_secretsmanager_secret.google.arn]
+    resources = [aws_secretsmanager_secret.google.arn, aws_secretsmanager_secret.microsoft.arn]
   }
 }
 
