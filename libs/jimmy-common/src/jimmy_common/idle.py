@@ -10,7 +10,7 @@ from threading import Lock
 
 import boto3
 
-IDLE_SECONDS = 15 * 60
+IDLE_SECONDS = 90 * 60
 CHECK_SECONDS = 60
 
 log = logging.getLogger(__name__)

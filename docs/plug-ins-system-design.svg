@@ -428,7 +428,7 @@
 <text x="740.0" y="242.0" font-size="16" text-anchor="middle">ECS</text>
 <text x="740.0" y="263.6" font-size="16" text-anchor="middle">Jimmy API</text>
 <text x="740.0" y="285.2" font-size="16" text-anchor="middle"></text>
-<text x="740.0" y="306.8" font-size="16" text-anchor="middle">Stops after 15 min</text>
+<text x="740.0" y="306.8" font-size="16" text-anchor="middle">Stops after 90 min</text>
 <text x="740.0" y="328.4" font-size="16" text-anchor="middle">with no requests</text>
 <rect x="450.0" y="248.0" width="130.0" height="64.0" fill="#dbeafe" stroke="#6b7280" stroke-width="1.5" rx="10"/>
 <text x="515.0" y="274.4" font-size="16" text-anchor="middle">Lambda</text>

@@ -156,7 +156,7 @@ export interface PortfolioDetails {
 // When running locally, Vite passes /api on to services/api/local.py
 const API_URL = import.meta.env.VITE_API_URL ?? '/api'
 
-// The backend is off when nobody has used it for 15 minutes, and answers 503 while it starts
+// The backend is off when nobody has used it for 90 minutes, and answers 503 while it starts
 const RETRY_MS = 3_000
 const GIVE_UP_MS = 180_000
 
