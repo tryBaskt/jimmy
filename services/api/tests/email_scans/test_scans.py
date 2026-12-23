@@ -101,6 +101,18 @@ def test_saves_attached_papers_and_checks_them_against_the_watchlist(
     assert listed["last_scanned_at"]
 
 
+def test_a_paper_links_to_the_email_it_was_saved_from(ana, account, receive, run_scan, make_pdf):
+    receive("18c2f", ("Copper.pdf", make_pdf("Copper outlook")))
+    run_scan()
+    receive("18c30", ("Copper again.pdf", make_pdf("Copper outlook")), hours_ago=0)
+    run_scan()
+    [paper] = ana.get("/research-papers").json()
+    assert ana.get(f"/research-papers/{paper['id']}/source").json() == {
+        "type": "EMAIL",
+        "url": "https://mail.google.com/mail/?authuser=ana%40example.com#all/18c2f",
+    }
+
+
 def test_the_users_model_picks_the_links_to_open(account, receive, run_scan, links, make_pdf, llm):
     receive("1", html='<a href="https://a.test/home">Home</a> <a href="https://a.test/cava">CAVA: Buy</a>')
     links.pages["https://a.test/cava"] = make_pdf("CAVA")

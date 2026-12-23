@@ -47,6 +47,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `POST /research-papers` | Checks that the uploaded file is a research paper, then saves it. Answers 400 with a reason if it isn't one or can't be read, 404 if nothing was uploaded, 409 if the user already has it, and 502 if it can't be checked; nothing is saved in any of those cases. |
 | `GET /research-papers` | Lists the user's papers, newest first, each with the ideas it matches by at least 50%, and the portfolios it scores at least 70 for |
 | `GET /research-papers/{id}/checks` | How well the paper fits each portfolio and matches each idea, best first |
+| `GET /research-papers/{id}/source` | A link to the email the paper came from, in Gmail, or one that downloads the PDF if the user uploaded it. The download link works for an hour. |
 | `GET /portfolios` | Lists the user's portfolios, each with the latest month it has a statement for |
 | `POST /portfolios` | Makes a portfolio with a name (up to 60 characters). Answers 409 if the user already has one with that name. |
 | `GET /portfolios/{id}` | The latest profile, every month's decisions, and the statements, with a link to each PDF that works for an hour |

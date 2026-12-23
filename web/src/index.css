@@ -324,11 +324,11 @@ button.paper:hover {
   color: var(--muted);
 }
 
-dialog.results {
+dialog.research-paper-detail {
   width: min(760px, calc(100% - 32px));
 }
 
-.results-header {
+.research-paper-detail-header {
   position: sticky;
   top: 0;
   display: flex;
@@ -339,10 +339,17 @@ dialog.results {
   background: #fff;
 }
 
-.results-header h2 {
+.research-paper-detail-header h2 {
   min-width: 0;
   padding-top: 9px;
   overflow-wrap: anywhere;
+}
+
+.research-paper-detail-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 16px;
+  align-items: center;
 }
 
 .page-problem {
@@ -896,8 +903,19 @@ button.link {
     font-size: 16px;
   }
 
+  /* The link and Close go above the name, which needs the full width */
+  .research-paper-detail-header {
+    flex-direction: column-reverse;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .research-paper-detail-actions {
+    justify-content: flex-end;
+  }
+
   /* Stays on screen while scrolling, so a long name is cut to leave room for the results */
-  .results-header h2 {
+  .research-paper-detail-header h2 {
     display: -webkit-box;
     overflow: hidden;
     font-size: 17px;

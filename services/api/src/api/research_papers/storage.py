@@ -3,12 +3,15 @@ once."""
 
 import json
 import os
+from urllib.parse import quote
 from uuid import UUID, uuid4
 
 from api import uploads
 from api.uploads import UploadNotFound
 
 __all__ = ["UploadNotFound"]
+
+LINK_SECONDS = 60 * 60
 
 
 def create_upload_link(user_id: str, upload_id: UUID) -> dict:
@@ -38,6 +41,16 @@ def read_pdf(key: str) -> bytes:
 
 def read_pages(key: str) -> list[str]:
     return json.loads(uploads.s3().get_object(Bucket=_bucket(), Key=_text_key(key))["Body"].read())
+
+
+def create_download_link(key: str, file_name: str) -> str:
+    """An address that downloads the PDF under its own name, for an hour."""
+    disposition = f"attachment; filename*=UTF-8''{quote(file_name, safe='')}"
+    return uploads.s3().generate_presigned_url(
+        "get_object",
+        Params={"Bucket": _bucket(), "Key": key, "ResponseContentDisposition": disposition},
+        ExpiresIn=LINK_SECONDS,
+    )
 
 
 def delete_paper(key: str) -> None:

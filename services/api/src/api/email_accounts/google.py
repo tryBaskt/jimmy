@@ -7,7 +7,7 @@ import time
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import boto3
 import httpx
@@ -87,6 +87,11 @@ class Mailbox:
             received_at=datetime.fromtimestamp(int(answer["internalDate"]) / 1000, UTC),
             raw=base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)),
         )
+
+
+def link_to_email(address: str, message_id: str) -> str:
+    """Opens the email in Gmail, in the right account if the user is signed in to several."""
+    return f"https://mail.google.com/mail/?{urlencode({'authuser': address})}#all/{quote(message_id, safe='')}"
 
 
 def _client() -> dict:
