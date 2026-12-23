@@ -26,6 +26,15 @@ def mark_needs_sign_in(conn: psycopg.Connection, account_id: UUID) -> None:
     )
 
 
+def save_credentials(conn: psycopg.Connection, account: dict, encrypted: bytes) -> None:
+    """Replace the ones the scan started with, unless the user removed the account or signed in again meanwhile."""
+    conn.execute(
+        "UPDATE email_accounts SET encrypted_credentials = %s, updated_at = now()"
+        " WHERE id = %s AND encrypted_credentials = %s",
+        (encrypted, account["id"], account["encrypted_credentials"]),
+    )
+
+
 def start(conn: psycopg.Connection, account_id: UUID) -> bool:
     """Add a scan of the time since the last finished one. False if one is unfinished."""
     # The emails an unfinished scan saved are only kept for a day

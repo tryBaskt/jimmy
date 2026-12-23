@@ -12,7 +12,8 @@ from uuid import UUID
 from botocore.exceptions import BotoCoreError, ClientError
 
 from api import kimi, pdf, sqs
-from api.email_accounts import google
+from api.email_accounts import PROVIDERS
+from api.email_accounts.shared import EmailUnavailable, SignInRefused
 from api.email_scans import saved_emails, scans
 from api.email_scans.download import NoPdf, SiteDown, download_pdf
 from api.email_scans.find_links import find_links
@@ -30,7 +31,7 @@ AT_ONCE = 8
 SPARE_SECONDS = 5 * 60
 
 # These can pass by waiting, so the scan tries again
-TEMPORARY = (*llm_access.TEMPORARY, google.GoogleUnavailable, kimi.KimiUnavailable, BotoCoreError, ClientError)
+TEMPORARY = (*llm_access.TEMPORARY, EmailUnavailable, kimi.KimiUnavailable, BotoCoreError, ClientError)
 # Every email would fail the same way
 KEY_PROBLEMS = tuple(error for error in llm_access.ERRORS if error not in llm_access.TEMPORARY)
 
@@ -93,10 +94,10 @@ def scan(account_id: UUID, tries: int = 1, out_of_time: Callable[[], bool] = lam
             scans.release(conn, current["id"])
         _send([({"email_account_id": str(account_id)}, account["user_id"])])
         return
-    except google.SignInRefused:
+    except SignInRefused:
         with db.connect() as conn:
             scans.mark_needs_sign_in(conn, account_id)
-            scans.fail(conn, account_id, "Google sign-in expired.")
+            scans.fail(conn, account_id, f"{PROVIDERS[account['provider']].COMPANY} sign-in expired.")
         return
     except (llm_access.NoKey, *KEY_PROBLEMS) as error:
         _fail(account_id, llm_access.ERRORS.get(type(error), "The user has no key."))
@@ -152,7 +153,11 @@ def _fail(account_id: UUID, error: str) -> None:
 def _fetch(account: dict, current: dict, out_of_time: Callable[[], bool]) -> int:
     """Save the new emails to S3. Returns how many there are."""
     credentials = keys.decrypt(account["encrypted_credentials"], account["user_id"], account["provider"])
-    mailbox = google.Mailbox(credentials)
+    mailbox = PROVIDERS[account["provider"]].Mailbox(credentials)
+    if mailbox.credentials != credentials:
+        encrypted = keys.encrypt(mailbox.credentials, account["user_id"], account["provider"])
+        with db.connect() as conn:
+            scans.save_credentials(conn, account, encrypted)
     saved = set(saved_emails.list_ids(current["id"]))
 
     def fetch(message_id: str) -> None:

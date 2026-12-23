@@ -26,8 +26,15 @@ aws cloudformation deploy --stack-name jimmy-dev2-github-deploy --template-file 
 Run the same command again after changing that file, before merging anything that needs the change. It also holds the limit on
 what any service may be allowed to do, so a service that needs a new kind of AWS access needs it added there too.
 
-The GitHub environment needs three secrets: `AWS_ACCOUNT_ID`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET` (dev2 has them). In the
-Google Cloud console, that client must allow the redirect address `<website>/plug-ins`. Then merge to `dev2`.
+The GitHub environment needs five secrets, or the deploy fails:
+
+- `AWS_ACCOUNT_ID`.
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, from the Google Cloud console.
+- `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET`, from an app registered in Microsoft Entra for "Any Entra ID Tenant + Personal
+  Microsoft accounts", with the delegated Microsoft Graph permissions `User.Read`, `Mail.Read`, and `offline_access`. Its client secret
+  expires after 2 years at most. Replace it before then, or Outlook stops working.
+
+Both clients must allow the redirect address `<website>/plug-ins` (a Web one, at Microsoft). Then merge to `dev2`.
 
 ## Add a service
 

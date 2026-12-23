@@ -13,7 +13,8 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from api import sqs
-from api.email_accounts import google, schedules
+from api.email_accounts import PROVIDERS, schedules
+from api.email_accounts.shared import EmailUnavailable, SignInRefused
 from api.email_scans import scans
 from jimmy_common import db, keys
 from jimmy_common.service import UserId
@@ -22,7 +23,7 @@ router = APIRouter(prefix="/email-accounts")
 
 SIGN_IN_SECONDS = 15 * 60
 
-Provider = Literal["GMAIL"]
+Provider = Literal["GMAIL", "OUTLOOK"]
 
 
 class Account(BaseModel):
@@ -77,18 +78,19 @@ def list_accounts(user_id: UserId) -> list[Account]:
 @router.post("/sign-in-link")
 def create_sign_in_link(body: SignIn, user_id: UserId) -> SignInLink:
     """Where to send the user to connect an account, or to sign in to one again."""
-    return SignInLink(url=google.sign_in_url(_make_state(user_id, body.provider)))
+    return SignInLink(url=PROVIDERS[body.provider].sign_in_url(_make_state(user_id, body.provider)))
 
 
 @router.post("", status_code=204)
 def connect_account(body: FinishedSignIn, user_id: UserId) -> None:
     provider = _read_state(user_id, body.state)
+    company = PROVIDERS[provider].COMPANY
     try:
-        email, credentials = google.finish_sign_in(body.code)
-    except google.SignInRefused:
-        raise HTTPException(400, "Google didn't give permission to read this account's email")
-    except google.GoogleUnavailable:
-        raise HTTPException(502, "Couldn't reach Google")
+        email, credentials = PROVIDERS[provider].finish_sign_in(body.code)
+    except SignInRefused:
+        raise HTTPException(400, f"{company} didn't give permission to read this account's email")
+    except EmailUnavailable:
+        raise HTTPException(502, f"Couldn't reach {company}")
     encrypted = keys.encrypt(credentials, user_id, provider)
     with db.connect() as conn:
         conn.execute(
@@ -135,13 +137,15 @@ def scan_now(user_id: UserId) -> None:
     """Scan all of the user's accounts without waiting for their schedules. One that's being scanned already is left alone."""
     with db.connect() as conn:
         accounts = conn.execute(
-            "SELECT id, status, scan_since FROM email_accounts WHERE user_id = %s AND status <> 'INACTIVE'", (user_id,)
+            "SELECT id, provider, status, scan_since FROM email_accounts WHERE user_id = %s AND status <> 'INACTIVE'",
+            (user_id,),
         ).fetchall()
         if not any(account["scan_since"] for account in accounts):
-            raise HTTPException(409, "Connect Gmail, and add an Anthropic or OpenAI key, in Plug-ins first.")
+            raise HTTPException(409, "Connect Gmail or Outlook, and add an Anthropic or OpenAI key, in Plug-ins first.")
         active = [account["id"] for account in accounts if account["status"] == "ACTIVE"]
         if not active:
-            raise HTTPException(409, "Your Google sign-in expired. Sign in again in Plug-ins.")
+            companies = " and ".join(sorted({PROVIDERS[account["provider"]].COMPANY for account in accounts}))
+            raise HTTPException(409, f"Your {companies} sign-in expired. Sign in again in Plug-ins.")
         started = [id for id in active if scans.start(conn, id)]
         # Inside the transaction, so no scan is left waiting if the queue is down
         sqs.send(os.environ["EMAIL_SCANS_QUEUE_URL"], [({"email_account_id": str(id)}, user_id) for id in started])

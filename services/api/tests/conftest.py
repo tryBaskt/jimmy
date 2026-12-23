@@ -2,8 +2,11 @@ import base64
 import io
 import json
 import os
+import re
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
+from urllib.parse import unquote
 
 import boto3
 import httpx
@@ -71,9 +74,10 @@ def client(monkeypatch):
         boto3.client("scheduler").create_schedule_group(Name="scans")
         monkeypatch.setenv("SCAN_SCHEDULE_GROUP", "scans")
         monkeypatch.setenv("SCAN_SCHEDULE_ROLE_ARN", "arn:aws:iam::123456789012:role/scans")
-        google = json.dumps({"client_id": "jimmy", "client_secret": "made-up"})
-        boto3.client("secretsmanager").create_secret(Name="google", SecretString=google)
-        monkeypatch.setenv("GOOGLE_SECRET_ID", "google")
+        for company in ("google", "microsoft"):
+            sign_in = json.dumps({"client_id": "jimmy", "client_secret": "made-up"})
+            boto3.client("secretsmanager").create_secret(Name=company, SecretString=sign_in)
+            monkeypatch.setenv(f"{company.upper()}_SECRET_ID", company)
         monkeypatch.setenv("WEB_URL", "https://jimmy.test")
         from api.main import app
 
@@ -335,19 +339,37 @@ def add_paper(ana, kimi, make_pdf):
 
 
 @pytest.fixture
-def google(monkeypatch):
-    """Stands in for Google's sign-in and Gmail. `emails` holds what's in the mailbox: when each came, and its content."""
+def providers(monkeypatch):
+    """Stands in for the internet for email accounts. The fakes below add themselves, by host."""
 
-    class Google:
+    class Providers(dict):
         HTTPError = httpx.HTTPError
         Response = httpx.Response
 
+        def post(self, url, data, timeout):
+            return self[httpx.URL(url).host].post(url, data)
+
+        def get(self, url, params, headers, timeout):
+            return self[httpx.URL(url).host].get(url, params, headers)
+
+    fake = Providers()
+    fake.waits = []
+    monkeypatch.setattr("api.email_accounts.shared.httpx", fake)
+    monkeypatch.setattr("api.email_accounts.shared.time.sleep", fake.waits.append)
+    return fake
+
+
+@pytest.fixture
+def google(providers):
+    """Stands in for Google's sign-in and Gmail. `emails` holds what's in the mailbox: when each came, and its content."""
+
+    class Google:
         def __init__(self):
             self.address, self.scope = "ana@example.com", "https://www.googleapis.com/auth/gmail.readonly"
             self.token_answer = None  # a (status, body) to answer instead of tokens
             self.emails, self.reads, self.fail_reads = {}, [], 0
 
-        def post(self, url, data, timeout):
+        def post(self, url, data):
             assert (url, data["client_id"], data["client_secret"]) == (
                 "https://oauth2.googleapis.com/token",
                 "jimmy",
@@ -364,7 +386,7 @@ def google(monkeypatch):
                 assert data["refresh_token"] == f"refresh {self.address}"
             return httpx.Response(200, json=tokens)
 
-        def get(self, url, params, headers, timeout):
+        def get(self, url, params, headers):
             assert headers == {"authorization": "Bearer access"}
             path = url.removeprefix("https://gmail.googleapis.com/gmail/v1/users/me")
             if path == "/profile":
@@ -385,19 +407,96 @@ def google(monkeypatch):
             return httpx.Response(200, json={"internalDate": milliseconds, "raw": encoded})
 
     fake = Google()
-    monkeypatch.setattr("api.email_accounts.google.httpx", fake)
-    monkeypatch.setattr("api.email_accounts.google.time.sleep", lambda _: None)
+    providers |= {"oauth2.googleapis.com": fake, "gmail.googleapis.com": fake}
     return fake
 
 
 @pytest.fixture
-def connect(client, google):
-    """Connects a Gmail account the way the web app does."""
+def microsoft(providers):
+    """Stands in for Microsoft's sign-in and Graph. `emails` is like Google's, and `folders` says where the ones that
+    aren't in the inbox are."""
 
-    def connect(address="ana@example.com", user="ana"):
+    class Microsoft:
+        def __init__(self):
+            self.address = "ana@example.com"
+            self.scope = "https://graph.microsoft.com/Mail.Read https://graph.microsoft.com/User.Read"
+            self.profile = None  # to answer instead of the address
+            self.token_answer = None
+            self.refresh_token, self.refreshes = "", 0
+            self.emails, self.folders, self.reads = {}, {}, []
+            self.read_answers = []  # to answer instead of an email
+
+        def post(self, url, data):
+            assert (url, data["client_id"], data["client_secret"], data["scope"]) == (
+                "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+                "jimmy",
+                "made-up",
+                "offline_access User.Read Mail.Read",
+            )
+            if self.token_answer:
+                status, body = self.token_answer
+                return httpx.Response(status, json=body)
+            if data["grant_type"] == "authorization_code":
+                assert (data["code"], data["redirect_uri"]) == ("good", "https://jimmy.test/plug-ins")
+            else:
+                # Stricter than Microsoft, which still takes the old one for a while
+                assert data["refresh_token"] == self.refresh_token
+            self.refreshes += 1
+            self.refresh_token = f"refresh {self.refreshes}"
+            tokens = {"access_token": "access", "scope": self.scope, "refresh_token": self.refresh_token}
+            return httpx.Response(200, json=tokens)
+
+        def get(self, url, params, headers):
+            assert headers["authorization"] == "Bearer access"
+            url = httpx.URL(url)
+            path = url.raw_path.decode().partition("?")[0].removeprefix("/v1.0/me")
+            if not path:
+                profile = self.profile or {"mail": self.address, "userPrincipalName": "ana@example.onmicrosoft.com"}
+                return httpx.Response(200, json=profile)
+            assert headers["prefer"] == 'IdType="ImmutableId"'
+            if path.startswith("/mailFolders/"):
+                return httpx.Response(200, json={"id": path.removeprefix("/mailFolders/")})
+            if path == "/messages":
+                return httpx.Response(200, json=self.list(url, params))
+            id = unquote(path.removeprefix("/messages/").removesuffix("/$value"))
+            self.reads.append(id)
+            if self.read_answers:
+                return self.read_answers.pop(0)
+            return httpx.Response(200, content=self.emails[id][1]) if id in self.emails else httpx.Response(404)
+
+        def list(self, url, params):
+            """Two pages, like Google's. The link to the second already has the search in it."""
+            start = int(url.params.get("$skip", 0))
+            assert (params is None) == bool(start)
+            search = params["$filter"] if params else url.params["$filter"]
+            first, last = re.fullmatch(r"receivedDateTime ge (\S+Z) and receivedDateTime lt (\S+Z)", search).groups()
+            found = [
+                {
+                    "id": id,
+                    "receivedDateTime": received_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "isDraft": self.folders.get(id) == "drafts",
+                    "parentFolderId": self.folders.get(id, "inbox"),
+                }
+                for id, (received_at, _) in self.emails.items()
+                if datetime.fromisoformat(first) <= received_at < datetime.fromisoformat(last)
+            ]
+            next_page = httpx.URL(url, params={"$filter": search, "$skip": start + 2})
+            more = {"@odata.nextLink": str(next_page)} if start + 2 < len(found) else {}
+            return {"value": found[start : start + 2], **more}
+
+    fake = Microsoft()
+    providers |= {"login.microsoftonline.com": fake, "graph.microsoft.com": fake}
+    return fake
+
+
+@pytest.fixture
+def connect(client, request):
+    """Connects an email account the way the web app does."""
+
+    def connect(address="ana@example.com", user="ana", provider="GMAIL"):
         headers = {"x-user-id": user}
-        google.address = address
-        url = client.post("/email-accounts/sign-in-link", json={"provider": "GMAIL"}, headers=headers).json()["url"]
+        request.getfixturevalue({"GMAIL": "google", "OUTLOOK": "microsoft"}[provider]).address = address
+        url = client.post("/email-accounts/sign-in-link", json={"provider": provider}, headers=headers).json()["url"]
         state = httpx.URL(url).params["state"]
         return client.post("/email-accounts", json={"code": "good", "state": state}, headers=headers)
 

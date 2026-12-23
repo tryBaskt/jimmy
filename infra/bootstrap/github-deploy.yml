@@ -87,7 +87,9 @@ Resources:
                 iam:PassedToService: scheduler.amazonaws.com
           - Effect: Allow
             Action: secretsmanager:GetSecretValue
-            Resource: !Sub arn:aws:secretsmanager:*:${AWS::AccountId}:secret:jimmy-${Environment}-google-sign-in-*
+            Resource:
+              - !Sub arn:aws:secretsmanager:*:${AWS::AccountId}:secret:jimmy-${Environment}-google-sign-in-*
+              - !Sub arn:aws:secretsmanager:*:${AWS::AccountId}:secret:jimmy-${Environment}-microsoft-sign-in-*
           - Effect: Allow
             Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
             Resource:

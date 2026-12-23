@@ -577,24 +577,24 @@ button.remove:hover {
   text-decoration: underline;
 }
 
-.gmail {
+.email-dialog {
   display: grid;
   gap: 8px;
   padding: 28px;
 }
 
-.gmail-header {
+.email-dialog-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
 }
 
-.gmail-add {
+.email-dialog-add {
   justify-self: start;
   margin-top: 4px;
 }
 
-.gmail-note {
+.email-dialog-note {
   margin-top: 12px;
   padding: 12px 14px;
   border-radius: 6px;

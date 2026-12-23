@@ -4,6 +4,7 @@ import {
   removeEmailAccount,
   setScanFrequency,
   type EmailAccount,
+  type EmailProvider,
   type Plugin,
   type ScanFrequency,
 } from '../api'
@@ -18,12 +19,19 @@ const FREQUENCIES: Record<ScanFrequency, string> = {
   MONTHLY: 'Monthly',
 }
 
+/** Where the sign-in started, since the providers all send the user back to the same page */
+export const SIGN_IN_KEY = 'email-sign-in'
+
 interface Props {
   plugin: Plugin
+  provider: EmailProvider
+  /** Whose sign-in it is */
+  company: string
+  /** Only this provider's */
   accounts: EmailAccount[]
   /** Whether the user has an Anthropic or OpenAI key, which reads the emails */
   hasKey: boolean
-  /** The user is back from Google, and the account is being added */
+  /** The user is back from signing in, and the account is being added */
   connecting: boolean
   /** Why the account wasn't added */
   connectError: string
@@ -31,7 +39,8 @@ interface Props {
   onClosed: () => void
 }
 
-export function GmailDialog({ plugin, accounts, hasKey, connecting, connectError, onChange, onClosed }: Props) {
+export function EmailDialog(props: Props) {
+  const { plugin, provider, company, accounts, hasKey, connecting, connectError, onChange, onClosed } = props
   const dialog = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -51,7 +60,11 @@ export function GmailDialog({ plugin, accounts, hasKey, connecting, connectError
   }
 
   const signIn = () =>
-    run(async () => window.location.assign(await getSignInLink()), "Google's sign-in didn't open. Try again.")
+    run(async () => {
+      const link = await getSignInLink(provider)
+      sessionStorage.setItem(SIGN_IN_KEY, plugin.id)
+      window.location.assign(link)
+    }, `${company}'s sign-in didn't open. Try again.`)
 
   const remove = (account: EmailAccount) =>
     run(async () => {
@@ -64,7 +77,7 @@ export function GmailDialog({ plugin, accounts, hasKey, connecting, connectError
     onChange(accounts.map((account) => ({ ...account, scan_frequency: frequency })))
     run(async () => {
       try {
-        await setScanFrequency(frequency)
+        await setScanFrequency(provider, frequency)
       } catch (e) {
         onChange(before)
         throw e
@@ -77,15 +90,15 @@ export function GmailDialog({ plugin, accounts, hasKey, connecting, connectError
   }
 
   return (
-    <dialog ref={dialog} className="wide" aria-labelledby="gmail-title" onClose={onClosed} onMouseDown={closeOnBackdrop}>
-      <div className="gmail">
-        <div className="gmail-header">
+    <dialog ref={dialog} className="wide" aria-labelledby="email-title" onClose={onClosed} onMouseDown={closeOnBackdrop}>
+      <div className="email-dialog">
+        <div className="email-dialog-header">
           <Logo plugin={plugin} />
           <button className="secondary" onClick={() => dialog.current?.close()}>
             Close
           </button>
         </div>
-        <h2 id="gmail-title">Gmail</h2>
+        <h2 id="email-title">{plugin.name}</h2>
         {accounts.length > 0 && (
           <ul className="accounts">
             {accounts.map((account) => (
@@ -93,7 +106,7 @@ export function GmailDialog({ plugin, accounts, hasKey, connecting, connectError
                 <div>
                   {account.email}
                   {account.status === 'NEEDS_SIGN_IN' ? (
-                    <small className="error">Google sign-in expired</small>
+                    <small className="error">{company} sign-in expired</small>
                   ) : (
                     <small>{account.last_scanned_at ? `Last scanned ${when(account.last_scanned_at)}` : 'Not scanned yet'}</small>
                   )}
@@ -111,11 +124,11 @@ export function GmailDialog({ plugin, accounts, hasKey, connecting, connectError
           </ul>
         )}
         <button
-          className={accounts.length ? 'secondary gmail-add' : 'gmail-add'}
+          className={accounts.length ? 'secondary email-dialog-add' : 'email-dialog-add'}
           disabled={busy || connecting}
           onClick={signIn}
         >
-          {connecting ? 'Connecting…' : accounts.length ? 'Add Gmail account' : 'Connect Gmail'}
+          {connecting ? 'Connecting…' : accounts.length ? `Add ${plugin.name} account` : `Connect ${plugin.name}`}
         </button>
         {error && (
           <p className="error" role="alert">
@@ -137,7 +150,7 @@ export function GmailDialog({ plugin, accounts, hasKey, connecting, connectError
                 </option>
               ))}
             </select>
-            {!hasKey && <p className="gmail-note">Scans start once you add an Anthropic or OpenAI key.</p>}
+            {!hasKey && <p className="email-dialog-note">Scans start once you add an Anthropic or OpenAI key.</p>}
           </>
         )}
       </div>
