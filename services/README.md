@@ -96,8 +96,11 @@ leaves out dated copies, and models from before GPT-4o, which can't answer in th
 
 **Background jobs** must run inside `with idle.busy():`, or the service can shut down in the middle of one.
 
-**To change a table**, add the next numbered file in `api/src/api/migrations/`; it runs when the service
-starts. Never edit one that has been deployed.
+**To change a table**, add the next numbered file in `api/src/api/migrations/`. Each deploy runs the
+new ones in a Lambda (`migrate.py`) before anything moves to the new version, and stops there if one fails. The service also runs them
+when it starts, which is how it happens locally. The old version keeps running for a moment on the new tables, so don't remove
+anything it still uses. Files are split into statements at each semicolon, so functions written with `$$` won't work. Never edit a file
+that has been deployed.
 
 **To add a plug-in:**
 
