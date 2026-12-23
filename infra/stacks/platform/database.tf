@@ -1,4 +1,4 @@
-# Aurora Serverless v2. Pauses after 5 minutes without connections, and takes about 15 seconds to wake up.
+# Aurora Serverless v2. Pauses after 90 minutes without connections, and takes about 15 seconds to wake up.
 
 resource "aws_db_subnet_group" "main" {
   name       = local.name
@@ -24,7 +24,7 @@ resource "aws_rds_cluster" "main" {
   serverlessv2_scaling_configuration {
     min_capacity             = 0
     max_capacity             = var.database_max_acu
-    seconds_until_auto_pause = 300
+    seconds_until_auto_pause = 90 * 60
   }
 }
 

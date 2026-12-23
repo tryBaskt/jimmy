@@ -14,6 +14,7 @@ Terraform for Jimmy, deployed only by GitHub Actions. The branch is the environm
 | `bootstrap/` | What GitHub Actions needs before its first deploy |
 
 Services start at 0 tasks. The Lambda starts one on the first request, and it stops itself after 90 idle minutes.
+The database pauses after 90 minutes without connections, and takes about 15 seconds to wake up.
 
 ## First deploy of an environment
 
