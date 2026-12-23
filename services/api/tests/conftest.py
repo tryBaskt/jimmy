@@ -192,7 +192,7 @@ def kimi(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def provider(monkeypatch):
-    """Stands in for Anthropic, OpenAI, and Bigdata.com. Set `answer` to a status code or an error,
+    """Stands in for Anthropic, OpenAI, Bigdata.com, and Finnhub. Set `answer` to a status code or an error,
     or `answers` to give one provider its own. `models` is what each one lists."""
 
     class Provider:

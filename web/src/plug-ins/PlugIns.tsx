@@ -21,6 +21,7 @@ const KEY_FORMATS: Record<string, { isKey: (key: string) => boolean; hint: strin
     hint: 'OpenAI keys start with sk-, but not sk-ant-.',
   },
   bigdata: { isKey: (key) => !key.startsWith('sk-'), hint: 'Copy the whole key from your Bigdata.com account.' },
+  finnhub: { isKey: (key) => !key.startsWith('sk-'), hint: 'Copy the whole key from your Finnhub dashboard.' },
 }
 
 export function PlugIns() {

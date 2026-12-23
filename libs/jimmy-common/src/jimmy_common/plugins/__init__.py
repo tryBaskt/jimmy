@@ -6,21 +6,29 @@ For an LLM provider, that request is its list of models, and the file also has:
 - `has_model`, which says if a model is this provider's
 - `ask`, which sends text, and a PDF if there is one, to a model and returns JSON in the format asked for
 
-Bigdata.com's has `search`, which finds news.
+Bigdata.com's has `search`, which finds news. Finnhub's has `TOOLS`, the lookups a model can choose to make.
 """
 
 import logging
 
 import httpx
 
-from jimmy_common.plugins import anthropic, bigdata, openai
-from jimmy_common.plugins.errors import KeyRejected, ModelUnavailable, OutOfCredit, ProviderUnavailable, RateLimited
+from jimmy_common.plugins import anthropic, bigdata, finnhub, openai
+from jimmy_common.plugins.errors import (
+    KeyRejected,
+    ModelUnavailable,
+    NotInPlan,
+    OutOfCredit,
+    ProviderUnavailable,
+    RateLimited,
+)
 from jimmy_common.plugins.models import Model
 
 __all__ = [
     "KeyRejected",
     "Model",
     "ModelUnavailable",
+    "NotInPlan",
     "OutOfCredit",
     "ProviderUnavailable",
     "RateLimited",
@@ -29,7 +37,7 @@ __all__ = [
 log = logging.getLogger(__name__)
 
 # By plug-in id, the same as in the plugins table
-PLUGINS = {"anthropic": anthropic, "bigdata": bigdata, "openai": openai}
+PLUGINS = {"anthropic": anthropic, "bigdata": bigdata, "finnhub": finnhub, "openai": openai}
 LLM_PLUGINS = [plugin_id for plugin_id, plugin in PLUGINS.items() if hasattr(plugin, "read_models")]
 
 
