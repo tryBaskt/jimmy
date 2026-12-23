@@ -1,5 +1,5 @@
-# Updates the tables on each deploy, before anything runs the new version. The Lambda runs a function from the API
-# service's image, and uses the database through the Data API.
+# Updates the tables, and adds the first version of new prompts, on each deploy, before anything runs the new version.
+# The Lambda runs a function from the API service's image, and uses the database through the Data API.
 
 locals {
   # The new version, once its tables are ready. Whatever uses this waits for them, and stays on the old version if
@@ -32,6 +32,7 @@ resource "aws_lambda_function" "migrations" {
       DB_CLUSTER_ARN = local.platform.database_cluster_arn
       DB_SECRET_ARN  = local.platform.database_secret_arn
       PGDATABASE     = local.platform.database_name
+      PROMPTS_TABLE  = aws_dynamodb_table.prompts.name
     }
   }
 
@@ -73,6 +74,11 @@ data "aws_iam_policy_document" "migrations" {
   statement {
     actions   = ["secretsmanager:GetSecretValue"]
     resources = [local.platform.database_secret_arn]
+  }
+
+  statement {
+    actions   = ["dynamodb:PutItem"]
+    resources = [aws_dynamodb_table.prompts.arn]
   }
 }
 

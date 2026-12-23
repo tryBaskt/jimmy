@@ -17,11 +17,12 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `plugins/` | The plug-in requests, and what a user's saved keys give access to (`llm_access.py`) |
 | `watchlist/` | The watchlist requests, and the check that names an idea (`idea_check.py`) |
 | `research_papers/` | The paper requests, the files in S3 (`storage.py`), the check that a file is a research paper (`paper_check.py`), finding papers the user already has (`duplicates.py`), keeping only quotes that are really in a paper (`quotes.py`), and the steps that add one (`intake.py`) |
-| `watchlist_checks/` | Papers compared with ideas: the table (`checks.py`), the model's instructions (`compare.py`), and the Lambda that runs these and the portfolio checks (`worker.py`) |
-| `portfolio_checks/` | Papers judged against portfolios: the table (`checks.py`), and the model's instructions (`interest.py`) |
+| `watchlist_checks/` | Papers compared with ideas: the table (`checks.py`), the question for the model (`compare.py`), and the Lambda that runs these and the portfolio checks (`worker.py`) |
+| `portfolio_checks/` | Papers judged against portfolios: the table (`checks.py`), and the question for the model (`interest.py`) |
 | `email_accounts/` | The email account requests, Google's sign-in and Gmail (`google.py`), and when each account is scanned (`schedules.py`) |
 | `email_scans/` | Research papers from email: the tables (`scans.py`), reading an email (`parse.py`), the links to open (`find_links.py`), opening them (`download.py`), emails kept for retries (`saved_emails.py`), and the Lambda (`worker.py`) |
-| `portfolios/` | The portfolio requests, the uploads and statements (`reports.py` for the tables, `storage.py` for the files), what a model reads in one (`statement.py`), the arithmetic (`calculate.py`), the prompts (`prompts.py`) and their answers (`answers.py`), what counts as evidence (`facts.py`), the steps as LangGraph graphs (`reading.py` for one statement, `workflow.py` for a profile, and `decisions.py` for one month's changes), the profiles in DynamoDB (`profiles.py`), and the Lambda (`worker.py`) |
+| `portfolios/` | The portfolio requests, the uploads and statements (`reports.py` for the tables, `storage.py` for the files), what a model reads in one (`statement.py`), the arithmetic (`calculate.py`), the traits in each profile (`traits.py`), the models' answers (`answers.py`), what counts as evidence (`facts.py`), the steps as LangGraph graphs (`reading.py` for one statement, `workflow.py` for a profile, and `decisions.py` for one month's changes), the profiles in DynamoDB (`profiles.py`), and the Lambda (`worker.py`) |
+| `prompts/` | The prompts: loading them from DynamoDB (`store.py`), the command that changes one (`publish.py`), and the first version of each (`first_versions/`) |
 | `migrations/` | The tables |
 
 `kimi.py`, `pdf.py`, `sqs.py`, and `uploads.py` are outside them because several folders use them.
@@ -55,7 +56,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 The test is a free request that only reads (`key_check` in each plug-in's file). It shows that a key works, not that the account has
 credit left.
 
-**Kimi K3** on Bedrock checks and names ideas, and checks that uploads are research papers. The instructions are in `idea_check.py`
+**Kimi K3** on Bedrock checks and names ideas, and checks that uploads are research papers. The code is in `idea_check.py`
 and `paper_check.py`. That goes on Jimmy's AWS bill, not the user's key.
 
 **Watchlist checks** compare each paper with each idea, using the idea's own model and the user's key. Adding a paper or an idea adds
@@ -89,7 +90,7 @@ the meaningful changes. Then a model works out the likely reasons and writes the
 news up to 3 times for each month, only for meaningful changes. Without one, it carries on without news. Positions and trades
 are deleted once the profile is written. Statements are read side by side, but a portfolio's profiles are written one at a time,
 because each builds on the ones before. The model first checks that each file is a monthly report. Anything else, such as a
-yearly statement, is skipped, and so is a file that can't be read. The steps are in [docs/portfolio-prompts.md](../docs/portfolio-prompts.md). Raise `PROMPT_VERSION` in `prompts.py` whenever a prompt changes.
+yearly statement, is skipped, and so is a file that can't be read. The steps are in [docs/portfolio-prompts.md](../docs/portfolio-prompts.md).
 
 Anthropic lists only LLMs, with names. OpenAI lists every kind of model with no type, so `openai.py` picks the LLMs by their id and
 leaves out dated copies, and models from before GPT-4o, which can't answer in the format the checks need. If OpenAI starts naming models differently, update the patterns there.
@@ -101,6 +102,27 @@ new ones in a Lambda (`migrate.py`) before anything moves to the new version, an
 when it starts, which is how it happens locally. The old version keeps running for a moment on the new tables, so don't remove
 anything it still uses. Files are split into statements at each semicolon, so functions written with `$$` won't work. Never edit a file
 that has been deployed.
+
+**To change a prompt**, publish a new version. The newest one is always live, within a minute, and without a deploy. This saves the
+live version of `explain_portfolio_decision` to a file:
+
+```bash
+AWS_PROFILE=siby_baskt AWS_DEFAULT_REGION=us-east-1 .venv/bin/python -m api.prompts.publish dev2 explain_portfolio_decision > explain_portfolio_decision.md
+```
+
+Once you've edited it, this publishes it:
+
+```bash
+AWS_PROFILE=siby_baskt AWS_DEFAULT_REGION=us-east-1 .venv/bin/python -m api.prompts.publish dev2 explain_portfolio_decision explain_portfolio_decision.md --note "What changed, and why"
+```
+
+The prompts are listed in `store.py`, with the placeholders, such as `{max_quotes}`, that each one must have. Versions never change, so
+to go back to an old one, publish its text again. The format of an answer is in the code, so a prompt that needs a new field needs a
+deploy too. Each idea, paper, check, statement, and profile is saved with the versions of the prompts behind it, in `prompt_versions`.
+Older ones don't have it.
+
+**To add a prompt**, list it in `store.py`, and add its text to `first_versions/`. The next deploy adds it to the table as version 1.
+Changing that file later does nothing where it has been deployed.
 
 **To add a plug-in:**
 

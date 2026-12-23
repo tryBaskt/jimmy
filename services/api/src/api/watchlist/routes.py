@@ -5,10 +5,12 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
+from psycopg.types.json import Jsonb
 from pydantic import AfterValidator, BaseModel, StringConstraints
 
 from api import kimi
 from api.plugins import llm_access
+from api.prompts import store
 from api.watchlist import idea_check
 from api.watchlist_checks import checks, worker
 from jimmy_common import db
@@ -63,17 +65,25 @@ def add_idea(body: NewIdea, user_id: UserId) -> Idea:
             raise HTTPException(502, "Couldn't check the model")
         raise HTTPException(409, "The user's keys can't use this model right now")
     try:
-        name = name.result()
+        name, prompt_versions = name.result()
     except idea_check.NotAnIdea as refusal:
         raise HTTPException(400, str(refusal))
-    except kimi.KimiUnavailable:
+    except kimi.KimiUnavailable, store.PromptUnavailable:
         raise HTTPException(502, "Couldn't check the idea")
     with db.connect() as conn:
         checks.lock_user(conn, user_id)
         idea = conn.execute(
-            "INSERT INTO research_watchlist (user_id, name, description, counts, does_not_count, llm_model)"
-            f" VALUES (%s, %s, %s, %s, %s, %s) RETURNING {COLUMNS}",
-            (user_id, name, body.description, body.counts, body.does_not_count, body.llm_model),
+            "INSERT INTO research_watchlist (user_id, name, description, counts, does_not_count, llm_model, prompt_versions)"
+            f" VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING {COLUMNS}",
+            (
+                user_id,
+                name,
+                body.description,
+                body.counts,
+                body.does_not_count,
+                body.llm_model,
+                Jsonb(prompt_versions),
+            ),
         ).fetchone()
         checks.add_for_idea(conn, user_id, idea["id"])
     worker.send_waiting()

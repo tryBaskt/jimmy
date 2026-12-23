@@ -15,7 +15,7 @@ IDEA = {"idea": "Copper shortage", "counts": None, "does_not_count": None}
 
 
 @pytest.fixture
-def ask(monkeypatch):
+def ask(client, monkeypatch):
     """Sets what the model answers, and returns what `compare` makes of it."""
 
     def ask(**changes):

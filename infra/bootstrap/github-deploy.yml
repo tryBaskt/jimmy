@@ -100,7 +100,9 @@ Resources:
               - !Sub arn:aws:s3:::jimmy-${Environment}-portfolio-reports
           - Effect: Allow
             Action: [dynamodb:PutItem, dynamodb:Query]
-            Resource: !Sub arn:aws:dynamodb:*:${AWS::AccountId}:table/jimmy-${Environment}-portfolio-profiles
+            Resource:
+              - !Sub arn:aws:dynamodb:*:${AWS::AccountId}:table/jimmy-${Environment}-portfolio-profiles
+              - !Sub arn:aws:dynamodb:*:${AWS::AccountId}:table/jimmy-${Environment}-prompts
           - Effect: Allow
             Action:
               - ecr:GetAuthorizationToken

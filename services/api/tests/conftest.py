@@ -14,6 +14,8 @@ from fake_data_api import FakeDataApi
 from fastapi.testclient import TestClient
 from moto import mock_aws
 
+from api.prompts import store
+
 
 @pytest.fixture(scope="session", autouse=True)
 def database(tmp_path_factory):
@@ -63,6 +65,21 @@ def client(monkeypatch):
                 {"AttributeName": "created_at", "AttributeType": "S"},
             ],
         )
+        monkeypatch.setenv("PROMPTS_TABLE", "prompts")
+        boto3.client("dynamodb").create_table(
+            TableName="prompts",
+            BillingMode="PAY_PER_REQUEST",
+            KeySchema=[
+                {"AttributeName": "prompt_id", "KeyType": "HASH"},
+                {"AttributeName": "version", "KeyType": "RANGE"},
+            ],
+            AttributeDefinitions=[
+                {"AttributeName": "prompt_id", "AttributeType": "S"},
+                {"AttributeName": "version", "AttributeType": "N"},
+            ],
+        )
+        store._cache.clear()
+        store.add_first_versions()
         for name in ("WATCHLIST_CHECKS", "EMAIL_SCANS", "PORTFOLIO_REPORTS"):
             url = sqs.create_queue(QueueName=name)["QueueUrl"]
             arn = sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]

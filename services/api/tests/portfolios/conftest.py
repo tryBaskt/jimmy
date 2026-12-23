@@ -7,8 +7,10 @@ import pytest
 from made_up import ABOUT, OCTOBER, SEPTEMBER
 
 from api import pdf
-from api.portfolio_checks import interest
-from api.portfolios import prompts, worker
+from api.portfolios import worker
+from api.portfolios.traits import TRAITS
+from api.prompts import store
+from api.research_papers.quotes import MAX_QUOTES
 
 
 @pytest.fixture
@@ -35,13 +37,15 @@ def model(llm):
         def __call__(self, body):
             instructions, content = body["system"], body["messages"][0]["content"]
             text = content if isinstance(content, str) else content[1]["text"]
+            read = store.load("read_monthly_statement").text
+            traits = "\n".join(f"- {name}: {meaning}" for name, meaning in TRAITS.items())
             step = {
-                prompts.READ: "read",
-                prompts.READ_AGAIN: "read again",
-                prompts.DESCRIBE: "describe",
-                prompts.EXPLAIN: "explain",
-                prompts.WRITE_PROFILE: "write",
-                interest.INSTRUCTIONS: "interest",
+                read: "read",
+                store.load("reread_monthly_statement").fill(read_monthly_statement=read): "read again",
+                store.load("describe_new_holdings").text: "describe",
+                store.load("explain_portfolio_decision").text: "explain",
+                store.load("write_portfolio_profile").fill(traits=traits): "write",
+                store.load("score_paper_to_portfolio").fill(max_quotes=MAX_QUOTES): "interest",
             }.get(instructions, "group")
             parts = [part.split("\n") for part in text.split("\n\n")]
             data = {part[0][1:-1]: json.loads(part[1]) for part in parts if len(part) == 3}
@@ -80,7 +84,7 @@ def model(llm):
                 "confidence": "HIGH",
                 "change": "More gold.",
             }
-            traits = [{"trait": name, **good, **self.traits.get(name, {})} for name in prompts.TRAITS]
+            traits = [{"trait": name, **good, **self.traits.get(name, {})} for name in TRAITS]
             return {"summary": "You like oil.", "traits": traits}
 
     llm.answer = Model()

@@ -116,7 +116,8 @@ def test_the_users_model_picks_the_links_to_open(account, receive, run_scan, lin
 def test_records_why_papers_were_not_saved(account, receive, run_scan, links, make_pdf, llm, kimi, monkeypatch):
     def check(name, pages):
         if "Invoice" in pages[0]:
-            raise worker.paper_check.NotResearch("This is an invoice.")
+            raise worker.paper_check.NotResearch("This is an invoice.", {})
+        return {}
 
     monkeypatch.setattr(worker.paper_check, "check_paper", check)
     same = make_pdf("Same")
@@ -315,3 +316,28 @@ def test_links_to_a_site_that_is_down_are_tried_daily_for_3_days(
     run_scan(retry_links=True)
     assert papers()[1] == ("Two.pdf", "FAILED", "The site answered 503.")
     assert len(llm.calls) == 1
+
+
+def test_the_prompt_versions_behind_each_paper(account, receive, run_scan, links, make_pdf, llm, kimi):
+    def answer(body):
+        asked = json.loads(body["messages"][0]["content"])
+        return {"papers": [{"link": 1, "title": "Linked"}]} if "links" in asked else {"same_paper": "YES"}
+
+    llm.answer = answer
+    receive("1", ("Attached.pdf", make_pdf("One")))
+    run_scan()
+    receive("2", html='<a href="https://a.test/1">Two</a>', hours_ago=10 / 3600)
+    links.pages["https://a.test/1"] = make_pdf("Two")
+    run_scan()
+    kimi.answer = {"is_research": False, "reason": "This is an invoice."}
+    receive("3", ("Invoice.pdf", make_pdf("Three")), hours_ago=10 / 3600)
+    run_scan()
+    assert rows("SELECT file_name, status, prompt_versions FROM email_papers ORDER BY file_name") == [
+        ("Attached.pdf", "SAVED", {"check_is_research_paper": 1}),
+        ("Invoice.pdf", "NOT_RESEARCH", {"check_is_research_paper": 1}),
+        (
+            "Linked.pdf",
+            "DUPLICATE",
+            {"find_research_links_in_email": 1, "check_is_research_paper": 1, "check_possible_duplicate": 1},
+        ),
+    ]
