@@ -7,7 +7,7 @@ import { saveUser } from './api'
 import { PlugIns } from './plug-ins/PlugIns'
 import { Portfolio } from './portfolios/Portfolio'
 import { Portfolios } from './portfolios/Portfolios'
-import { ResearchPapers } from './ResearchPapers'
+import { ResearchPapers } from './research-papers/ResearchPapers'
 import { Watchlist } from './Watchlist'
 
 export function App() {

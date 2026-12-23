@@ -1,0 +1,91 @@
+import { useEffect, useState } from 'react'
+import { listPapers, type Paper } from '../api'
+import { ResearchPaperDetail } from './ResearchPaperDetail'
+import { ScanEmail } from './ScanEmail'
+import { Upload } from './Upload'
+
+// The longest name a tile shows. ResearchPaperDetail shows all of it.
+const MAX_NAME = 50
+// How often to look for new results while papers are being checked
+const REFRESH_MS = 3_000
+
+export function ResearchPapers() {
+  const [papers, setPapers] = useState<Paper[]>([])
+  const [failed, setFailed] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
+  // Why a paper wasn't added, or email wasn't scanned
+  const [problem, setProblem] = useState('')
+
+  const load = () => {
+    setFailed(false)
+    listPapers().then(setPapers, () => setFailed(true))
+  }
+  useEffect(load, [])
+
+  useEffect(() => {
+    if (!papers.some((paper) => paper.checks.pending)) return
+    const timer = setTimeout(load, REFRESH_MS)
+    return () => clearTimeout(timer)
+  }, [papers])
+
+  const open = papers.find((paper) => paper.id === openId)
+
+  return (
+    <>
+      <div className="page-header">
+        <h1>Research papers</h1>
+        <div className="page-actions">
+          <ScanEmail onProblem={setProblem} onProgress={load} />
+          <Upload
+            onProblem={setProblem}
+            onAdded={(paper) => {
+              setPapers((current) => [paper, ...current])
+              load()
+            }}
+          />
+        </div>
+      </div>
+      {problem && (
+        <p className="error page-problem" role="alert">
+          {problem}
+        </p>
+      )}
+      {failed && (
+        <div className="status" role="alert">
+          <p>Your research papers didn't load.</p>
+          <button onClick={load}>Try again</button>
+        </div>
+      )}
+      <ul className="papers">
+        {papers.map((paper) => (
+          <li key={paper.id}>
+            <button className="paper" aria-haspopup="dialog" onClick={() => setOpenId(paper.id)}>
+              <span className="paper-name">{shorten(paper.file_name)}</span>
+              {paper.portfolios.map((name) => (
+                <span key={name} className="paper-portfolio">
+                  Fits {name}
+                </span>
+              ))}
+              {paper.matches.map((match) => (
+                <span key={match.idea_name} className="paper-match">
+                  <span>{match.idea_name}</span> <b>{match.match_pct}%</b>
+                </span>
+              ))}
+              <span className="paper-date">
+                {new Date(paper.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {open && <ResearchPaperDetail paper={open} onClosed={() => setOpenId(null)} />}
+    </>
+  )
+}
+
+/** Cuts a long name after a whole word, or mid-word if it's one very long word. */
+function shorten(name: string) {
+  if (name.length <= MAX_NAME) return name
+  const cut = name.slice(0, MAX_NAME)
+  return `${cut.replace(/[\s,_-]+[^\s,_-]*$/, '') || cut}…`
+}

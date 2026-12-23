@@ -14,8 +14,8 @@ can use, and those fill the dropdown for a new idea. The rest of the page doesn'
 LLM keys, the button says "Add LLM keys", or "Saved Keys are Invalid" if none of them work, and leads to Plug-ins. The API checks
 and names each new idea: if it's refused, the reason shows under it, and if not, its name writes itself out on the page.
 
-Research papers is a grid of the papers a user has uploaded, each with the portfolios it fits, and the watchlist ideas it matches by at least 50%. Picking a PDF (up to 25 MB) sends it straight to S3, and then the API checks
-that it's a research paper: if not, the page says why and nothing is saved. Clicking a paper opens a window that shows how well
+Research papers (`src/research-papers/`) is a grid of the papers a user has uploaded, each with the portfolios it fits, and the watchlist ideas it matches by at least 50%. Picking a PDF (up to 25 MB) sends it straight to S3, and then the API checks
+that it's a research paper: if not, the page says why and nothing is saved. Clicking a paper opens a window (`ResearchPaperDetail`) that shows how well
 it fits each portfolio and matches each watchlist idea, with quotes. Users with a connected email account also have a Scan email button, which looks for new papers right away. While checks are running, the page asks for new results every 3 seconds.
 
 Portfolios (`src/portfolios/`) is a grid of the user's portfolios. Clicking one opens its page (`/portfolios/<id>`), with three tabs: Profile
