@@ -9,6 +9,10 @@ class OutOfCredit(Exception):
     """The user's account has no credit left, or has reached its spending limit."""
 
 
+class NotInPlan(Exception):
+    """The key works, but the user's plan with the provider doesn't include this."""
+
+
 class RateLimited(Exception):
     """The user's account has made too many requests, or sent too much text, for now."""
 

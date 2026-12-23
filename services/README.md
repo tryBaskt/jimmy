@@ -57,6 +57,9 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 The test is a free request that only reads (`key_check` in each plug-in's file). It shows that a key works, not that the account has
 credit left.
 
+**Finnhub** has lookups that a model can choose to make: a company's SEC filings, financial statements, and earnings. They are in
+`TOOLS` in `plugins/finnhub.py`, each with its description and parameters for the model (`plugins/tools.py`). Nothing uses them yet.
+
 **Kimi K3** on Bedrock checks and names ideas, and checks that uploads are research papers. The code is in `idea_check.py`
 and `paper_check.py`. That goes on Jimmy's AWS bill, not the user's key.
 
@@ -128,7 +131,7 @@ Changing that file later does nothing where it has been deployed.
 
 **To add a plug-in:**
 
-1. Add its file to `plugins/` in `jimmy-common`, and list it in `PLUGINS` there. An LLM provider also needs `read_models`, `has_model`, and `ask`.
+1. Add its file to `plugins/` in `jimmy-common`, and list it in `PLUGINS` there. An LLM provider also needs `read_models`, `has_model`, and `ask`. One with lookups for a model needs `TOOLS`.
 2. Add its row to the `plugins` table with a new migration.
 3. Add its logo to `web/public/logos/`.
 

@@ -22,7 +22,7 @@ def shown(client, user_id="ana"):
 
 
 def test_lists_the_plugins(client):
-    assert shown(client) == {"anthropic": None, "openai": None, "bigdata": None, "gmail": None}
+    assert shown(client) == {"anthropic": None, "openai": None, "bigdata": None, "gmail": None, "finnhub": None}
 
 
 def test_saved_key_is_encrypted_and_only_its_ending_comes_back(client):

@@ -1,7 +1,7 @@
 # Jimmy
 
 AI research platform for portfolio managers, being rebuilt from the ground up. So far, users can sign up, plug in their
-own Anthropic, OpenAI, and Bigdata.com accounts, keep a watchlist of ideas, and check research papers against it. The papers are
+own Anthropic, OpenAI, Bigdata.com, and Finnhub accounts, keep a watchlist of ideas, and check research papers against it. The papers are
 uploaded, or found in the user's Gmail. They can also upload a portfolio's monthly statements, and get a profile of how they invest.
 Papers that fit how a portfolio is run are highlighted.
 
