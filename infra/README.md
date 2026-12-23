@@ -13,7 +13,7 @@ Terraform for Jimmy, deployed only by GitHub Actions. The branch is the environm
 | `modules/queue-worker` | An SQS queue, and the Lambda that works through it. It runs from the service's image, outside the network, and uses the database through Aurora's Data API. |
 | `bootstrap/` | What GitHub Actions needs before its first deploy |
 
-Services start at 0 tasks. The Lambda starts one on the first request, and it stops itself after 15 idle minutes.
+Services start at 0 tasks. The Lambda starts one on the first request, and it stops itself after 90 idle minutes.
 
 ## First deploy of an environment
 

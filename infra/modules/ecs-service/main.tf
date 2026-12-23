@@ -1,5 +1,5 @@
 # One backend service on Fargate. It starts at 0 tasks: the gateway Lambda starts it on the first request, and the
-# service sets itself back to 0 after 15 idle minutes.
+# service sets itself back to 0 after 90 idle minutes.
 #
 # Every service can reach the database, encrypt and decrypt plug-in keys, and stop itself. Anything more goes in
 # `extra_policy_json`.
