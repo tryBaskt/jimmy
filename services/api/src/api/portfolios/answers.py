@@ -7,8 +7,8 @@ from pydantic import BaseModel, ValidationError
 
 from api.plugins import llm_access
 from api.portfolios.profiles import Confidence
-from api.portfolios.prompts import TRAITS
 from api.portfolios.statement import Account
+from api.portfolios.traits import TRAITS
 from jimmy_common import plugins
 
 Region = Literal[

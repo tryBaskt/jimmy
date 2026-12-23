@@ -10,6 +10,7 @@ from pydantic import BaseModel, StringConstraints
 from api import kimi, pdf
 from api.plugins import llm_access
 from api.portfolio_checks import checks as portfolio_checks
+from api.prompts import store
 from api.research_papers import intake, paper_check, storage
 from api.watchlist_checks import checks, worker
 from jimmy_common import db, plugins
@@ -78,12 +79,12 @@ def add_paper(body: NewPaper, user_id: UserId) -> Paper:
     try:
         # The gateway gives up after 24 seconds, so there's only time for one quick try at comparing it with others
         model = _research_model(user_id)
-        paper_id = intake.add(user_id, body.file_name, file, model, timeout=COMPARE_SECONDS, retries=0)
+        paper_id, _ = intake.add(user_id, body.file_name, file, model, timeout=COMPARE_SECONDS, retries=0)
     except intake.Duplicate:
         raise HTTPException(409, "The user already has this paper")
     except (pdf.Unreadable, paper_check.NotResearch) as refusal:
         raise HTTPException(400, str(refusal))
-    except kimi.KimiUnavailable:
+    except kimi.KimiUnavailable, store.PromptUnavailable:
         raise HTTPException(502, "Couldn't check the paper")
     finally:
         storage.delete_upload(user_id, body.upload_id)

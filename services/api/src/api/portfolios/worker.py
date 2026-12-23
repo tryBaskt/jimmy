@@ -12,8 +12,9 @@ from uuid import UUID
 from api import sqs
 from api.plugins import llm_access
 from api.portfolio_checks import checks as portfolio_checks
-from api.portfolios import profiles, prompts, reports, storage
+from api.portfolios import profiles, reports, storage
 from api.portfolios.statement import Statement, find_problems, month_of
+from api.prompts.store import Versions
 from api.watchlist_checks import checks as watchlist_checks
 from api.watchlist_checks import worker as paper_checks
 from jimmy_common import db, plugins
@@ -71,25 +72,28 @@ def read_report(report_id: UUID, tries: int = 1) -> None:
         with db.connect() as conn:
             reports.release_report(conn, report_id)
 
-    found, problem = _try(lambda: _read(report), tries, release)
+    prompt_versions: Versions = {}
+    found, problem = _try(lambda: _read(report, prompt_versions), tries, release)
     with db.connect() as conn:
         if found:
             problems = find_problems(found)
             problem = f"Doesn't add up: {', and '.join(problems)}." if problems else None
-            reports.finish_report(conn, report_id, "DONE", month_of(found), problem)
+            reports.finish_report(conn, report_id, "DONE", month_of(found), problem, prompt_versions)
         else:
-            reports.finish_report(conn, report_id, "FAILED", None, problem)
+            reports.finish_report(conn, report_id, "FAILED", None, problem, prompt_versions)
     send_waiting()
 
 
-def _read(report: dict) -> Statement:
+def _read(report: dict, prompt_versions: Versions) -> Statement:
+    """Fills `prompt_versions` with the prompts it used, also when the file is refused."""
     from api.portfolios import reading  # slow to load, and the API doesn't need it
 
-    found = reading.run(_model(report["user_id"]), storage.read_report(report["s3_key"]))
-    if not found:
+    result = reading.run(_model(report["user_id"]), storage.read_report(report["s3_key"]))
+    prompt_versions |= result.prompt_versions
+    if not result.statement:
         raise NotMonthlyReport
-    storage.save_reading(report["id"], found.model_dump_json())
-    return found
+    storage.save_reading(report["id"], result.statement.model_dump_json())
+    return result.statement
 
 
 def write_profile(portfolio_id: UUID, tries: int = 1) -> None:
@@ -139,7 +143,7 @@ def _write(portfolio_id: UUID, upload: dict, report_ids: list[UUID]) -> None:
         upload_id=upload["id"],
         report_month=result.month,
         months_covered=result.months_covered,
-        prompt_version=prompts.PROMPT_VERSION,
+        prompt_versions=result.prompt_versions,
         llm_model=model.model,
         profile=result.profile,
     )

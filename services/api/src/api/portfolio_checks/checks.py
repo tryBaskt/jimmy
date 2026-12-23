@@ -7,6 +7,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
+from api.prompts.store import Versions
 from api.research_papers.quotes import Quote
 
 # A paper is highlighted for the portfolios it scores at least this much for
@@ -20,6 +21,7 @@ class Result(BaseModel):
     evidence: list[Quote]
     profile_created_at: str
     llm_model: str
+    prompt_versions: Versions
 
 
 class Check(BaseModel):
@@ -127,7 +129,7 @@ def save_result(conn: psycopg.Connection, check_id: UUID, result: Result) -> Non
         """
         UPDATE portfolio_checks
         SET status = 'DONE', score = %s, traits = %s, explanation = %s, evidence = %s,
-            profile_created_at = %s::timestamptz, llm_model = %s, updated_at = now()
+            profile_created_at = %s::timestamptz, llm_model = %s, prompt_versions = %s, updated_at = now()
         WHERE id = %s AND status = 'PENDING'
         """,
         (
@@ -137,6 +139,7 @@ def save_result(conn: psycopg.Connection, check_id: UUID, result: Result) -> Non
             Jsonb([quote.model_dump() for quote in result.evidence]),
             result.profile_created_at,
             result.llm_model,
+            Jsonb(result.prompt_versions),
             check_id,
         ),
     )
