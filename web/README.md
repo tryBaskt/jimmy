@@ -16,7 +16,7 @@ and names each new idea: if it's refused, the reason shows under it, and if not,
 
 Research papers (`src/research-papers/`) is a grid of the papers a user has uploaded, each with the portfolios it fits, and the watchlist ideas it matches by at least 50%. Picking a PDF (up to 25 MB) sends it straight to S3, and then the API checks
 that it's a research paper: if not, the page says why and nothing is saved. Clicking a paper opens a window (`ResearchPaperDetail`) that shows how well
-it fits each portfolio and matches each watchlist idea, with quotes. Users with a connected email account also have a Scan email button, which looks for new papers right away. While checks are running, the page asks for new results every 3 seconds.
+it fits each portfolio and matches each watchlist idea, with quotes. At its top right is a link to the email the paper came from, or to download the PDF if it was uploaded. Users with a connected email account also have a Scan email button, which looks for new papers right away. While checks are running, the page asks for new results every 3 seconds.
 
 Portfolios (`src/portfolios/`) is a grid of the user's portfolios. Clicking one opens its page (`/portfolios/<id>`), with three tabs: Profile
 says how the user invests, with the evidence for each finding, Decisions explains each month's meaningful changes, and

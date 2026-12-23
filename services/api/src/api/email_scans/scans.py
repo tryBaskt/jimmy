@@ -110,6 +110,18 @@ def list_papers(conn: psycopg.Connection, account_id: UUID, message_id: str) -> 
     ).fetchall()
 
 
+def find_email(conn: psycopg.Connection, paper_id: UUID) -> dict | None:
+    """The email a saved paper came from. None if the user uploaded it."""
+    return conn.execute(
+        """
+        SELECT a.email, e.message_id
+        FROM email_papers e JOIN email_accounts a ON a.id = e.email_account_id
+        WHERE e.research_paper_id = %s AND e.status = 'SAVED'
+        """,
+        (paper_id,),
+    ).fetchone()
+
+
 def add_papers(
     conn: psycopg.Connection,
     account_id: UUID,

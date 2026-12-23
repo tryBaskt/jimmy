@@ -1,13 +1,15 @@
 """The research papers users upload, and how well each one fits their portfolios and watchlist."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, StringConstraints
 
 from api import kimi, pdf
+from api.email_accounts import google
+from api.email_scans import scans
 from api.plugins import llm_access
 from api.portfolio_checks import checks as portfolio_checks
 from api.prompts import store
@@ -62,6 +64,11 @@ class CheckResults(BaseModel):
     ideas: list[checks.Check]
 
 
+class Source(BaseModel):
+    type: Literal["EMAIL", "UPLOAD"]
+    url: str  # opens the email, or downloads the PDF
+
+
 @router.post("/upload-link")
 def create_upload_link(user_id: UserId) -> UploadLink:
     upload_id = uuid4()
@@ -108,6 +115,21 @@ def list_checks(paper_id: UUID, user_id: UserId) -> CheckResults:
         return CheckResults(
             portfolios=portfolio_checks.list_for_paper(conn, paper_id), ideas=checks.list_for_paper(conn, paper_id)
         )
+
+
+@router.get("/{paper_id}/source")
+def get_source(paper_id: UUID, user_id: UserId) -> Source:
+    """A link to the email the paper came from, or to download it if the user uploaded it."""
+    with db.connect() as conn:
+        paper = conn.execute(
+            "SELECT file_name, s3_key FROM research_papers WHERE id = %s AND user_id = %s", (paper_id, user_id)
+        ).fetchone()
+        if not paper:
+            raise HTTPException(404, "No such paper")
+        email = scans.find_email(conn, paper_id)
+    if email:
+        return Source(type="EMAIL", url=google.link_to_email(email["email"], email["message_id"]))
+    return Source(type="UPLOAD", url=storage.create_download_link(paper["s3_key"], paper["file_name"]))
 
 
 def _research_model(user_id: str) -> llm_access.ResearchModel | None:

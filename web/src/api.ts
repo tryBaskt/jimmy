@@ -65,6 +65,12 @@ export interface Paper {
   matches: { idea_name: string; match_pct: number }[]
 }
 
+/** Where a paper came from. The link opens the email, or downloads the PDF for an hour. */
+export interface PaperSource {
+  type: 'EMAIL' | 'UPLOAD'
+  url: string
+}
+
 export type Direction = 'SUPPORTS' | 'CONTRADICTS' | 'MIXED'
 
 /** How well a paper matches one watchlist idea. The result is null until the check is done. */
@@ -266,6 +272,9 @@ export const addPaper = async (uploadId: string, fileName: string): Promise<Pape
 
 export const listChecks = async (paperId: string): Promise<CheckResults> =>
   (await request('GET', `/research-papers/${paperId}/checks`)).json()
+
+export const getPaperSource = async (paperId: string): Promise<PaperSource> =>
+  (await request('GET', `/research-papers/${paperId}/source`)).json()
 
 export const listPortfolios = async (): Promise<PortfolioSummary[]> => (await request('GET', '/portfolios')).json()
 

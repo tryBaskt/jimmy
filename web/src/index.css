@@ -345,6 +345,13 @@ dialog.research-paper-detail {
   overflow-wrap: anywhere;
 }
 
+.research-paper-detail-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 16px;
+  align-items: center;
+}
+
 .page-problem {
   margin-top: 16px;
   overflow-wrap: anywhere;
@@ -894,6 +901,17 @@ button.link {
 
   .paper-name {
     font-size: 16px;
+  }
+
+  /* The link and Close go above the name, which needs the full width */
+  .research-paper-detail-header {
+    flex-direction: column-reverse;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .research-paper-detail-actions {
+    justify-content: flex-end;
   }
 
   /* Stays on screen while scrolling, so a long name is cut to leave room for the results */

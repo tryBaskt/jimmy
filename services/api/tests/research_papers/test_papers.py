@@ -1,4 +1,5 @@
 import json
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import boto3
@@ -50,6 +51,16 @@ def test_adds_a_research_paper(ana, add_paper, kimi):
     text, pdf = sorted(files())
     assert (text.startswith("papers/ana/"), pdf) == (True, text.removesuffix(".json") + ".pdf")
     assert storage.read_pages(pdf) == ["Copper outlook", "Deficit in 2027"]
+
+
+def test_an_uploaded_paper_links_to_its_download(ana, add_paper):
+    paper = add_paper(name="Köpfer, 2027.pdf").json()
+    source = ana.get(f"/research-papers/{paper['id']}/source").json()
+    url = urlsplit(source["url"])
+    assert (source["type"], url.path.removeprefix("/")) == ("UPLOAD", next(f for f in files() if f.endswith(".pdf")))
+    query = parse_qs(url.query)
+    assert query["response-content-disposition"] == ["attachment; filename*=UTF-8''K%C3%B6pfer%2C%202027.pdf"]
+    assert ana.get(f"/research-papers/{paper['id']}/source", headers={"x-user-id": "ben"}).status_code == 404
 
 
 def test_a_refused_paper_leaves_nothing_behind_and_says_why(ana, add_paper):
