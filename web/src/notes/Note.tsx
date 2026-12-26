@@ -16,6 +16,7 @@ import {
 } from '../api'
 import { apply, listTexts } from './edits'
 import { WORD } from './Notes'
+import ReadingDot from './ReadingDot'
 
 // How long the user stops typing before the note is saved and the agent reads what's new
 const PAUSE_MS = 3_000
@@ -157,6 +158,7 @@ function OpenNote({ note, file }: Opened) {
           // It can't be saved if it didn't open: that would replace the file with an empty one
           onReady={(ready) => !ready.snapshot().openFailure && setEditor(ready)}
         />
+        {editor && agent.judging.length > 0 && <ReadingDot editor={editor} reading={agent.judging} />}
       </div>
       <aside className="note-comments" aria-label="Comments">
         {saveFailed && (
@@ -193,7 +195,7 @@ function OpenNote({ note, file }: Opened) {
 }
 
 function Comment({
-  comment: { paragraph, comment, edits, passage },
+  comment: { comment, edits, passage },
   onShow,
   onAnswer,
 }: {
@@ -202,16 +204,13 @@ function Comment({
   onAnswer: (status: 'ACCEPTED' | 'DISMISSED') => void
 }) {
   return (
-    <li>
-      <button className="link" onClick={onShow}>
-        {paragraph}
-      </button>
+    <li tabIndex={0} onClick={onShow} onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && onShow()}>
       {comment && <p>{comment}</p>}
       {edits.map((edit) => (
         <blockquote key={edit.old_text}>{edit.new_text || <del>{edit.old_text}</del>}</blockquote>
       ))}
       {passage && <blockquote>{passage}</blockquote>}
-      <div className="dialog-actions">
+      <div className="dialog-actions" onClick={(e) => e.stopPropagation()}>
         {(edits.length > 0 || passage) && <button onClick={() => onAnswer('ACCEPTED')}>Accept</button>}
         <button className="secondary" onClick={() => onAnswer('DISMISSED')}>
           Dismiss
@@ -319,9 +318,15 @@ function useAgent(
   const known = useRef(new Set<string>())
   // The ones it's judging now
   const sent = useRef<string[]>([])
+  const [judging, setJudging] = useState<string[]>([])
   const reading = useRef(false)
   const socket = useRef<WebSocket | null>(null)
   const left = useRef(false)
+
+  const setSent = (texts: string[]) => {
+    sent.current = texts
+    setJudging(texts)
+  }
 
   useEffect(() => {
     if (editor) known.current = new Set(listTexts(editor))
@@ -340,6 +345,7 @@ function useAgent(
     if (left.current) return
     setComments(comments)
     reading.current = agent_reading
+    if (!agent_reading) setSent([])
   }
 
   // It only connects when there's something to wait for, so that an open page doesn't keep the backend on
@@ -354,7 +360,7 @@ function useAgent(
       setProblem(message.problem ? `The agent couldn't read your changes. ${message.problem}` : '')
       // Sent again with the next change
       if (message.problem) for (const text of sent.current) known.current.delete(text)
-      sent.current = []
+      setSent([])
       refresh().catch(() => {})
     }
     opened.onclose = () => {
@@ -378,20 +384,22 @@ function useAgent(
     const fresh = texts.flatMap((text, i) => (text.trim() && !known.current.has(text) ? [i] : []))
     const added = fresh.map((i) => texts[i])
     for (const text of added) known.current.add(text)
+    if (added.length) setSent([...sent.current, ...added])
     try {
       if (added.length) await connect().catch(() => {})
       if (added.length) reading.current = true
-      sent.current.push(...added)
       await readNote(note.id, texts, fresh)
       if (!socket.current) catchUp()
     } catch {
       for (const text of added) known.current.delete(text)
+      setSent(sent.current.filter((text) => !added.includes(text)))
       setProblem("The agent couldn't read your changes.")
     }
   }
 
   return {
     read,
+    judging,
     /** Don't judge what the agent wrote itself */
     skip: ({ edits, passage }: NoteComment) => {
       for (const { new_text } of edits) known.current.add(new_text)
