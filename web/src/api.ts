@@ -170,10 +170,12 @@ export interface NoteComment {
   id: string
   /** Its whole text, since paragraphs have no lasting ID in a Word file */
   paragraph: string
+  /** The words in it that the comment is about, or all of it */
+  quote: string
   kind: 'QUESTION' | 'MISTAKE' | 'CHANGE' | 'REQUEST'
   comment: string
-  /** What accepting it changes. An empty new_text removes the paragraph. */
-  edits: { old_text: string; new_text: string }[]
+  /** What accepting it changes, in order. old_text is some words in the paragraph, or all of it, and an empty new_text removes them. */
+  edits: { paragraph: string; old_text: string; new_text: string }[]
   /** What accepting it adds after the paragraph */
   passage: string | null
 }

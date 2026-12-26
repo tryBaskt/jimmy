@@ -1,21 +1,38 @@
 import type { Editor } from '@docx-editor.dev/core'
 import type { NoteComment } from '../api'
 
+/** The paragraph that has this text, or had it when the agent read it */
+export type Find = (text: string) => ReturnType<Editor['getParagraphs']>[number] | undefined
+
 export const listTexts = (editor: Editor) => editor.getParagraphs().map((paragraph) => paragraph.acceptedText)
 
-/** Makes the changes a comment suggests. Returns false, and changes nothing, if the text isn't what the agent read. */
-export function apply(editor: Editor, { paragraph, edits, passage }: NoteComment): boolean {
-  const find = (text: string) => editor.getParagraphs().findIndex((found) => found.acceptedText === text)
-  if (find(paragraph) < 0 || edits.some((edit) => find(edit.old_text) < 0)) return false
+/** Whether what a comment is about, and would change, is still in the note */
+export const isCurrent = ({ paragraph, quote, edits }: NoteComment, find: Find) =>
+  !!find(paragraph)?.acceptedText.includes(quote) &&
+  edits.every((edit) => find(edit.paragraph)?.acceptedText.includes(edit.old_text))
+
+/** Makes the changes a comment suggests. Returns false, and changes nothing, if the words aren't there anymore. */
+export function apply(editor: Editor, comment: NoteComment, find: Find): boolean {
+  if (!isCurrent(comment, find)) return false
+  const position = (text: string) => {
+    const blockId = find(text)?.blockId
+    return editor.getParagraphs().findIndex((paragraph) => paragraph.blockId === blockId)
+  }
   let done = true
   // Before the edits, which can change the paragraph it goes after
-  if (passage) done = addAfter(editor, find(paragraph), passage)
-  for (const edit of edits) {
-    const at = find(edit.old_text)
-    done = (edit.new_text ? replace(editor, at, edit.new_text) : remove(editor, at)) && done
+  if (comment.passage) done = addAfter(editor, position(comment.paragraph), comment.passage)
+  for (const { paragraph, old_text, new_text } of comment.edits) {
+    const at = position(paragraph)
+    const text = editor.getParagraphs()[at]?.acceptedText
+    if (!text?.includes(old_text)) return false
+    const isAll = text === old_text && !new_text
+    done = (isAll ? remove(editor, at) : replace(editor, at, replaceOnce(text, old_text, new_text))) && done
   }
   return done
 }
+
+// A function, since $ has a meaning in a replacement that's a string
+export const replaceOnce = (text: string, old: string, next: string) => text.replace(old, () => next)
 
 /** Only replaces the part that's different, so the rest keeps its formatting. */
 function replace(editor: Editor, at: number, text: string): boolean {

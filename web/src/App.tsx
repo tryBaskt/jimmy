@@ -49,10 +49,10 @@ export function App() {
   return (
     <div className="layout">
       <nav>
+        <NavLink to="/notes">Notes</NavLink>
         <NavLink to="/portfolios">Portfolios</NavLink>
         <NavLink to="/watchlist">Watchlist</NavLink>
         <NavLink to="/research-papers">Research papers</NavLink>
-        <NavLink to="/notes">Notes</NavLink>
         <NavLink to="/plug-ins">Plug-ins</NavLink>
         <button className="log-out" onClick={logOut}>
           Log out

@@ -77,7 +77,7 @@ and `paper_check.py`. That goes on Jimmy's AWS bill, not the user's key.
 **The notes agent** runs on Claude Haiku 5.5 with the user's Anthropic key, each time they pause. It gets the note, the newest profile of
 each portfolio, the watchlist, and the names of the newest 100 papers, and can ask to read up to 2 papers, which takes a second call. It usually says nothing.
 It answers questions, points out mistakes, and suggests changes or new passages when asked. Paragraphs have no lasting ID in a Word file, so
-comments are kept with their paragraph's text.
+comments are kept with their paragraph's text, and the words in it they're about. A paragraph can have several.
 
 **WebSockets** (`sockets.py`) only carry messages to the browser. API Gateway holds the connections, and the gateway Lambda passes each new
 one on to the API with its pass, since API Gateway can't check Cognito logins on a WebSocket. A page that misses a message catches up when it reconnects.

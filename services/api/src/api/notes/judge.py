@@ -16,11 +16,13 @@ MAX_NOTE_CHARS = 60_000
 
 class _Edit(BaseModel):
     paragraph: int
+    old_text: str
     new_text: str
 
 
 class _Verdict(BaseModel):
     paragraph: int
+    quote: str
     reason: str  # before the kind, so that the model thinks first
     finished: bool
     kind: Literal["REQUEST", "QUESTION", "CHANGE", "MISTAKE", "NONE"]
@@ -53,36 +55,47 @@ def judge(model: llm_access.ResearchModel, paragraphs: list[str], new: set[int],
     answer = ask(model, instructions, data, _Answer)
     if wanted := background.read(answer.papers_to_read):
         answer = ask(model, instructions, data | {"papers_read": wanted}, _Answer)
-    comments = {}
-    for verdict in answer.verdicts:
-        if verdict.paragraph - 1 in new and (comment := _comment(verdict, paragraphs)):
-            comments[verdict.paragraph] = comment
-    return Judgement(comments=list(comments.values()), prompt_versions=store.versions(prompt))
+    verdicts = [verdict for verdict in answer.verdicts if verdict.paragraph - 1 in new]
+    comments = [comment for verdict in verdicts if (comment := _comment(verdict, paragraphs))]
+    return Judgement(comments=comments, prompt_versions=store.versions(prompt))
 
 
 def _comment(verdict: _Verdict, paragraphs: list[str]) -> NewComment | None:
     if not verdict.finished or verdict.kind == "NONE":
         return None
-    edits = {}
-    if verdict.kind in ("MISTAKE", "CHANGE"):
-        for edit in verdict.edits:
-            if not 1 <= edit.paragraph <= len(paragraphs):
-                continue
-            old, text = paragraphs[edit.paragraph - 1], " ".join(edit.new_text.split())
-            if old.strip() and text != old:
-                edits[old] = Edit(old_text=old, new_text=text)
+    edits = _edits(verdict.edits, paragraphs) if verdict.kind in ("MISTAKE", "CHANGE") else []
     lines = verdict.passage.splitlines() if verdict.kind == "REQUEST" else []
     passage = "\n".join(line.strip() for line in lines if line.strip())
     text = verdict.comment.strip()
     if not (text or edits or passage):
         return None
+    paragraph, quote = paragraphs[verdict.paragraph - 1], verdict.quote.strip()
     return NewComment(
-        paragraph=paragraphs[verdict.paragraph - 1],
+        paragraph=paragraph,
+        quote=quote if quote and quote in paragraph else paragraph,
         kind=verdict.kind,
         comment=text,
-        edits=list(edits.values()),
+        edits=edits,
         passage=passage or None,
     )
+
+
+def _edits(suggested: list[_Edit], paragraphs: list[str]) -> list[Edit]:
+    """The ones that can be made, one after the other."""
+    edits, now = [], {}
+    for edit in suggested:
+        if not 1 <= edit.paragraph <= len(paragraphs):
+            continue
+        paragraph = paragraphs[edit.paragraph - 1]
+        text = now.get(paragraph, paragraph)
+        old, new = edit.old_text.strip() or text, " ".join(edit.new_text.split())
+        if not text.strip() or old not in text or old == new:
+            continue
+        if not new and old != text:  # along with a space next to it
+            old = next((wider for wider in (f"{old} ", f" {old}") if wider in text), old)
+        now[paragraph] = text.replace(old, new, 1)
+        edits.append(Edit(paragraph=paragraph, old_text=old, new_text=new))
+    return edits
 
 
 def _nearest(paragraphs: list[str], new: set[int]) -> list[int]:

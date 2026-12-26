@@ -16,8 +16,12 @@ NOTE = ["Rates", "What is free cash flow?", "Q3 has 90 days.", ""]
 
 
 def verdict(paragraph, kind="NONE", **changes):
-    empty = {"reason": "Because.", "finished": True, "comment": "", "edits": [], "passage": ""}
+    empty = {"reason": "Because.", "finished": True, "quote": "", "comment": "", "edits": [], "passage": ""}
     return {"paragraph": paragraph, "kind": kind} | empty | changes
+
+
+def edit(paragraph, old_text, new_text):
+    return {"paragraph": paragraph, "old_text": old_text, "new_text": new_text}
 
 
 def answer(*verdicts, papers=()):
@@ -105,12 +109,12 @@ def test_comments_on_what_is_new(ana, note, llm, connect, pages):
     llm.answer = answer(
         verdict(1),
         verdict(2, "QUESTION", comment="Cash from operations, minus capital spending."),
-        verdict(3, "MISTAKE", comment="Q3 has 92 days.", edits=[{"paragraph": 3, "new_text": "Q3 has 92 days."}]),
+        verdict(3, "MISTAKE", comment="Q3 has 92 days.", edits=[edit(3, "90", "92")]),
     )
     question, mistake = read(ana, note)
     assert (question["paragraph"], question["kind"]) == ("What is free cash flow?", "QUESTION")
     assert (question["edits"], question["passage"]) == ([], None)
-    assert mistake["edits"] == [{"old_text": "Q3 has 90 days.", "new_text": "Q3 has 92 days."}]
+    assert mistake["edits"] == [{"paragraph": "Q3 has 90 days.", "old_text": "90", "new_text": "92"}]
 
     [(_, headers, body)] = llm.calls
     assert body["model"] == "claude-haiku-5-5"
@@ -126,7 +130,7 @@ def test_ignores_what_it_should_not_say(ana, note, llm):
     llm.answer = answer(
         verdict(1, "MISTAKE", comment="Not a new paragraph."),
         verdict(2, "QUESTION", comment="Unfinished.", finished=False),
-        verdict(3, "QUESTION", comment="Yes.", passage="Not asked for.", edits=[{"paragraph": 3, "new_text": "x"}]),
+        verdict(3, "QUESTION", comment="Yes.", passage="Not asked for.", edits=[edit(3, "", "x")]),
         verdict(9, "QUESTION", comment="No such paragraph."),
     )
     [comment] = read(ana, note, new=(1, 2))
@@ -135,14 +139,15 @@ def test_ignores_what_it_should_not_say(ana, note, llm):
 
 def test_edits_must_change_a_paragraph_that_is_there(ana, note, llm):
     edits = [
-        {"paragraph": 1, "new_text": ""},
-        {"paragraph": 3, "new_text": "Q3 has 90 days."},
-        {"paragraph": 4, "new_text": "It was empty."},
-        {"paragraph": 9, "new_text": "x"},
+        edit(1, "", ""),
+        edit(3, "90", "90"),
+        edit(3, "91", "92"),
+        edit(4, "", "It was empty."),
+        edit(9, "", "x"),
     ]
     llm.answer = answer(verdict(2, "CHANGE", comment="Removes the heading.", edits=edits))
     [comment] = read(ana, note, new=(1,))
-    assert comment["edits"] == [{"old_text": "Rates", "new_text": ""}]
+    assert comment["edits"] == [{"paragraph": "Rates", "old_text": "Rates", "new_text": ""}]
 
 
 def test_writes_a_passage_when_asked(ana, note, llm):
@@ -186,6 +191,65 @@ def test_judging_a_paragraph_again_replaces_its_comment(ana, note, llm):
     assert [c["comment"] for c in read(ana, note, new=(1,))] == ["Second."]
     llm.answer = answer(verdict(2))
     assert read(ana, note, new=(1,)) == []
+
+
+MIXED = "Is SaaS in my papers? Q3 has 90 days. It ends in October. I think it falls."
+
+
+def comment_on_mixed(client, note, llm):
+    llm.answer = answer(
+        verdict(1, "QUESTION", quote="Is SaaS in my papers?", comment="No."),
+        verdict(1, "MISTAKE", quote="90 days", comment="It has 92.", edits=[edit(1, "90 days", "92 days")]),
+        verdict(
+            1, "MISTAKE", quote="October", comment="It ends in September.", edits=[edit(1, "October", "September")]
+        ),
+    )
+    return read(client, note, [MIXED], [0])
+
+
+def test_several_comments_on_one_paragraph(ana, note, llm):
+    comments = comment_on_mixed(ana, note, llm)
+    assert [c["quote"] for c in comments] == ["Is SaaS in my papers?", "90 days", "October"]
+    assert {c["paragraph"] for c in comments} == {MIXED}
+
+
+def test_a_quote_that_is_not_there_means_the_whole_paragraph(ana, note, llm):
+    llm.answer = answer(verdict(3, "QUESTION", quote="ninety days", comment="Yes."))
+    assert [c["quote"] for c in read(ana, note, new=(2,))] == ["Q3 has 90 days."]
+
+
+def test_accepting_one_keeps_the_others_on_that_paragraph(ana, note, llm):
+    _, days, _ = comment_on_mixed(ana, note, llm)
+    ana.put(f"/notes/{note}/comments/{days['id']}", json={"status": "ACCEPTED"})
+    now = MIXED.replace("90 days", "92 days")
+    question, month = read(ana, note, [now], [])
+    assert (question["paragraph"], question["quote"]) == (now, "Is SaaS in my papers?")
+    assert month["edits"] == [{"paragraph": now, "old_text": "October", "new_text": "September"}]
+
+
+def test_accepting_one_removes_those_about_words_that_are_gone(ana, note, llm):
+    llm.answer = answer(
+        verdict(1, "MISTAKE", quote="90 days", comment="It has 92.", edits=[edit(1, "90 days", "92 days")]),
+        verdict(1, "CHANGE", quote="I think it falls.", comment="Shortened.", edits=[edit(1, "Q3 has 90 days.", "")]),
+    )
+    _, shorter = read(ana, note, [MIXED], [0])
+    assert shorter["edits"][0]["old_text"] == "Q3 has 90 days. "  # so that no double space stays
+    ana.put(f"/notes/{note}/comments/{shorter['id']}", json={"status": "ACCEPTED"})
+    assert ana.get(f"/notes/{note}").json()["comments"] == []
+
+
+def test_comments_from_before_quotes_still_work(ana, note):
+    with psycopg.connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO note_comments (note_id, paragraph, kind, comment, edits, llm_model, prompt_versions)
+            VALUES (%s, 'Q3 has 90 days.', 'MISTAKE', '92.',
+                    '[{"old_text": "Q3 has 90 days.", "new_text": "Q3 has 92 days."}]', 'm', '{}')
+            """,
+            (note,),
+        )
+    [comment] = ana.get(f"/notes/{note}").json()["comments"]
+    assert comment["quote"] == comment["edits"][0]["paragraph"] == "Q3 has 90 days."
 
 
 @pytest.mark.parametrize("status", ["ACCEPTED", "DISMISSED"])
