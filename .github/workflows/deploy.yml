@@ -119,6 +119,7 @@ jobs:
         working-directory: web
         env:
           VITE_API_URL: ${{ fromJSON(needs.gateway.outputs.stack).api_url.value }}
+          VITE_SOCKET_URL: ${{ fromJSON(needs.gateway.outputs.stack).socket_url.value }}
           VITE_USER_POOL_ID: ${{ fromJSON(needs.gateway.outputs.stack).user_pool_id.value }}
           VITE_USER_POOL_CLIENT_ID: ${{ fromJSON(needs.gateway.outputs.stack).user_pool_client_id.value }}
         run: |

@@ -159,6 +159,35 @@ export interface PortfolioDetails {
   reports: Statement[]
 }
 
+export interface NoteSummary {
+  id: string
+  name: string
+  updated_at: string
+}
+
+/** What the agent says about one paragraph */
+export interface NoteComment {
+  id: string
+  /** Its whole text, since paragraphs have no lasting ID in a Word file */
+  paragraph: string
+  kind: 'QUESTION' | 'MISTAKE' | 'CHANGE' | 'REQUEST'
+  comment: string
+  /** What accepting it changes. An empty new_text removes the paragraph. */
+  edits: { old_text: string; new_text: string }[]
+  /** What accepting it adds after the paragraph */
+  passage: string | null
+}
+
+export interface NoteDetails extends NoteSummary {
+  /** Fetches the Word file, for 10 minutes. null if it hasn't been saved yet. */
+  url: string | null
+  /** Whether the user has the Anthropic key the agent needs */
+  agent_available: boolean
+  /** It's judging something now */
+  agent_reading: boolean
+  comments: NoteComment[]
+}
+
 // When running locally, Vite passes /api on to services/api/local.py
 const API_URL = import.meta.env.VITE_API_URL ?? '/api'
 
@@ -255,13 +284,17 @@ export const listPapers = async (): Promise<Paper[]> => (await request('GET', '/
 /** Sends the file straight to S3, since it can be too big for the API. Returns its upload ID. */
 const upload = async (linkPath: string, file: File): Promise<string> => {
   const { upload_id, url, fields } = await (await request('POST', linkPath)).json()
+  await sendToS3(url, fields, file)
+  return upload_id
+}
+
+const sendToS3 = async (url: string, fields: Record<string, string>, file: Blob) => {
   const form = new FormData()
-  for (const [name, value] of Object.entries<string>(fields)) form.append(name, value)
+  for (const [name, value] of Object.entries(fields)) form.append(name, value)
   // S3 ignores anything after the file
   form.append('file', file)
   const response = await fetch(url, { method: 'POST', body: form })
   if (!response.ok) throw new Error(`S3 answered ${response.status}`)
-  return upload_id
 }
 
 export const uploadPaper = (file: File) => upload('/research-papers/upload-link', file)
@@ -295,3 +328,42 @@ export const addUpload = async (
   files: { file_id: string; file_name: string }[],
 ): Promise<{ file_name: string; reason: string }[]> =>
   (await (await request('POST', `/portfolios/${portfolioId}/uploads`, { files })).json()).refused
+
+export const listNotes = async (): Promise<NoteSummary[]> => (await request('GET', '/notes')).json()
+
+export const createNote = async (name: string): Promise<NoteSummary> =>
+  (await request('POST', '/notes', { name })).json()
+
+export const getNote = async (id: string): Promise<NoteDetails> => (await request('GET', `/notes/${id}`)).json()
+
+export const renameNote = async (id: string, name: string) => {
+  await request('PUT', `/notes/${id}`, { name })
+}
+
+/** Replaces the note's Word file. It goes straight to S3, since it can be too big for the API. */
+export const saveNote = async (id: string, file: Blob) => {
+  const { url, fields } = await (await request('POST', `/notes/${id}/save-link`)).json()
+  await sendToS3(url, fields, file)
+  await request('POST', `/notes/${id}/saved`)
+}
+
+/** Has the agent judge the paragraphs in these positions. The note's socket says when it's done. */
+export const readNote = async (id: string, paragraphs: string[], fresh: number[]) => {
+  await request('POST', `/notes/${id}/read`, { paragraphs, new: fresh })
+}
+
+export const answerNoteComment = async (id: string, commentId: string, status: 'ACCEPTED' | 'DISMISSED') => {
+  await request('PUT', `/notes/${id}/comments/${commentId}`, { status })
+}
+
+/** Opens a WebSocket connection. Browsers can't send a login with one, so it's opened with a pass that works once. */
+export const openNotesSocket = async (): Promise<WebSocket> => {
+  const { socket_pass } = await (await request('POST', '/notes/socket-pass')).json()
+  const url = import.meta.env.VITE_SOCKET_URL ?? `ws://${location.host}/api/local-socket`
+  const socket = new WebSocket(`${url}?pass=${socket_pass}`)
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve
+    socket.onclose = reject
+  })
+  return socket
+}

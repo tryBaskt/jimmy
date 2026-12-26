@@ -38,6 +38,7 @@ PLACEHOLDERS: dict[str, set[str]] = {
     "group_changes_into_decisions": {"searches_left"},
     "explain_portfolio_decision": set(),
     "write_portfolio_profile": {"traits"},
+    "comment_on_new_paragraphs": {"max_papers"},
 }
 
 type Versions = dict[str, int]

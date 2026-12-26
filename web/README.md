@@ -2,7 +2,7 @@
 
 Jimmy's frontend: React and TypeScript, built with Vite. Users create an account with their email and a password at
 `/sign-up`, enter the code Cognito emails them, and are signed in (Cognito user pool `jimmy-dev2-users`; the pages are in
-`src/account/`). Then they see a blank landing page (`/`), a Portfolios page (`/portfolios`), a Watchlist page (`/watchlist`), a Research papers page (`/research-papers`),
+`src/account/`). Then they see a blank landing page (`/`), a Portfolios page (`/portfolios`), a Watchlist page (`/watchlist`), a Research papers page (`/research-papers`), a Notes page (`/notes`),
 and a Plug-ins page (`/plug-ins`),
 with the nav bar on the left, and Log out at the bottom of it. Plug-ins is a grid of company logos; clicking one
 opens a window to add or replace that company's API key, or remove the plug-in. The list comes from the API, and only the
@@ -22,6 +22,17 @@ Portfolios (`src/portfolios/`) is a grid of the user's portfolios. Clicking one 
 says how the user invests, with the evidence for each finding, Decisions explains each month's meaningful changes, and
 Statements lists the PDFs and whether they've been read. Several statements can be uploaded at once, and lead to one new profile when all of them have been read. Until then,
 the page asks for new results every 3 seconds.
+
+Notes (`src/notes/`) is a grid of the user's notes, which are real Word files. They can start a new one or import a .docx, and download it again.
+A note (`Note.tsx`) opens in [docx-editor](https://github.com/eigenpal/docx-editor), which only loads then, because it's big. Its
+packages are Apache 2.0, with open font licenses, except `@docx-editor.dev/pro`, `editor-api`, `docx-to-pdf`, and `telemetry`, which are paid, so
+don't add those. Word's own comments and tracked changes need them: here they stay in the file, but aren't shown.
+
+3 seconds after the user stops typing, the page saves the file straight to S3, and sends the API the paragraphs that are new. The agent's
+comments show in the margin. Accept makes the change they suggest (`edits.ts`), and nothing changes without it. A comment goes away when its
+paragraph changes. What was already in a note when it's opened isn't sent, and neither is what the agent wrote. Without an
+Anthropic key, notes work, but the agent is off. A WebSocket says when new comments are ready. The page only connects when it's
+waiting for some, so an open note doesn't keep the backend on.
 
 To run it, start the API first (see [services/README.md](../services/README.md)). Locally, everyone who signs in is the
 same user.

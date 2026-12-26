@@ -873,6 +873,78 @@ button.link {
   width: 260px;
 }
 
+main:has(.note) {
+  max-width: none;
+  padding: 0;
+}
+
+.note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  height: 100vh;
+}
+
+.note-editor {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The editor sets its own sizes. :where keeps this weaker than the editor's styles. */
+:where(.note-editor) :is(button, input, select) {
+  min-height: 0;
+}
+
+.note-comments {
+  overflow-y: auto;
+  padding: 24px 16px;
+  border-left: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.note-comments ul {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note-comments li {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.note-comments > p {
+  margin-bottom: 16px;
+}
+
+/* Cut to two lines, since it's right there in the note */
+.note-comments button.link {
+  display: -webkit-box;
+  overflow: hidden;
+  text-align: left;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.note-comments blockquote {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.note-comments del {
+  color: var(--muted);
+}
+
+.note-comments .dialog-actions {
+  margin-top: 0;
+}
+
 @media (max-width: 760px) {
   .layout {
     flex-direction: column;
@@ -887,6 +959,21 @@ button.link {
 
   main {
     padding: 28px 24px;
+  }
+
+  main:has(.note) {
+    padding: 0;
+  }
+
+  .note {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 75vh auto;
+    height: auto;
+  }
+
+  .note-comments {
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 
   .papers {
