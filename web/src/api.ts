@@ -329,15 +329,23 @@ export const addUpload = async (
 ): Promise<{ file_name: string; reason: string }[]> =>
   (await (await request('POST', `/portfolios/${portfolioId}/uploads`, { files })).json()).refused
 
-export const listNotes = async (): Promise<NoteSummary[]> => (await request('GET', '/notes')).json()
+export const listNotes = async (): Promise<NoteSummary[]> => {
+  await renaming
+  return (await request('GET', '/notes')).json()
+}
 
 export const createNote = async (name: string): Promise<NoteSummary> =>
   (await request('POST', '/notes', { name })).json()
 
 export const getNote = async (id: string): Promise<NoteDetails> => (await request('GET', `/notes/${id}`)).json()
 
-export const renameNote = async (id: string, name: string) => {
-  await request('PUT', `/notes/${id}`, { name })
+// The list waits for it, so that it has the new name when the user has just left the note
+let renaming: Promise<unknown> = Promise.resolve()
+
+export const renameNote = (id: string, name: string) => {
+  const saved = renaming.then(() => request('PUT', `/notes/${id}`, { name }))
+  renaming = saved.catch(() => {})
+  return saved
 }
 
 /** Replaces the note's Word file. It goes straight to S3, since it can be too big for the API. */

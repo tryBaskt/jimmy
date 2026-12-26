@@ -66,11 +66,11 @@ async function load(id: string): Promise<Opened> {
 function OpenNote({ note, file }: Opened) {
   const fonts = useFonts(packagedFonts())
   const [editor, setEditor] = useState<Editor | null>(null)
-  const [name, setName] = useState(note.name)
   const [texts, setTexts] = useState<string[]>([])
   const [comments, setComments] = useState(note.comments)
   const [saveFailed, setSaveFailed] = useState(false)
   const [problem, setProblem] = useState('')
+  const { name, rename } = useName(note, () => setProblem("The new name wasn't saved. Try again."))
   const saving = useSaving(note.id, editor, setSaveFailed)
   const agent = useAgent(note, editor, setComments, setProblem)
 
@@ -108,13 +108,6 @@ function OpenNote({ note, file }: Opened) {
     editor.setHighlights('comments', ranges, { color: 'rgb(29 79 184 / 14%)' })
   }, [editor, shown.map((comment) => comment.id).join(), texts])
 
-  const rename = (typed: string) => {
-    const changed = typed.trim().slice(0, 255)
-    if (!changed || changed === name) return
-    setName(changed)
-    renameNote(note.id, changed).catch(() => setProblem("The new name wasn't saved. Try again."))
-  }
-
   const answer = (comment: NoteComment, status: 'ACCEPTED' | 'DISMISSED') => {
     setProblem('')
     if (status === 'ACCEPTED') {
@@ -131,7 +124,7 @@ function OpenNote({ note, file }: Opened) {
   const download = async () => {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([await editor!.save()], { type: WORD }))
-    link.download = `${name}.docx`
+    link.download = `${name.trim() || 'Untitled'}.docx`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
   }
@@ -226,6 +219,43 @@ function Comment({
       </div>
     </li>
   )
+}
+
+/** The name as it's typed. It's saved when the user stops typing or leaves, and an empty one isn't saved. */
+function useName(note: NoteDetails, onFail: () => void) {
+  const [name, setName] = useState(note.name)
+  const unsaved = useRef('')
+  const pause = useRef(0)
+
+  const save = () => {
+    clearTimeout(pause.current)
+    if (unsaved.current) renameNote(note.id, unsaved.current).catch(onFail)
+    unsaved.current = ''
+  }
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (!unsaved.current) return
+      e.preventDefault()
+      save()
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => {
+      window.removeEventListener('beforeunload', warn)
+      save()
+    }
+  }, [])
+
+  return {
+    name,
+    rename: (typed: string) => {
+      const next = typed.slice(0, 255)
+      setName(next)
+      unsaved.current = next.trim()
+      clearTimeout(pause.current)
+      pause.current = window.setTimeout(save, PAUSE_MS)
+    },
+  }
 }
 
 /** Saves one version at a time, so an older one can't replace a newer one, and tries again if it fails. */
