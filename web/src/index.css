@@ -885,8 +885,31 @@ main:has(.note) {
 }
 
 .note-editor {
+  position: relative;
   min-width: 0;
   min-height: 0;
+}
+
+/* Its middle is at the spot it's moved to */
+.reading-dot {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--link);
+  pointer-events: none;
+  animation: reading 1.4s ease-in-out infinite;
+}
+
+@keyframes reading {
+  50% {
+    opacity: 0.45;
+    scale: 0.6;
+    box-shadow: 0 0 0 6px rgb(29 79 184 / 25%);
+  }
 }
 
 /* The editor sets its own sizes. :where keeps this weaker than the editor's styles. */
@@ -916,20 +939,11 @@ main:has(.note) {
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
 .note-comments > p {
   margin-bottom: 16px;
-}
-
-/* Cut to two lines, since it's right there in the note */
-.note-comments button.link {
-  display: -webkit-box;
-  overflow: hidden;
-  text-align: left;
-  white-space: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 .note-comments blockquote {
@@ -1051,5 +1065,9 @@ main:has(.note) {
 @media (prefers-reduced-motion: reduce) {
   .tile .logo img {
     transition: none;
+  }
+
+  .reading-dot {
+    animation: none;
   }
 }
