@@ -1,5 +1,5 @@
 import type { Editor } from '@docx-editor.dev/core'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const LOOK_AT_EACH_MS = 700
 // From the page's left edge to the middle of the dot
@@ -17,8 +17,9 @@ export default function ReadingDot({ editor, reading }: { editor: Editor; readin
     return () => clearInterval(timer)
   }, [])
 
-  // Follows the paragraph on every frame, since the user can scroll and type in the meantime
-  useEffect(() => {
+  // Follows the paragraph on every frame, since the user can scroll and type in the meantime.
+  // A layout effect stops before the dot is removed, so no frame runs without it.
+  useLayoutEffect(() => {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     const start = at.current
     let from: { x: number; y: number } | null = null
