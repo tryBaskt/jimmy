@@ -30,8 +30,8 @@ don't add those. Word's own comments and tracked changes need them: here they st
 
 3 seconds after the user stops typing, the page saves the note's name if it changed, saves the file straight to S3, and sends the API the paragraphs that are new. While
 the agent reads, a blue dot pulses to the left of the page, next to each of those paragraphs in turn (`ReadingDot.tsx`). Its
-comments show in the margin, and pressing one goes to its paragraph. Accept makes the change they suggest (`edits.ts`), and nothing changes without it. A comment goes away when its
-paragraph changes. What was already in a note when it's opened isn't sent, and neither is what the agent wrote. Without an
+comments show in the grey margin to the right of the page, level with the words they're about, which are highlighted (`Comments.tsx`). Pressing one goes to its paragraph, pressing a highlight makes its comment glow, and the x dismisses it. Accept makes the change they suggest (`edits.ts`), and nothing changes without it. A comment goes away when the
+words it's about change. What was already in a note when it's opened isn't sent, and neither is what the agent wrote. Without an
 Anthropic key, notes work, but the agent is off. A WebSocket says when new comments are ready. The page only connects when it's
 waiting for some, so an open note doesn't keep the backend on.
 

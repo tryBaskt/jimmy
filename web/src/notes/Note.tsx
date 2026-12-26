@@ -14,7 +14,8 @@ import {
   type NoteComment,
   type NoteDetails,
 } from '../api'
-import { apply, listTexts } from './edits'
+import Comments from './Comments'
+import { apply, isCurrent, listTexts, replaceOnce, type Find } from './edits'
 import { WORD } from './Notes'
 import ReadingDot from './ReadingDot'
 
@@ -94,26 +95,20 @@ function OpenNote({ note, file }: Opened) {
     }
   }, [editor])
 
-  // A comment goes away as soon as its paragraph changes
-  const shown = comments
-    .filter((comment) => [comment.paragraph, ...comment.edits.map((edit) => edit.old_text)].every((t) => texts.includes(t)))
-    .sort((a, b) => texts.indexOf(a.paragraph) - texts.indexOf(b.paragraph))
-
-  useEffect(() => {
-    if (!editor) return
-    const paragraphs = editor.getParagraphs()
-    const ranges = shown.map(({ paragraph }) => {
-      const { blockId } = paragraphs.find((found) => found.acceptedText === paragraph)!
-      return { blockId, start: 0, length: paragraph.length, expectedText: paragraph }
+  // A comment goes away as soon as the words it's about change
+  const marks = comments
+    .filter((comment) => editor && isCurrent(comment, agent.find))
+    .map((comment) => {
+      const { blockId, acceptedText } = agent.find(comment.paragraph)!
+      return { comment, at: texts.indexOf(acceptedText), blockId, start: acceptedText.indexOf(comment.quote) }
     })
-    editor.setHighlights('comments', ranges, { color: 'rgb(29 79 184 / 14%)' })
-  }, [editor, shown.map((comment) => comment.id).join(), texts])
+    .sort((a, b) => a.at - b.at || a.start - b.start)
 
   const answer = (comment: NoteComment, status: 'ACCEPTED' | 'DISMISSED') => {
     setProblem('')
     if (status === 'ACCEPTED') {
       agent.skip(comment)
-      if (!apply(editor!, comment)) {
+      if (!apply(editor!, comment, agent.find)) {
         setProblem("This part of the note can't be changed.")
         return
       }
@@ -132,35 +127,35 @@ function OpenNote({ note, file }: Opened) {
 
   return (
     <div className="note">
-      <div className="note-editor">
-        <DocxEditor
-          document={file}
-          fonts={fonts}
-          title={name}
-          onTitleChange={rename}
-          menu={{
-            preset: false,
-            // For their keyboard shortcuts, which would otherwise download the note, or open a file over it
-            onSave: saving.save,
-            onOpen: () => {},
-            children: (
-              <>
-                <DocxEditor.Menu.Format />
-                <DocxEditor.Menu.Insert />
-              </>
-            ),
-          }}
-          renderTitleBarRight={() => (
-            <button className="secondary" disabled={!editor} onClick={download}>
-              Download
-            </button>
-          )}
-          // It can't be saved if it didn't open: that would replace the file with an empty one
-          onReady={(ready) => !ready.snapshot().openFailure && setEditor(ready)}
-        />
-        {editor && agent.judging.length > 0 && <ReadingDot editor={editor} reading={agent.judging} />}
-      </div>
-      <aside className="note-comments" aria-label="Comments">
+      <DocxEditor
+        document={file}
+        fonts={fonts}
+        title={name}
+        onTitleChange={rename}
+        menu={{
+          preset: false,
+          // For their keyboard shortcuts, which would otherwise download the note, or open a file over it
+          onSave: saving.save,
+          onOpen: () => {},
+          children: (
+            <>
+              <DocxEditor.Menu.Format />
+              <DocxEditor.Menu.Insert />
+            </>
+          ),
+        }}
+        renderTitleBarRight={() => (
+          <button className="secondary" disabled={!editor} onClick={download}>
+            Download
+          </button>
+        )}
+        // It can't be saved if it didn't open: that would replace the file with an empty one
+        onReady={(ready) => !ready.snapshot().openFailure && setEditor(ready)}
+      >
+        {editor && marks.length > 0 && <Comments editor={editor} marks={marks} onAnswer={answer} />}
+      </DocxEditor>
+      {editor && agent.judging.length > 0 && <ReadingDot editor={editor} reading={agent.judging} />}
+      <div className="note-messages">
         {saveFailed && (
           <p className="error" role="alert">
             Your latest changes aren't saved yet.
@@ -176,47 +171,8 @@ function OpenNote({ note, file }: Opened) {
             <Link to="/plug-ins">Add your Anthropic key</Link> to get comments as you write.
           </p>
         )}
-        <ul>
-          {shown.map((comment) => (
-            <Comment
-              key={comment.id}
-              comment={comment}
-              onShow={() => {
-                const found = editor!.getParagraphs().find((p) => p.acceptedText === comment.paragraph)
-                if (found) editor!.scrollToBlock(found.blockId)
-              }}
-              onAnswer={(status) => answer(comment, status)}
-            />
-          ))}
-        </ul>
-      </aside>
-    </div>
-  )
-}
-
-function Comment({
-  comment: { comment, edits, passage },
-  onShow,
-  onAnswer,
-}: {
-  comment: NoteComment
-  onShow: () => void
-  onAnswer: (status: 'ACCEPTED' | 'DISMISSED') => void
-}) {
-  return (
-    <li tabIndex={0} onClick={onShow} onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && onShow()}>
-      {comment && <p>{comment}</p>}
-      {edits.map((edit) => (
-        <blockquote key={edit.old_text}>{edit.new_text || <del>{edit.old_text}</del>}</blockquote>
-      ))}
-      {passage && <blockquote>{passage}</blockquote>}
-      <div className="dialog-actions" onClick={(e) => e.stopPropagation()}>
-        {(edits.length > 0 || passage) && <button onClick={() => onAnswer('ACCEPTED')}>Accept</button>}
-        <button className="secondary" onClick={() => onAnswer('DISMISSED')}>
-          Dismiss
-        </button>
       </div>
-    </li>
+    </div>
   )
 }
 
@@ -319,6 +275,8 @@ function useAgent(
   // The ones it's judging now
   const sent = useRef<string[]>([])
   const [judging, setJudging] = useState<string[]>([])
+  // Which paragraph had each text, since it can change after the agent reads it
+  const had = useRef(new Map<string, string>())
   const reading = useRef(false)
   const socket = useRef<WebSocket | null>(null)
   const left = useRef(false)
@@ -328,8 +286,22 @@ function useAgent(
     setJudging(texts)
   }
 
+  const remember = () => {
+    for (const { acceptedText, blockId } of editor!.getParagraphs()) had.current.set(acceptedText, blockId)
+  }
+
+  const find: Find = (text) => {
+    const paragraphs = editor!.getParagraphs()
+    return (
+      paragraphs.find((paragraph) => paragraph.acceptedText === text) ??
+      paragraphs.find((paragraph) => paragraph.blockId === had.current.get(text))
+    )
+  }
+
   useEffect(() => {
-    if (editor) known.current = new Set(listTexts(editor))
+    if (!editor) return
+    known.current = new Set(listTexts(editor))
+    remember()
   }, [editor])
 
   useEffect(() => {
@@ -380,6 +352,7 @@ function useAgent(
 
   const read = async () => {
     if (!editor || !note.agent_available) return
+    remember()
     const texts = listTexts(editor)
     const fresh = texts.flatMap((text, i) => (text.trim() && !known.current.has(text) ? [i] : []))
     const added = fresh.map((i) => texts[i])
@@ -400,9 +373,18 @@ function useAgent(
   return {
     read,
     judging,
+    find,
     /** Don't judge what the agent wrote itself */
     skip: ({ edits, passage }: NoteComment) => {
-      for (const { new_text } of edits) known.current.add(new_text)
+      const changed = new Map<string, string>()
+      for (const { paragraph, old_text, new_text } of edits) {
+        const text = changed.get(paragraph) ?? find(paragraph)?.acceptedText ?? ''
+        // The user may have written more in it that the agent hasn't judged yet
+        if (!known.current.has(text) || sent.current.includes(text)) continue
+        const next = replaceOnce(text, old_text, new_text)
+        changed.set(paragraph, next)
+        known.current.add(next)
+      }
       for (const text of passage?.split('\n') ?? []) known.current.add(text)
     },
   }
