@@ -20,6 +20,7 @@ locals {
   # First part of the path -> the service that handles it
   routes = {
     email-accounts  = "api"
+    notes           = "api"
     plugins         = "api"
     portfolios      = "api"
     research-papers = "api"
@@ -60,10 +61,11 @@ resource "aws_lambda_function" "gateway" {
 
   environment {
     variables = {
-      ECS_CLUSTER  = local.platform.cluster_name
-      ROUTES       = jsonencode(local.routes)
-      SERVICE_NAME = "${local.name}-{service}"
-      SERVICE_HOST = "{service}.${local.platform.namespace_name}"
+      ECS_CLUSTER    = local.platform.cluster_name
+      ROUTES         = jsonencode(local.routes)
+      SERVICE_NAME   = "${local.name}-{service}"
+      SERVICE_HOST   = "{service}.${local.platform.namespace_name}"
+      SOCKET_SERVICE = "api"
     }
   }
 

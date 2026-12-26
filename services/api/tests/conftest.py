@@ -50,6 +50,8 @@ def client(monkeypatch):
         monkeypatch.setenv("PAPERS_BUCKET", "papers")
         boto3.client("s3").create_bucket(Bucket="papers")
         sqs = boto3.client("sqs")
+        monkeypatch.setenv("NOTES_BUCKET", "notes")
+        boto3.client("s3").create_bucket(Bucket="notes")
         monkeypatch.setenv("PORTFOLIO_REPORTS_BUCKET", "reports")
         boto3.client("s3").create_bucket(Bucket="reports")
         monkeypatch.setenv("PORTFOLIO_PROFILES_TABLE", "profiles")

@@ -2,10 +2,11 @@
 
 Python 3.14.
 
-- `api/`: the main backend service (FastAPI on ECS). It handles users, plug-ins, the watchlist, research papers, email accounts, and portfolios.
+- `api/`: the main backend service (FastAPI on ECS). It handles users, plug-ins, the watchlist, research papers, email accounts, portfolios, and notes.
   Three Lambdas run the slow work from the same image: watchlist and portfolio checks, email scans, and portfolio profiles.
 - `gateway/`: the Lambda between API Gateway and the services. It starts a stopped service, answers 503 while it starts,
-  and tells services who is signed in, with their email if the request has an ID token and Cognito has verified it.
+  and tells services who is signed in, with their email if the request has an ID token and Cognito has verified it. It also
+  tells the API when a WebSocket connection opens or closes.
 - `../libs/jimmy-common/`: what every service shares: the app setup, idle shutdown, database (also through the Data API, for the
   Lambdas), key encryption, and the plug-ins (`plugins/`, one file each).
 
@@ -22,10 +23,11 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `email_accounts/` | The email account requests, Google's sign-in and Gmail (`google.py`), and when each account is scanned (`schedules.py`) |
 | `email_scans/` | Research papers from email: the tables (`scans.py`), reading an email (`parse.py`), the links to open (`find_links.py`), opening them (`download.py`), emails kept for retries (`saved_emails.py`), and the Lambda (`worker.py`) |
 | `portfolios/` | The portfolio requests, the uploads and statements (`reports.py` for the tables, `storage.py` for the files), what a model reads in one (`statement.py`), the arithmetic (`calculate.py`), the traits in each profile (`traits.py`), the models' answers (`answers.py`), what counts as evidence (`facts.py`), the steps as LangGraph graphs (`reading.py` for one statement, `workflow.py` for a profile, and `decisions.py` for one month's changes), the profiles in DynamoDB (`profiles.py`), and the Lambda (`worker.py`) |
+| `notes/` | The note requests, the Word files in S3 (`storage.py`), the comments (`comments.py`), what the agent knows about the user (`background.py`), the question for the model (`judge.py`), and running it in the background (`agent.py`) |
 | `prompts/` | The prompts: loading them from DynamoDB (`store.py`), the command that changes one (`publish.py`), and the first version of each (`first_versions/`) |
 | `migrations/` | The tables |
 
-`kimi.py`, `pdf.py`, `sqs.py`, and `uploads.py` are outside them because several folders use them.
+`kimi.py`, `pdf.py`, `sockets.py`, `sqs.py`, and `uploads.py` are outside them because several folders use them.
 
 | Request | What it does |
 |---|---|
@@ -53,6 +55,15 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `GET /portfolios/{id}` | The latest profile, every month's decisions, and the statements, with a link to each PDF that works for an hour |
 | `POST /portfolios/{id}/reports/upload-link` | Gives the browser a link that sends one PDF straight to S3, like the one for papers. Answers 409 if the user has no Anthropic or OpenAI key. |
 | `POST /portfolios/{id}/uploads` | Saves up to 24 uploaded statements as one upload, and puts them on the queue to be read. Returns the ones it left out, with the reason: the PDF can't be read, or the portfolio already has it. |
+| `GET /notes` | Lists the user's notes, last changed first |
+| `POST /notes` | Makes an empty note with a name |
+| `GET /notes/{id}` | The note's open comments, and a link that fetches its Word file, for 10 minutes |
+| `PUT /notes/{id}` | Renames it |
+| `POST /notes/{id}/save-link` | Gives the browser a link that replaces the Word file (up to 25 MB) in S3 |
+| `POST /notes/{id}/saved` | Marks the note as saved, once S3 has the file |
+| `POST /notes/{id}/read` | Has the agent judge the new paragraphs, in the background |
+| `PUT /notes/{id}/comments/{id}` | Marks a comment `ACCEPTED` or `DISMISSED` |
+| `POST /notes/socket-pass` | Gives a pass that opens one WebSocket connection, within a minute |
 
 The test is a free request that only reads (`key_check` in each plug-in's file). It shows that a key works, not that the account has
 credit left.
@@ -62,6 +73,14 @@ credit left.
 
 **Kimi K3** on Bedrock checks and names ideas, and checks that uploads are research papers. The code is in `idea_check.py`
 and `paper_check.py`. That goes on Jimmy's AWS bill, not the user's key.
+
+**The notes agent** runs on Claude Haiku 5.5 with the user's Anthropic key, each time they pause. It gets the note, the newest profile of
+each portfolio, the watchlist, and the names of the newest 100 papers, and can ask to read up to 2 papers, which takes a second call. It usually says nothing.
+It answers questions, points out mistakes, and suggests changes or new passages when asked. Paragraphs have no lasting ID in a Word file, so
+comments are kept with their paragraph's text.
+
+**WebSockets** (`sockets.py`) only carry messages to the browser. API Gateway holds the connections, and the gateway Lambda passes each new
+one on to the API with its pass, since API Gateway can't check Cognito logins on a WebSocket. A page that misses a message catches up when it reconnects.
 
 **Watchlist checks** compare each paper with each idea, using the idea's own model and the user's key. Adding a paper or an idea adds
 a `PENDING` row to `watchlist_check` for each pair and a message to an SQS queue, and a Lambda runs up to 5 at a time. If the queue

@@ -1,5 +1,6 @@
-from api import migrate
+from api import migrate, sockets
 from api.email_accounts import routes as email_accounts
+from api.notes import routes as notes
 from api.plugins import routes as plugins
 from api.portfolios import routes as portfolios
 from api.portfolios import worker as portfolio_reports
@@ -22,3 +23,7 @@ app.include_router(watchlist.router)
 app.include_router(research_papers.router)
 app.include_router(email_accounts.router)
 app.include_router(portfolios.router)
+# Before the notes, so that socket-pass isn't taken for a note's ID
+app.include_router(sockets.router)
+app.include_router(sockets.gateway_router)
+app.include_router(notes.router)

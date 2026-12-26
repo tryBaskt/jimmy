@@ -5,6 +5,7 @@ import os
 import sys
 import threading
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import Mock
 
 import pytest
@@ -16,6 +17,7 @@ os.environ |= {
     "ROUTES": '{"plugins": "api"}',
     "SERVICE_NAME": "jimmy-dev2-{service}",
     "SERVICE_HOST": "127.0.0.1",
+    "SOCKET_SERVICE": "api",
 }
 import handler as gateway
 
@@ -23,8 +25,11 @@ import handler as gateway
 class Echo(http.server.BaseHTTPRequestHandler):
     """Stands in for the ECS service: answers with what it was sent."""
 
+    received: ClassVar = []  # (path, body)
+
     def answer(self):
         body = self.rfile.read(int(self.headers.get("content-length", 0))).decode()
+        self.received.append((self.path, body))
         reply = json.dumps(
             {"method": self.command, "path": self.path, "user": self.headers.get_all("x-user-id"), "body": body}
         ).encode()
@@ -33,7 +38,7 @@ class Echo(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(reply)
 
-    do_GET = do_PUT = do_DELETE = answer
+    do_GET = do_POST = do_PUT = do_DELETE = answer
 
     def log_message(self, *_):
         pass
@@ -111,3 +116,40 @@ def test_unknown_paths_reach_nothing(ecs, stopped):
     for path in ("/", "/health", "/nope"):
         assert gateway.handler(event(path=path), None)["statusCode"] == 404
     ecs.describe_services.assert_not_called()
+
+
+def socket_event(event_type, **query):
+    return {
+        "requestContext": {
+            "connectionId": "abc=",
+            "eventType": event_type,
+            "domainName": "x.execute-api.us-east-1.amazonaws.com",
+            "stage": "live",
+        },
+        "queryStringParameters": query or None,
+    }
+
+
+def test_tells_the_service_about_connections(ecs, running):
+    Echo.received.clear()
+    assert gateway.handler(socket_event("CONNECT", **{"pass": "secret"}), None) == {"statusCode": 201}
+    assert gateway.handler(socket_event("DISCONNECT"), None) == {"statusCode": 201}
+    [(path, body), (closed_path, closed_body)] = Echo.received
+    assert (path, json.loads(body)) == (
+        "/sockets",
+        {
+            "connection_id": "abc=",
+            "socket_pass": "secret",
+            "endpoint": "https://x.execute-api.us-east-1.amazonaws.com/live",
+        },
+    )
+    assert (closed_path, json.loads(closed_body)) == ("/sockets/closed", {"connection_id": "abc="})
+
+
+def test_refuses_connections_while_the_service_is_off(ecs, stopped):
+    assert gateway.handler(socket_event("CONNECT", **{"pass": "secret"}), None) == {"statusCode": 503}
+    ecs.update_service.assert_not_called()
+
+
+def test_browsers_cannot_reach_the_socket_requests(ecs, running):
+    assert gateway.handler(event("POST", "/sockets"), None)["statusCode"] == 404

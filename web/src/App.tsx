@@ -1,14 +1,18 @@
 import { fetchAuthSession, signOut } from 'aws-amplify/auth'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 import { Login } from './account/Login'
 import { SignUp } from './account/SignUp'
 import { saveUser } from './api'
+import { Notes } from './notes/Notes'
 import { PlugIns } from './plug-ins/PlugIns'
 import { Portfolio } from './portfolios/Portfolio'
 import { Portfolios } from './portfolios/Portfolios'
 import { ResearchPapers } from './research-papers/ResearchPapers'
 import { Watchlist } from './Watchlist'
+
+// The Word editor is big, so it only loads when a note is opened
+const Note = lazy(() => import('./notes/Note'))
 
 export function App() {
   // null while checking whether the user is still signed in from last time
@@ -48,6 +52,7 @@ export function App() {
         <NavLink to="/portfolios">Portfolios</NavLink>
         <NavLink to="/watchlist">Watchlist</NavLink>
         <NavLink to="/research-papers">Research papers</NavLink>
+        <NavLink to="/notes">Notes</NavLink>
         <NavLink to="/plug-ins">Plug-ins</NavLink>
         <button className="log-out" onClick={logOut}>
           Log out
@@ -60,6 +65,15 @@ export function App() {
           <Route path="/portfolios/:id" element={<Portfolio />} />
           <Route path="/watchlist" element={<Watchlist />} />
           <Route path="/research-papers" element={<ResearchPapers />} />
+          <Route path="/notes" element={<Notes />} />
+          <Route
+            path="/notes/:id"
+            element={
+              <Suspense>
+                <Note />
+              </Suspense>
+            }
+          />
           <Route path="/plug-ins" element={<PlugIns />} />
           <Route path="/sign-up" element={<Navigate to="/" replace />} />
         </Routes>

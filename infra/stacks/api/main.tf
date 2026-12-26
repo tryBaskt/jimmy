@@ -24,6 +24,7 @@ module "service" {
   platform    = local.platform
 
   extra_environment = {
+    NOTES_BUCKET                = aws_s3_bucket.notes.id
     PAPERS_BUCKET               = aws_s3_bucket.research_papers.id
     WEB_URL                     = data.terraform_remote_state.stack["frontend"].outputs.url
     GOOGLE_SECRET_ID            = aws_secretsmanager_secret.google.arn
@@ -45,6 +46,7 @@ data "aws_iam_policy_document" "extra" {
     data.aws_iam_policy_document.bedrock.json,
     data.aws_iam_policy_document.google.json,
     data.aws_iam_policy_document.hand_over.json,
+    data.aws_iam_policy_document.notes.json,
     data.aws_iam_policy_document.portfolios.json,
     data.aws_iam_policy_document.prompts.json,
     data.aws_iam_policy_document.research_papers.json,
