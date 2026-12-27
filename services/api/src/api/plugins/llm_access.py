@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from botocore.exceptions import ClientError
 from pydantic import BaseModel, Field
 
+from api import exchanges
 from api.prompts.store import PromptUnavailable
 from jimmy_common import db, keys, plugins
 
@@ -42,13 +43,19 @@ RESEARCH_MODELS = {"anthropic": "claude-opus-5-5", "openai": "gpt-6.2-sol"}
 
 
 class ResearchModel(BaseModel):
+    user_id: str
     plugin_id: str
     api_key: str = Field(repr=False)
     model: str
 
-    def ask(self, instructions: str, text: str, answer_format: dict, **options) -> str:
-        """Like `plugins.ask`."""
-        return plugins.ask(self.plugin_id, self.api_key, self.model, instructions, text, answer_format, **options)
+    def ask(self, instructions: str, text: str, answer_format: dict, exchange: exchanges.Exchange, **options) -> str:
+        """Like `plugins.ask`, and saves the exchange."""
+        answer = None
+        try:
+            answer = plugins.ask(self.plugin_id, self.api_key, self.model, instructions, text, answer_format, **options)
+        finally:
+            exchanges.save(self.user_id, exchange, self.model, instructions, text, answer)
+        return answer
 
 
 def research_model(user_id: str) -> ResearchModel | None:
@@ -56,7 +63,8 @@ def research_model(user_id: str) -> ResearchModel | None:
     connected = {plugin["id"]: plugin for plugin in _connected(user_id, list(RESEARCH_MODELS))}
     for plugin_id, model in RESEARCH_MODELS.items():
         if plugin_id in connected:
-            return ResearchModel(plugin_id=plugin_id, api_key=_decrypt(connected[plugin_id], user_id), model=model)
+            api_key = _decrypt(connected[plugin_id], user_id)
+            return ResearchModel(user_id=user_id, plugin_id=plugin_id, api_key=api_key, model=model)
     return None
 
 

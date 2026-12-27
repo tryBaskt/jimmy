@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from api.exchanges import Exchange
 from api.plugins import llm_access
 from api.portfolio_checks.checks import HIGHLIGHT_SCORE, Result
 from api.portfolios.answers import ask
@@ -23,8 +24,8 @@ class _Answer(BaseModel):
     evidence: list[Quote]
 
 
-def judge(model: llm_access.ResearchModel, paper: bytes, pages: list[str], saved: SavedProfile) -> Result:
-    """`paper` is the PDF the model reads, and `pages` is its text, to check the quotes against.
+def judge(model: llm_access.ResearchModel, paper: bytes, s3_key: str, pages: list[str], saved: SavedProfile) -> Result:
+    """`paper` is the PDF the model reads, from `s3_key`, and `pages` is its text, to check the quotes against.
 
     Raises any of the errors in llm_access.ERRORS.
     """
@@ -40,7 +41,8 @@ def judge(model: llm_access.ResearchModel, paper: bytes, pages: list[str], saved
             for holding in saved.profile.holdings[:MAX_HOLDINGS]
         ],
     }
-    answer = ask(model, prompt.fill(max_quotes=MAX_QUOTES), {"profile": profile}, _Answer, pdf=paper)
+    exchange = Exchange("PORTFOLIOS", store.versions(prompt), pdf_key=s3_key)
+    answer = ask(model, prompt.fill(max_quotes=MAX_QUOTES), {"profile": profile}, _Answer, exchange, pdf=paper)
     score = min(max(answer.score, 0), 100)
     traits = [name for name in dict.fromkeys(answer.traits) if name in findings] if score else []
     if not traits:  # nothing in the profile backs it up

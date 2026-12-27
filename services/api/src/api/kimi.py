@@ -8,6 +8,8 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import BaseModel
 
+from api import exchanges
+
 log = logging.getLogger(__name__)
 
 MODEL = "us.moonshotai.kimi-k3"
@@ -17,8 +19,11 @@ class KimiUnavailable(Exception):
     """Kimi didn't give a usable answer."""
 
 
-def ask[Answer: BaseModel](instructions: str, data: dict, answer_type: type[Answer]) -> Answer:
-    """Send the data as JSON, and get an answer with the fields of `answer_type`."""
+def ask[Answer: BaseModel](
+    user_id: str, instructions: str, data: dict, answer_type: type[Answer], exchange: exchanges.Exchange
+) -> Answer:
+    """Send the data as JSON, and get an answer with the fields of `answer_type`. The exchange is saved."""
+    question, text = json.dumps(data, ensure_ascii=False), None
     # Bedrock often turns away calls made close together, so try again. The gateway waits 24 seconds in all.
     config = Config(connect_timeout=2, read_timeout=6, retries={"mode": "standard", "total_max_attempts": 3})
     answer_format = {**answer_type.model_json_schema(), "additionalProperties": False}
@@ -26,7 +31,7 @@ def ask[Answer: BaseModel](instructions: str, data: dict, answer_type: type[Answ
         response = boto3.client("bedrock-runtime", config=config).converse(
             modelId=MODEL,
             system=[{"text": instructions}],
-            messages=[{"role": "user", "content": [{"text": json.dumps(data, ensure_ascii=False)}]}],
+            messages=[{"role": "user", "content": [{"text": question}]}],
             inferenceConfig={"maxTokens": 3000},
             outputConfig={
                 "textFormat": {
@@ -41,3 +46,5 @@ def ask[Answer: BaseModel](instructions: str, data: dict, answer_type: type[Answ
     except (BotoCoreError, ClientError, ValueError) as error:
         log.warning("Kimi didn't answer: %s", type(error).__name__)
         raise KimiUnavailable from error
+    finally:
+        exchanges.save(user_id, exchange, MODEL, instructions, question, text)

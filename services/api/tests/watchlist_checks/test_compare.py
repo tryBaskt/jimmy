@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from api.plugins.llm_access import ResearchModel
 from api.watchlist_checks import compare
 from jimmy_common import plugins
 
@@ -21,7 +22,8 @@ def ask(client, monkeypatch):
     def ask(**changes):
         answer = {"explanation": " Because. ", "match_pct": 80, "direction": "MIXED", "evidence": [], **changes}
         monkeypatch.setattr(plugins, "ask", lambda *_, **__: json.dumps(answer))
-        return compare.compare("anthropic", "key", "claude-sonnet-5-6", b"%PDF", PAGES, IDEA)
+        model = ResearchModel(user_id="ana", plugin_id="anthropic", api_key="key", model="claude-sonnet-5-6")
+        return compare.compare(model, b"%PDF", "papers/ana/1.pdf", PAGES, IDEA)
 
     return ask
 

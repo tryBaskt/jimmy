@@ -13,6 +13,7 @@ from typing import Annotated, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from api.exchanges import Exchange
 from api.plugins import llm_access
 from api.portfolios import calculate, decisions, profiles, statement
 from api.portfolios.answers import Securities, WrittenProfile, ask
@@ -99,7 +100,9 @@ def describe(state: State) -> State:
     }
     new = [{"symbol": symbol, "name": name} for symbol, name in names.items() if symbol and symbol not in about]
     if new:
-        answer = ask(state["model"], state["prompts"]["describe_new_holdings"].text, {"securities": new}, Securities)
+        prompt = state["prompts"]["describe_new_holdings"]
+        exchange = Exchange("PORTFOLIOS", store.versions(prompt))
+        answer = ask(state["model"], prompt.text, {"securities": new}, Securities, exchange)
         about |= {s.symbol.strip().upper(): s.model_dump(exclude={"symbol"}) for s in answer.securities if s.known}
     return {"about": about, "used": ["describe_new_holdings"] if new else []}
 
@@ -203,8 +206,9 @@ def write(state: State) -> State:
         },
     }
     lines = "\n".join(f"- {name}: {meaning}" for name, meaning in TRAITS.items())
-    instructions = state["prompts"]["write_portfolio_profile"].fill(traits=lines)
-    written = ask(state["model"], instructions, data, WrittenProfile)
+    prompt = state["prompts"]["write_portfolio_profile"]
+    exchange = Exchange("PORTFOLIOS", store.versions(prompt), leave_out=("question",))
+    written = ask(state["model"], prompt.fill(traits=lines), data, WrittenProfile, exchange)
     traits = _check_traits(written, facts, has_last=bool(last))
     profile = Profile(summary=written.summary, traits=traits, holdings=holdings, months=months)
     return {"profile": profile, "used": ["write_portfolio_profile"]}

@@ -235,6 +235,13 @@ export const saveUser = async () => {
   await request('PUT', '/users/me', undefined, 'idToken')
 }
 
+export type Opened = 'PAPER_OPENED' | 'PAPER_SOURCE_OPENED' | 'PROFILE_OPENED' | 'NOTE_OPENED'
+
+/** Tells the API that the user opened something. Nothing on the page depends on it. */
+export const saveOpened = (action: Opened, itemId: string) => {
+  request('POST', '/events', { action, item_id: itemId }).catch(() => {})
+}
+
 export const listPlugins = async (): Promise<Plugin[]> => (await request('GET', '/plugins')).json()
 
 /** Asks each provider what the user's keys can use, so it takes a moment. */

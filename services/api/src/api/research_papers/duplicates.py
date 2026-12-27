@@ -18,6 +18,7 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import BaseModel
 
+from api.exchanges import Exchange
 from api.plugins import llm_access
 from api.prompts import store
 from api.research_papers import storage
@@ -118,7 +119,8 @@ def _is_same(
         "only_in_a": "\n".join(line[1:] for line in changes if line[0] == "-")[:DIFFERENCE_CHARACTERS],
         "only_in_b": "\n".join(line[1:] for line in changes if line[0] == "+")[:DIFFERENCE_CHARACTERS],
     }
-    answer = model.ask(prompt.text, json.dumps(files, ensure_ascii=False), ANSWER_FORMAT, **options)
+    exchange = Exchange("RESEARCH_PAPERS", store.versions(prompt))
+    answer = model.ask(prompt.text, json.dumps(files, ensure_ascii=False), ANSWER_FORMAT, exchange, **options)
     return _Answer.model_validate_json(answer).same_paper == "YES"
 
 

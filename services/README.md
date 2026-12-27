@@ -27,7 +27,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `prompts/` | The prompts: loading them from DynamoDB (`store.py`), the command that changes one (`publish.py`), and the first version of each (`first_versions/`) |
 | `migrations/` | The tables |
 
-`kimi.py`, `pdf.py`, `sockets.py`, `sqs.py`, and `uploads.py` are outside them because several folders use them.
+`events.py`, `exchanges.py`, `kimi.py`, `pdf.py`, `sockets.py`, `sqs.py`, and `uploads.py` are outside them because several folders use them.
 
 | Request | What it does |
 |---|---|
@@ -63,6 +63,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `POST /notes/{id}/saved` | Marks the note as saved, once S3 has the file |
 | `POST /notes/{id}/read` | Has the agent judge the new paragraphs, in the background |
 | `PUT /notes/{id}/comments/{id}` | Marks a comment `ACCEPTED` or `DISMISSED` |
+| `POST /events` | Saves that the user opened a paper, a paper's source, a portfolio's profile, or a note |
 | `POST /notes/socket-pass` | Gives a pass that opens one WebSocket connection, within a minute |
 
 The test is a free request that only reads (`key_check` in each plug-in's file). It shows that a key works, not that the account has
@@ -78,6 +79,17 @@ and `paper_check.py`. That goes on Jimmy's AWS bill, not the user's key.
 each portfolio, the watchlist, and the names of the newest 100 papers, and can ask to read up to 2 papers, which takes a second call. It usually says nothing.
 It answers questions, points out mistakes, and suggests changes or new passages when asked. Paragraphs have no lasting ID in a Word file, so
 comments are kept with their paragraph's text, and the words in it they're about. A paragraph can have several.
+
+**Events** (`events.py`) are what users do, saved so that Jimmy can learn about them later: adding or removing an idea; uploading or
+opening a paper, or opening its source; creating a portfolio, uploading statements, or opening a profile; and creating, opening, or
+renaming a note, or accepting or dismissing a comment. A request that changes something saves its own event, and the website reports what
+is opened. A new feature should call `events.save` for the actions that say something about the user.
+
+**Exchanges** (`exchanges.py`) are what the AI is asked and what it answers, for the same reason. `ResearchModel.ask` and `kimi.ask` save
+each one: a file in S3 with everything, and a short record in the `exchanges` table. They have to be given an `Exchange`, which names the feature
+and its prompts. A PDF is saved as its place in S3. Emails, files that may be refused, positions, and trades are left out, because
+they aren't kept anywhere else either, and API keys are never part of it. When the user accepts or dismisses a comment, that is added to
+its exchange as the `outcome`. If an exchange can't be saved, the feature carries on. Nothing reads events or exchanges yet.
 
 **WebSockets** (`sockets.py`) only carry messages to the browser. API Gateway holds the connections, and the gateway Lambda passes each new
 one on to the API with its pass, since API Gateway can't check Cognito logins on a WebSocket. A page that misses a message catches up when it reconnects.

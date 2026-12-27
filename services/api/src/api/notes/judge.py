@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from api.exchanges import Exchange
 from api.notes.background import MAX_PAPERS, Background
 from api.notes.comments import Edit, NewComment
 from api.plugins import llm_access
@@ -38,7 +39,7 @@ class _Answer(BaseModel):
 
 class Judgement(BaseModel):
     comments: list[NewComment]
-    prompt_versions: store.Versions
+    exchange: Exchange  # the one they came from
 
 
 def judge(model: llm_access.ResearchModel, paragraphs: list[str], new: set[int], background: Background) -> Judgement:
@@ -52,12 +53,14 @@ def judge(model: llm_access.ResearchModel, paragraphs: list[str], new: set[int],
         "papers_read": [],
         "document": [{"paragraph": i + 1, "text": paragraphs[i], "new": i in new} for i in _nearest(paragraphs, new)],
     }
-    answer = ask(model, instructions, data, _Answer)
+    exchange = Exchange("NOTES", store.versions(prompt))
+    answer = ask(model, instructions, data, _Answer, exchange)
     if wanted := background.read(answer.papers_to_read):
-        answer = ask(model, instructions, data | {"papers_read": wanted}, _Answer)
+        exchange = Exchange("NOTES", store.versions(prompt))
+        answer = ask(model, instructions, data | {"papers_read": wanted}, _Answer, exchange)
     verdicts = [verdict for verdict in answer.verdicts if verdict.paragraph - 1 in new]
     comments = [comment for verdict in verdicts if (comment := _comment(verdict, paragraphs))]
-    return Judgement(comments=comments, prompt_versions=store.versions(prompt))
+    return Judgement(comments=comments, exchange=exchange)
 
 
 def _comment(verdict: _Verdict, paragraphs: list[str]) -> NewComment | None:

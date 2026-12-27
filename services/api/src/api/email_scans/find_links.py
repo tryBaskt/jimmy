@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel
 
 from api.email_scans.parse import Email
+from api.exchanges import Exchange
 from api.plugins import llm_access
 from api.prompts import store
 from jimmy_common import plugins
@@ -50,7 +51,8 @@ def find_links(model: llm_access.ResearchModel, email: Email) -> tuple[list[tupl
         "text": email.text[:MAX_CHARACTERS],
         "links": {number: urlsplit(url).netloc for number, url in enumerate(email.links, 1)},
     }
-    text = model.ask(prompt.text, json.dumps(question, ensure_ascii=False), ANSWER_FORMAT)
+    exchange = Exchange("EMAIL_SCANS", store.versions(prompt), leave_out=("question",))
+    text = model.ask(prompt.text, json.dumps(question, ensure_ascii=False), ANSWER_FORMAT, exchange)
     try:
         answer = _Answer.model_validate_json(text)
     except ValueError as error:

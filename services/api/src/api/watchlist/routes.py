@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from psycopg.types.json import Jsonb
 from pydantic import AfterValidator, BaseModel, StringConstraints
 
-from api import kimi
+from api import events, kimi
 from api.plugins import llm_access
 from api.prompts import store
 from api.watchlist import idea_check
@@ -58,7 +58,7 @@ def add_idea(body: NewIdea, user_id: UserId) -> Idea:
     """
     with ThreadPoolExecutor() as pool:
         access = pool.submit(llm_access.list_models, user_id)
-        name = pool.submit(idea_check.name_idea, body.description, body.counts, body.does_not_count)
+        name = pool.submit(idea_check.name_idea, user_id, body.description, body.counts, body.does_not_count)
     access = access.result()
     if body.llm_model not in [model.id for model in access.models]:
         if access.unavailable:
@@ -86,6 +86,7 @@ def add_idea(body: NewIdea, user_id: UserId) -> Idea:
             ),
         ).fetchone()
         checks.add_for_idea(conn, user_id, idea["id"])
+        events.save(conn, user_id, "IDEA_ADDED", idea["id"])
     worker.send_waiting()
     return idea
 
@@ -102,3 +103,4 @@ def remove_idea(idea_id: UUID, user_id: UserId) -> None:
         ).fetchone()
         if removed:
             checks.mark_idea_deleted(conn, idea_id)
+            events.save(conn, user_id, "IDEA_REMOVED", idea_id)

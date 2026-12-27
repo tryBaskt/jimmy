@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from api.exchanges import Exchange
+from api.plugins import llm_access
 from api.prompts import store
 from api.research_papers.quotes import MAX_QUOTES, Quote, keep_real
 from api.watchlist_checks.checks import Result
@@ -39,16 +41,17 @@ class _Answer(BaseModel):
 
 
 def compare(
-    plugin_id: str, api_key: str, model: str, paper: bytes, pages: list[str], idea: dict[str, str | None]
+    model: llm_access.ResearchModel, paper: bytes, s3_key: str, pages: list[str], idea: dict[str, str | None]
 ) -> Result:
-    """`paper` is the PDF the model reads, and `pages` is its text, to check the quotes against.
+    """`paper` is the PDF the model reads, from `s3_key`, and `pages` is its text, to check the quotes against.
 
     Raises any of the errors in llm_access.ERRORS.
     """
     prompt = store.load("score_paper_to_idea")
     question = f"<idea>\n{json.dumps(idea, ensure_ascii=False)}\n</idea>"
     instructions = prompt.fill(max_quotes=MAX_QUOTES)
-    text = plugins.ask(plugin_id, api_key, model, instructions, question, ANSWER_FORMAT, pdf=paper)
+    exchange = Exchange("WATCHLIST", store.versions(prompt), pdf_key=s3_key)
+    text = model.ask(instructions, question, ANSWER_FORMAT, exchange, pdf=paper)
     try:
         answer = _Answer.model_validate_json(text)
     except ValueError as error:

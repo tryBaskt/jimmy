@@ -253,13 +253,18 @@ def test_comments_from_before_quotes_still_work(ana, note):
 
 
 @pytest.mark.parametrize("status", ["ACCEPTED", "DISMISSED"])
-def test_an_answered_comment_is_gone(ana, note, llm, status):
+def test_an_answered_comment_is_gone(ana, note, llm, status, exchanges):
     llm.answer = answer(verdict(2, "QUESTION", comment="Cash."))
     [comment] = read(ana, note, new=(1,))
     path = f"/notes/{note}/comments/{comment['id']}"
     assert ana.put(path, json={"status": status}).status_code == 204
     assert ana.put(path, json={"status": status}).status_code == 404
     assert ana.get(f"/notes/{note}").json()["comments"] == []
+    [exchange] = exchanges()
+    assert (exchange["feature"], exchange["outcome"]) == ("NOTES", {comment["id"]: status})
+    with psycopg.connect() as conn:
+        event = conn.execute("SELECT item_id::text, details FROM events WHERE action = %s", (f"COMMENT_{status}",))
+        assert event.fetchall() == [(note, {"comment_id": comment["id"]})]
 
 
 def test_says_what_went_wrong(ana, note, llm, connect, pages):

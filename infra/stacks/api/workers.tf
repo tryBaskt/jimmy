@@ -19,6 +19,7 @@ module "watchlist_checks" {
   at_once     = 5
 
   extra_environment = {
+    EXCHANGES_BUCKET           = aws_s3_bucket.exchanges.id
     PAPERS_BUCKET              = aws_s3_bucket.research_papers.id
     WATCHLIST_CHECKS_QUEUE_URL = "${local.queue_url}-watchlist-checks"
     PORTFOLIO_PROFILES_TABLE   = aws_dynamodb_table.portfolio_profiles.name
@@ -28,7 +29,11 @@ module "watchlist_checks" {
 }
 
 data "aws_iam_policy_document" "watchlist_checks" {
-  source_policy_documents = [data.aws_iam_policy_document.prompts.json, data.aws_iam_policy_document.research_papers.json]
+  source_policy_documents = [
+    data.aws_iam_policy_document.exchanges.json,
+    data.aws_iam_policy_document.prompts.json,
+    data.aws_iam_policy_document.research_papers.json,
+  ]
 
   statement {
     actions   = ["dynamodb:Query"]
@@ -49,6 +54,7 @@ module "portfolio_reports" {
   at_once     = 5
 
   extra_environment = {
+    EXCHANGES_BUCKET            = aws_s3_bucket.exchanges.id
     PORTFOLIO_REPORTS_BUCKET    = aws_s3_bucket.portfolio_reports.id
     PORTFOLIO_REPORTS_QUEUE_URL = "${local.queue_url}-portfolio-reports"
     PORTFOLIO_PROFILES_TABLE    = aws_dynamodb_table.portfolio_profiles.name
@@ -59,7 +65,11 @@ module "portfolio_reports" {
 }
 
 data "aws_iam_policy_document" "portfolio_reports" {
-  source_policy_documents = [data.aws_iam_policy_document.portfolios.json, data.aws_iam_policy_document.prompts.json]
+  source_policy_documents = [
+    data.aws_iam_policy_document.exchanges.json,
+    data.aws_iam_policy_document.portfolios.json,
+    data.aws_iam_policy_document.prompts.json,
+  ]
 
   # To itself, for the portfolio's next profile, and to check papers against a new one
   statement {
@@ -81,6 +91,7 @@ module "email_scans" {
   at_once     = 5
 
   extra_environment = {
+    EXCHANGES_BUCKET           = aws_s3_bucket.exchanges.id
     PAPERS_BUCKET              = aws_s3_bucket.research_papers.id
     GOOGLE_SECRET_ID           = aws_secretsmanager_secret.google.arn
     EMAIL_SCANS_QUEUE_URL      = "${local.queue_url}-email-scans"
@@ -93,6 +104,7 @@ module "email_scans" {
 data "aws_iam_policy_document" "email_scans" {
   source_policy_documents = [
     data.aws_iam_policy_document.bedrock.json,
+    data.aws_iam_policy_document.exchanges.json,
     data.aws_iam_policy_document.google.json,
     data.aws_iam_policy_document.prompts.json,
     data.aws_iam_policy_document.research_papers.json,

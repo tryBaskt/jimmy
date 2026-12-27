@@ -13,12 +13,13 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from api.exchanges import Exchange
 from api.plugins import llm_access
 from api.portfolios import calculate
 from api.portfolios.answers import Explanation, Plan, ask
 from api.portfolios.facts import Facts
 from api.portfolios.profiles import Decision, Reason, Source, WeightChange
-from api.prompts.store import Prompt
+from api.prompts.store import Prompt, versions
 from jimmy_common import plugins
 from jimmy_common.plugins import bigdata
 
@@ -83,8 +84,10 @@ def group(state: State) -> State:
         }
         for id, change in changes.items()
     ]
-    instructions = state["prompts"]["group_changes_into_decisions"].fill(searches_left=state["searches_left"])
-    plan = ask(state["model"], instructions, {"changes": data}, Plan)
+    prompt = state["prompts"]["group_changes_into_decisions"]
+    instructions = prompt.fill(searches_left=state["searches_left"])
+    exchange = Exchange("PORTFOLIOS", versions(prompt), leave_out=("question",))
+    plan = ask(state["model"], instructions, {"changes": data}, Plan, exchange)
 
     trades = state["facts"].trades(state["calculated"].trades, state["month"])
     drafts = []
@@ -178,7 +181,9 @@ def explain(state: State) -> State:
             ],
             "searches_left": state["searches_left"],
         }
-        return ask(state["model"], state["prompts"]["explain_portfolio_decision"].text, data, Explanation)
+        prompt = state["prompts"]["explain_portfolio_decision"]
+        exchange = Exchange("PORTFOLIOS", versions(prompt), leave_out=("question",))
+        return ask(state["model"], prompt.text, data, Explanation, exchange)
 
     with ThreadPoolExecutor() as pool:
         for draft, explanation in zip(waiting, pool.map(explain_one, waiting)):

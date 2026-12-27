@@ -5,6 +5,7 @@ import textwrap
 from pydantic import BaseModel
 
 from api import kimi
+from api.exchanges import Exchange
 from api.prompts import store
 
 NAME_LENGTH = 20
@@ -20,11 +21,14 @@ class Answer(BaseModel):
     name: str
 
 
-def name_idea(description: str, counts: str | None, does_not_count: str | None) -> tuple[str, store.Versions]:
+def name_idea(
+    user_id: str, description: str, counts: str | None, does_not_count: str | None
+) -> tuple[str, store.Versions]:
     """Return a name for the idea, or raise if it isn't one."""
     prompt = store.load("check_and_name_idea")
     idea = {"idea": description, "counts": counts, "does_not_count": does_not_count}
-    answer = kimi.ask(prompt.fill(name_length=NAME_LENGTH), idea, Answer)
+    exchange = Exchange("WATCHLIST", store.versions(prompt))
+    answer = kimi.ask(user_id, prompt.fill(name_length=NAME_LENGTH), idea, Answer, exchange)
     if not answer.valid:
         raise NotAnIdea(answer.reason.strip() or "This isn't something research could be about.")
     name = _shorten(answer.name)

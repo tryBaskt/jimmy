@@ -48,7 +48,7 @@ def add(
     _refuse_copy(user_id, text_hash=text_hash)
     with ThreadPoolExecutor() as pool:
         embedding = pool.submit(duplicates.embed, pages)
-        prompt_versions = paper_check.check_paper(file_name, pages)
+        prompt_versions = paper_check.check_paper(user_id, file_name, pages)
     embedding = embedding.result()
 
     with one_at_a_time or nullcontext():
