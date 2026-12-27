@@ -35,6 +35,15 @@ ANSWER_FORMAT = {
     "required": ["answer", "sources"],
     "additionalProperties": False,
 }
+# For a question from a note
+NOTE_ANSWER_FORMAT = ANSWER_FORMAT | {
+    "properties": {
+        "answer": {"type": "string", "description": "The comment, in plain text"},
+        "passage": {"type": "string", "description": "What to add to the note, or empty"},
+        "sources": ANSWER_FORMAT["properties"]["sources"],
+    },
+    "required": ["answer", "passage", "sources"],
+}
 
 
 class _Cited(BaseModel):
@@ -44,25 +53,34 @@ class _Cited(BaseModel):
 
 class _Answer(BaseModel):
     answer: str
+    passage: str = ""
     sources: list[_Cited]
 
 
 @dataclass(frozen=True)
 class Answer:
     text: str
+    passage: str | None  # what to add to the note, if it's from one
     sources: list[chats.Source]
     prompt_versions: store.Versions
     steps: dict  # everything else the model got
 
 
-def answer(model: llm_access.ResearchModel, question: str, history: list[chats.Question], asked_from: str) -> Answer:
-    """Raises any of the errors in llm_access.ERRORS."""
+def answer(
+    model: llm_access.ResearchModel, question: str, history: list[chats.Question], note: dict | None = None
+) -> Answer:
+    """`note` is what the question was asked in, if it's from one. Raises any of the errors in llm_access.ERRORS."""
     introduction = store.load("introduce_jimmy")
     about = [store.load(feature.about) for feature in FEATURES.values()]
     instructions = introduction.fill(rounds=ROUNDS, features="\n\n".join(prompt.text for prompt in about))
-    text = json.dumps(
-        {"about_the_user": _snapshot(model.user_id, asked_from), "question": question}, ensure_ascii=False, default=str
-    )
+    data = {"about_the_user": _snapshot(model.user_id, "A note" if note else "Jimmy's page"), "question": question}
+    used = [introduction, *about]
+    if note:
+        in_note = store.load("answer_in_note")
+        instructions += f"\n\n{in_note.text}"
+        data["note"] = note
+        used.append(in_note)
+    text = json.dumps(data, ensure_ascii=False, default=str)
     earlier = [(q.question, q.answer) for q in history]
     toolbox = Toolbox(model.user_id)
     reply = plugins.ask_with_tools(
@@ -75,7 +93,7 @@ def answer(model: llm_access.ResearchModel, question: str, history: list[chats.Q
         toolbox.tools,
         toolbox.run,
         ROUNDS,
-        ANSWER_FORMAT,
+        NOTE_ANSWER_FORMAT if note else ANSWER_FORMAT,
     )
     try:
         written = _Answer.model_validate_json(reply)
@@ -87,9 +105,10 @@ def answer(model: llm_access.ResearchModel, question: str, history: list[chats.Q
         if source and source not in sources:
             sources.append(source)
     return Answer(
-        text=written.answer,
+        text=written.answer.strip(),
+        passage="\n".join(line.strip() for line in written.passage.splitlines() if line.strip()) or None,
         sources=sources,
-        prompt_versions=store.versions(introduction, *about),
+        prompt_versions=store.versions(*used),
         steps={"instructions": instructions, "history": earlier, "text": text, "calls": toolbox.calls, "reply": reply},
     )
 

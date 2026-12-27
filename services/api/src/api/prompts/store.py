@@ -40,6 +40,7 @@ PLACEHOLDERS: dict[str, set[str]] = {
     "write_portfolio_profile": {"traits"},
     "comment_on_new_paragraphs": {"max_papers"},
     "introduce_jimmy": {"rounds", "features"},
+    "answer_in_note": set(),
     # What Jimmy is told about each feature
     "about_research_papers": set(),
     "about_notes": set(),

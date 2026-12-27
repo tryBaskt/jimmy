@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
 from api import events
+from api.chats import requests
 from api.notes import agent, comments, storage
 from api.plugins import llm_access
 from api.search import items
@@ -76,6 +77,9 @@ def get_note(note_id: UUID, user_id: UserId) -> NoteDetails:
     note = _find(note_id, user_id)
     with db.connect() as conn:
         found = comments.list_open(conn, note_id)
+    if any(comment.answering for comment in found):  # in case it was missed
+        requests.send_waiting()
+        requests.wake_agent()
     return NoteDetails(
         id=note_id,
         name=note["name"],

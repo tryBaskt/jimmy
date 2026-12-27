@@ -947,6 +947,10 @@ main:has(.note) {
   white-space: pre-line;
 }
 
+.note-comments .error {
+  font-size: inherit;
+}
+
 .note-comments del {
   color: var(--muted);
 }

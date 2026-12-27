@@ -47,12 +47,12 @@ class Chat(BaseModel):
 
 
 def list_for_user(user_id: str) -> list[Chat]:
-    """Last used first."""
+    """Last used first, without the ones for questions in notes."""
     with db.connect() as conn:
         rows = conn.execute(
             """
             SELECT id, name, created_at, updated_at FROM chats
-            WHERE user_id = %s AND deleted_at IS NULL ORDER BY updated_at DESC
+            WHERE user_id = %s AND deleted_at IS NULL AND note_id IS NULL ORDER BY updated_at DESC
             """,
             (user_id,),
         ).fetchall()
@@ -78,11 +78,24 @@ def create(conn: psycopg.Connection, user_id: str, question: str) -> UUID:
     ]
 
 
-def add_question(conn: psycopg.Connection, user_id: str, chat_id: UUID, question: str, llm_model: str) -> UUID:
-    """Call `requests.send_waiting` afterwards."""
+def find_or_create_for_note(conn: psycopg.Connection, user_id: str, note_id: UUID, name: str) -> UUID:
+    """The chat with the questions asked in a note. It has the note's name."""
+    return conn.execute(
+        """
+        INSERT INTO chats (user_id, name, note_id) VALUES (%s, %s, %s)
+        ON CONFLICT (note_id) WHERE deleted_at IS NULL DO UPDATE SET name = excluded.name RETURNING id
+        """,
+        (user_id, name, note_id),
+    ).fetchone()["id"]
+
+
+def add_question(
+    conn: psycopg.Connection, user_id: str, chat_id: UUID, question: str, llm_model: str, note: dict | None = None
+) -> UUID:
+    """`note` is what the question was asked in, if it's from one. Call `requests.send_waiting` afterwards."""
     id = uuid4()
     s3_key = exchanges.key_for(user_id, id)
-    exchanges.write(s3_key, {"question": question, "answer": None})
+    exchanges.write(s3_key, {"question": question, "answer": None, "note": note})
     conn.execute(
         """
         INSERT INTO exchanges (id, user_id, feature, status, s3_key, llm_model, prompt_versions, chat_id)
@@ -116,7 +129,7 @@ def find_pending(exchange_id: UUID) -> dict | None:
     with db.connect() as conn:
         return conn.execute(
             """
-            SELECT e.id, e.user_id, e.chat_id, e.s3_key, e.llm_model, c.deleted_at IS NOT NULL AS deleted
+            SELECT e.id, e.user_id, e.chat_id, e.s3_key, e.llm_model, c.note_id, c.deleted_at IS NOT NULL AS deleted
             FROM exchanges e JOIN chats c ON c.id = e.chat_id WHERE e.id = %s AND e.status = 'PENDING'
             """,
             (exchange_id,),
