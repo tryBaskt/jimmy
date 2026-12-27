@@ -1,9 +1,10 @@
 import { fetchAuthSession, signOut } from 'aws-amplify/auth'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Login } from './account/Login'
 import { SignUp } from './account/SignUp'
 import { saveUser } from './api'
+import { Jimmy } from './jimmy/Jimmy'
 import { Notes } from './notes/Notes'
 import { PlugIns } from './plug-ins/PlugIns'
 import { Portfolio } from './portfolios/Portfolio'
@@ -18,6 +19,7 @@ export function App() {
   // null while checking whether the user is still signed in from last time
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   const navigate = useNavigate()
+  const inChat = useLocation().pathname.startsWith('/chats/')
 
   useEffect(() => {
     fetchAuthSession().then(
@@ -49,6 +51,9 @@ export function App() {
   return (
     <div className="layout">
       <nav>
+        <NavLink to="/" className={({ isActive }) => (isActive || inChat ? 'active' : '')}>
+          Jimmy
+        </NavLink>
         <NavLink to="/notes">Notes</NavLink>
         <NavLink to="/portfolios">Portfolios</NavLink>
         <NavLink to="/watchlist">Watchlist</NavLink>
@@ -60,7 +65,8 @@ export function App() {
       </nav>
       <main>
         <Routes>
-          <Route path="/" element={null} />
+          <Route path="/" element={<Jimmy />} />
+          <Route path="/chats/:id" element={<Jimmy />} />
           <Route path="/portfolios" element={<Portfolios />} />
           <Route path="/portfolios/:id" element={<Portfolio />} />
           <Route path="/watchlist" element={<Watchlist />} />

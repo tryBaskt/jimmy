@@ -2,12 +2,18 @@
 
 Jimmy's frontend: React and TypeScript, built with Vite. Users create an account with their email and a password at
 `/sign-up`, enter the code Cognito emails them, and are signed in (Cognito user pool `jimmy-dev2-users`; the pages are in
-`src/account/`). Then they see a blank landing page (`/`), a Portfolios page (`/portfolios`), a Watchlist page (`/watchlist`), a Research papers page (`/research-papers`), a Notes page (`/notes`),
+`src/account/`). Then they see Jimmy's page (`/`), which is the home page, a Portfolios page (`/portfolios`), a Watchlist page (`/watchlist`), a Research papers page (`/research-papers`), a Notes page (`/notes`),
 and a Plug-ins page (`/plug-ins`),
 with the nav bar on the left, and Log out at the bottom of it. Plug-ins is a grid of company logos; clicking one
 opens a window to add or replace that company's API key, or remove the plug-in. The list comes from the API, and only the
 last 4 characters of a saved key ever come back. Gmail opens a window to connect accounts with Google's sign-in, choose
 how often they're scanned for research papers, and remove them. While the backend starts up, the page waits and tries again. No password reset yet.
+
+Jimmy (`src/jimmy/`) is where users ask Jimmy, the agent, about anything they have in the app. Their chats are listed on the left, last used first, and each has its own
+address (`/chats/<id>`). A question shows right away, with a blue dot until its answer is ready. A WebSocket says when it is, and the page
+also looks every 15 seconds in case it missed that. It only connects while it's waiting. Under an answer are its sources, and clicking one opens that paper,
+note, idea, portfolio, chat, or news article. Answers are Markdown (`react-markdown`), without links or pictures, because text in a paper could trick the
+model into writing one that sends the user's data somewhere. Opening the page also starts the agent, which takes about a minute if it was off.
 
 Watchlist lists the ideas a user wants to watch for in research. When the page opens, it asks the API which LLMs the user's keys
 can use, and those fill the dropdown for a new idea. The rest of the page doesn't wait for them, but the Add button does. With no

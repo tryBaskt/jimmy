@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { addIdea, ApiError, listIdeas, listModels, removeIdea, type Idea, type LlmAccess, type Model } from './api'
 
 export function Watchlist() {
@@ -25,6 +25,12 @@ export function Watchlist() {
     load()
     loadModels()
   }, [])
+
+  // Jimmy's sources link to an idea with its ID after the #
+  const { hash } = useLocation()
+  useEffect(() => {
+    document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [hash, ideas.length > 0])
 
   const models = access && access !== 'failed' ? access.models : []
 
@@ -54,7 +60,7 @@ export function Watchlist() {
       )}
       <ul className="watchlist">
         {ideas.map((idea) => (
-          <li key={idea.id}>
+          <li key={idea.id} id={idea.id}>
             <div className="idea-header">
               <h2>{idea.id === newId ? <WrittenOut text={idea.name} /> : idea.name}</h2>
               <button

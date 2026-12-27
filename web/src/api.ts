@@ -190,6 +190,40 @@ export interface NoteDetails extends NoteSummary {
   comments: NoteComment[]
 }
 
+export interface ChatSummary {
+  id: string
+  /** Its first question, shortened */
+  name: string
+}
+
+/** Where something in an answer came from */
+export interface ChatSource {
+  /** null if it isn't one of the user's items, such as a news article */
+  type: 'RESEARCH_PAPER' | 'NOTE' | 'WATCHLIST' | 'PORTFOLIO' | 'CHAT' | null
+  item_id: string | null
+  name: string
+  /** Such as page 6 */
+  place: string | null
+  url: string | null
+}
+
+export interface ChatQuestion {
+  id: string
+  question: string
+  status: 'PENDING' | 'DONE' | 'FAILED'
+  /** In Markdown. null until it's done. */
+  answer: string | null
+  sources: ChatSource[]
+  /** Why it failed */
+  problem: string | null
+}
+
+export interface ChatDetails {
+  id: string
+  /** Oldest first */
+  questions: ChatQuestion[]
+}
+
 // When running locally, Vite passes /api on to services/api/local.py
 const API_URL = import.meta.env.VITE_API_URL ?? '/api'
 
@@ -373,8 +407,21 @@ export const answerNoteComment = async (id: string, commentId: string, status: '
   await request('PUT', `/notes/${id}/comments/${commentId}`, { status })
 }
 
+/** Last used first. It also starts Jimmy's agent, so that it's ready for a question. */
+export const listChats = async (): Promise<ChatSummary[]> => (await request('GET', '/chats')).json()
+
+export const getChat = async (id: string): Promise<ChatDetails> => (await request('GET', `/chats/${id}`)).json()
+
+/** Starts a new chat without a chat ID. The socket says when there's an answer. The API answers 409 if the user has no Anthropic or OpenAI key. */
+export const askJimmy = async (question: string, chatId?: string): Promise<{ chat_id: string; question_id: string }> =>
+  (await request('POST', chatId ? `/chats/${chatId}/questions` : '/chats', { question })).json()
+
+export const deleteChat = async (id: string) => {
+  await request('DELETE', `/chats/${id}`)
+}
+
 /** Opens a WebSocket connection. Browsers can't send a login with one, so it's opened with a pass that works once. */
-export const openNotesSocket = async (): Promise<WebSocket> => {
+export const openSocket = async (): Promise<WebSocket> => {
   const { socket_pass } = await (await request('POST', '/notes/socket-pass')).json()
   const url = import.meta.env.VITE_SOCKET_URL ?? `ws://${location.host}/api/local-socket`
   const socket = new WebSocket(`${url}?pass=${socket_pass}`)

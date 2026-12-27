@@ -7,7 +7,7 @@ import { Link, useParams } from 'react-router-dom'
 import {
   answerNoteComment,
   getNote,
-  openNotesSocket,
+  openSocket,
   readNote,
   renameNote,
   saveNote,
@@ -326,7 +326,7 @@ function useAgent(
   // It only connects when there's something to wait for, so that an open page doesn't keep the backend on
   const connect = async () => {
     if (socket.current) return
-    const opened = await openNotesSocket()
+    const opened = await openSocket()
     if (left.current) return opened.close()
     socket.current = opened
     opened.onmessage = ({ data }) => {
