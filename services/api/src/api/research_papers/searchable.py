@@ -110,6 +110,7 @@ def list_matches(user_id: str, item_id: str | None = None) -> list[dict]:
 
 FEATURE = Feature(
     type="RESEARCH_PAPER",
+    called="research paper",
     about="about_research_papers",
     count="SELECT count(*) FROM research_papers WHERE user_id = %s",
     read=read,

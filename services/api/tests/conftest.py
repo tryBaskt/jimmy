@@ -82,9 +82,16 @@ def client(monkeypatch):
                 {"AttributeName": "version", "AttributeType": "N"},
             ],
         )
+        monkeypatch.setenv("USER_PROFILES_TABLE", "user-profiles")
+        boto3.client("dynamodb").create_table(
+            TableName="user-profiles",
+            BillingMode="PAY_PER_REQUEST",
+            KeySchema=[{"AttributeName": "user_id", "KeyType": "HASH"}],
+            AttributeDefinitions=[{"AttributeName": "user_id", "AttributeType": "S"}],
+        )
         store._cache.clear()
         store.add_first_versions()
-        for name in ("WATCHLIST_CHECKS", "EMAIL_SCANS", "PORTFOLIO_REPORTS", "SEARCH_ITEMS"):
+        for name in ("WATCHLIST_CHECKS", "EMAIL_SCANS", "PORTFOLIO_REPORTS", "SEARCH_ITEMS", "USER_REVIEWS"):
             url = sqs.create_queue(QueueName=name)["QueueUrl"]
             arn = sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
             monkeypatch.setenv(f"{name}_QUEUE_URL", url)

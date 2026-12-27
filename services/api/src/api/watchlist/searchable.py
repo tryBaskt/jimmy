@@ -48,6 +48,7 @@ def list_ideas(user_id: str) -> list[dict]:
 
 FEATURE = Feature(
     type="WATCHLIST",
+    called="watchlist idea",
     about="about_watchlist",
     count="SELECT count(*) FROM research_watchlist WHERE user_id = %s AND status = 'ACTIVE'",
     read=read,

@@ -136,9 +136,9 @@ def read_note(note_id: UUID, body: Reading, user_id: UserId) -> None:
 def answer_comment(note_id: UUID, comment_id: UUID, body: Answer, user_id: UserId) -> None:
     _find(note_id, user_id)
     with db.connect() as conn:
-        if not comments.answer(conn, note_id, comment_id, body.status):
+        if not (comment := comments.answer(conn, note_id, comment_id, body.status)):
             raise HTTPException(404, "No such comment")
-        events.save(conn, user_id, f"COMMENT_{body.status}", note_id, comment_id=str(comment_id))
+        events.save(conn, user_id, f"COMMENT_{body.status}", note_id, comment_id=str(comment_id), **comment)
 
 
 def _find(note_id: UUID, user_id: str) -> dict:

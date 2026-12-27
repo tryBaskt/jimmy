@@ -1,4 +1,4 @@
-"""What users do in Jimmy, such as adding or opening a paper. Jimmy will learn about them from it.
+"""What users do in Jimmy, such as adding or opening a paper. Jimmy learns about them from it (`learning/`).
 
 Most actions are saved by the request that does them. The website reports the ones that no request does.
 """

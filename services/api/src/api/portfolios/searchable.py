@@ -89,6 +89,7 @@ def _name(user_id: str, portfolio_id: UUID) -> str | None:
 
 FEATURE = Feature(
     type="PORTFOLIO",
+    called="portfolio",
     about="about_portfolios",
     count="SELECT count(*) FROM portfolios WHERE user_id = %s",
     read=read,

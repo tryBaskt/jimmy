@@ -3,7 +3,7 @@
 Python 3.14.
 
 - `api/`: the main backend service (FastAPI on ECS). It handles users, plug-ins, the watchlist, research papers, email accounts, portfolios, notes, and chats with Jimmy.
-  Four Lambdas run the slow work from the same image: watchlist and portfolio checks, email scans, portfolio profiles, and making things searchable.
+  Five Lambdas run the slow work from the same image: watchlist and portfolio checks, email scans, portfolio profiles, making things searchable, and the daily review of what's new about each user.
   Jimmy, the agent, is an ECS service of its own, also from that image (`api/agent/`).
 - `gateway/`: the Lambda between API Gateway and the services. It starts a stopped service, answers 503 while it starts,
   and tells services who is signed in, with their email if the request has an ID token and Cognito has verified it. It also
@@ -28,6 +28,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `search/` | Jimmy's search: what a feature hands over (`passages.py`), the tables (`items.py`), the search itself (`search.py`), and the Lambda (`worker.py`). Each feature's `searchable.py` says what Jimmy can use from it (`feature.py`), and `features.py` lists them. |
 | `chats/` | The chat requests, the chats and their questions (`chats.py`), and handing a question over to the agent (`requests.py`) |
 | `agent/` | Jimmy: its service (`main.py`), taking questions off the queue (`worker.py`), answering one (`answer.py`), and its tools (`tools.py`) |
+| `learning/` | What Jimmy knows about each user (`profile.py`), and the daily review that updates it: what's new (`news.py`), the review (`review.py`), and its Lambda (`worker.py`) |
 | `prompts/` | The prompts: loading them from DynamoDB (`store.py`), the command that changes one (`publish.py`), and the first version of each (`first_versions/`) |
 | `migrations/` | The tables |
 
@@ -72,6 +73,8 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `GET /chats/{id}` | The chat's questions, each with its status, answer, and sources, or why there's no answer |
 | `POST /chats/{id}/questions` | Asks another question in the chat, with the same 409 |
 | `DELETE /chats/{id}` | Hides the chat from the user and from Jimmy. It stays saved. |
+| `GET /user-profile/findings` | Lists what Jimmy knows about the user, surest first, with how many of each thing it was seen in |
+| `DELETE /user-profile/findings/{id}` | Removes one, and keeps it from being learned again from the same evidence |
 | `POST /events` | Saves that the user opened a paper, a paper's source, a portfolio's profile, or a note |
 | `POST /notes/socket-pass` | Gives a pass that opens one WebSocket connection, within a minute |
 
@@ -83,7 +86,7 @@ searching the news. They are in `TOOLS` in each plug-in's file, with their descr
 
 **Jimmy** (`agent/`) answers questions with Claude Opus 5.6, or GPT-6.2 Sol without an Anthropic key, on the user's key. The API saves a
 question as a `PENDING` exchange, puts it on an SQS queue, and starts the agent's service if it's stopped. The queue keeps each chat's
-questions in order, and the agent works on up to 10 at once. The model picks its tools: search, opening a whole item, each feature's
+questions in order, and the agent works on up to 10 at once. The model picks its tools: search, opening a whole item, what it knows about the user, each feature's
 lookups, and those of the plug-ins the user connected. It can use several at once, for up to 3 rounds, and then has to answer.
 With each question it gets its introduction, what each feature holds, a few facts about the user, and the chat's last 10 questions and
 answers. Sources whose quote isn't really in what the tools gave are dropped. Open pages are told over the WebSocket when an answer
@@ -102,7 +105,7 @@ and Jimmy fills it in: an answer of up to 60 words, and a passage to add to the 
 on top of the usual introduction. A note's questions are in a chat of its own, with a `note_id`, which Jimmy can search but isn't in the list of chats. Writing more in the
 same paragraph doesn't ask again, and a question that was dismissed or taken out before Jimmy got to it isn't answered.
 
-**Events** (`events.py`) are what users do, saved so that Jimmy can learn about them later: adding or removing an idea; uploading or
+**Events** (`events.py`) are what users do, saved so that Jimmy can learn about them: adding or removing an idea; uploading or
 opening a paper, or opening its source; creating a portfolio, uploading statements, or opening a profile; and creating, opening, or
 renaming a note, or accepting or dismissing a comment. A request that changes something saves its own event, and the website reports what
 is opened. A new feature should call `events.save` for the actions that say something about the user.
@@ -111,8 +114,18 @@ is opened. A new feature should call `events.save` for the actions that say some
 each one: a file in S3 with everything, and a short record in the `exchanges` table. They have to be given an `Exchange`, which names the feature
 and its prompts. A PDF is saved as its place in S3. Emails, files that may be refused, positions, and trades are left out, because
 they aren't kept anywhere else either, and API keys are never part of it. When the user accepts or dismisses a comment, that is added to
-its exchange as the `outcome`. If an exchange can't be saved, the feature carries on. Nothing learns from events or exchanges yet.
+its exchange as the `outcome`. If an exchange can't be saved, the feature carries on. Jimmy only learns from the ones that are questions to it.
 Questions to Jimmy are exchanges too, with a `chat_id`. What the tools gave is in a second file, which `steps_key` names.
+
+**Learning** (`learning/`) is how Jimmy gets to know each user. Once a day, a schedule starts a Lambda, which reviews each user with something new:
+what they did (events), what they asked Jimmy, and new passages marked `about_user`, from any feature. It leaves out deleted chats and
+the background AI calls, and the last 15 minutes wait for the next day, so that questions have their answers. Claude Opus 5.6, or GPT-6.2 Sol without
+an Anthropic key, compares it with what Jimmy knows, on the user's key, and says which findings to add, strengthen, weaken, or drop. Code
+only makes the changes that point to something real, and works out how sure each finding is: evidence counts half as much after 180 days,
+everything from one note counts once, and something seen once is never more than `LOW`. So findings fade if nothing new supports them.
+They are in DynamoDB, one item for each user (`profile.py`). The user can see them and remove them, and a removed one isn't learned again from the same evidence.
+Jimmy reads them with its `get_user_profile` tool. If a review fails, the next day's starts from the same place. The same Lambda
+also sends any work that never got onto its queue. A new feature is learned from if it saves events, or marks its passages.
 
 **Search** is for Jimmy. Each paper, note, watchlist idea, portfolio, and chat is a row in `items`, split into passages of up
 to 1,200 characters, usually a paragraph or two, in `passages`. Each passage has a vector from Titan, says whose words it is, and

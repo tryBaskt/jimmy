@@ -1,4 +1,5 @@
-"""The tools Jimmy can use for one question: search, opening an item, the features' lookups, and the user's plug-ins.
+"""The tools Jimmy can use for one question: search, opening an item, what it knows about the user, the features' lookups,
+and the user's plug-ins.
 
 What each gives back is numbered as a source, so that the answer can name it, and its quotes can be checked.
 """
@@ -12,6 +13,7 @@ from uuid import UUID
 
 from api import titan
 from api.chats.chats import Source
+from api.learning import profile
 from api.plugins import llm_access
 from api.research_papers.quotes import letters
 from api.search.features import FEATURES
@@ -46,7 +48,7 @@ class Toolbox:
         self.user_id = user_id
         self.sources: list[_Piece] = []  # source 1 is the first
         self.calls: list[dict] = []  # everything it was asked for, with the results
-        self._run_by_name = {"search": self._search, "open_item": self._open}
+        self._run_by_name = {"search": self._search, "open_item": self._open, "get_user_profile": self._get_profile}
         self.tools = [
             Tool(
                 "search",
@@ -65,6 +67,14 @@ class Toolbox:
                     id={"type": "string", "description": "The item's ID, from search or a lookup"},
                 ),
                 self._open,
+            ),
+            Tool(
+                "get_user_profile",
+                "Gives what you have learned about the user: their interests, how they think and decide, and how they like "
+                "their answers. Use it whenever the answer should fit them, which is most questions that aren't a plain "
+                "lookup. A finding with LOW confidence was seen about once, so treat it as a guess.",
+                parameters(),
+                self._get_profile,
             ),
         ]
         for feature in FEATURES.values():
@@ -146,6 +156,15 @@ class Toolbox:
         if not item:
             return []
         return [_Piece(Source(type=type, item_id=id, name=item.name), {"name": item.name, "text": item.text})]
+
+    def _get_profile(self) -> list[_Piece]:
+        return [
+            _Piece(
+                Source(type="USER_PROFILE", item_id=finding.id, name=finding.finding),
+                {"finding": finding.finding, "confidence": finding.confidence(), "seen_in": finding.seen_in()},
+            )
+            for finding in profile.load(self.user_id).current()
+        ]
 
     def _look_up(self, tool: Tool, who: str, name: str, /, **arguments) -> list[_Piece]:
         """`who` is the user's ID, or their key for the plug-in."""

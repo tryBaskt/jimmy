@@ -18,7 +18,11 @@ def test_saves_what_is_done_to_ideas_and_papers(ana, add_idea, add_paper):
     assert add_paper().status_code == 409
     for _ in range(2):
         ana.delete(f"/watchlist/{idea}")
-    assert events() == [("IDEA_ADDED", idea, {}), ("PAPER_UPLOADED", paper, {}), ("IDEA_REMOVED", idea, {})]
+    assert events() == [
+        ("IDEA_ADDED", idea, {}),
+        ("PAPER_UPLOADED", paper, {}),
+        ("IDEA_REMOVED", idea, {"name": "Copper shortage"}),
+    ]
 
 
 def test_saves_what_is_done_to_notes(ana):

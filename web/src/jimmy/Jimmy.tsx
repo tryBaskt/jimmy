@@ -134,11 +134,16 @@ export function Jimmy() {
       <section className="chat">
         <div className="page-header">
           <h1>Jimmy</h1>
-          {chat && (
-            <button className="secondary" disabled={deleting} onClick={remove}>
-              Delete chat
-            </button>
-          )}
+          <div className="page-actions">
+            {chat && (
+              <button className="secondary" disabled={deleting} onClick={remove}>
+                Delete chat
+              </button>
+            )}
+            <Link className="button secondary" to="/what-jimmy-knows">
+              What Jimmy knows
+            </Link>
+          </div>
         </div>
         {deleteFailed && (
           <p className="error page-problem" role="alert">

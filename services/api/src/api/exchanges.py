@@ -1,4 +1,4 @@
-"""What the AI is asked for each user, and what it answers. Jimmy will learn about them from it.
+"""What the AI is asked for each user, and what it answers. Jimmy learns about them from their questions (`learning/`).
 
 All of it goes in one file in S3, with a short record in the exchanges table. API keys are never part of it.
 
@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 class Exchange:
     """What a feature says about a question it's about to ask."""
 
-    feature: Literal["EMAIL_SCANS", "NOTES", "PORTFOLIOS", "RESEARCH_PAPERS", "WATCHLIST"]
+    feature: Literal["EMAIL_SCANS", "LEARNING", "NOTES", "PORTFOLIOS", "RESEARCH_PAPERS", "WATCHLIST"]
     prompt_versions: Versions
     pdf_key: str | None = None  # where S3 has the PDF that goes along with the question
     # Emails, refused files, positions, and trades aren't kept after they're used, so the parts that hold them aren't saved

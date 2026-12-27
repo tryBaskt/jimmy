@@ -203,7 +203,7 @@ export interface ChatSummary {
 /** Where something in an answer came from */
 export interface ChatSource {
   /** null if it isn't one of the user's items, such as a news article */
-  type: 'RESEARCH_PAPER' | 'NOTE' | 'WATCHLIST' | 'PORTFOLIO' | 'CHAT' | null
+  type: 'RESEARCH_PAPER' | 'NOTE' | 'WATCHLIST' | 'PORTFOLIO' | 'CHAT' | 'USER_PROFILE' | null
   item_id: string | null
   name: string
   /** Such as page 6 */
@@ -220,6 +220,14 @@ export interface ChatQuestion {
   sources: ChatSource[]
   /** Why it failed */
   problem: string | null
+}
+
+/** Something Jimmy has learned about the user */
+export interface Finding {
+  id: string
+  finding: string
+  /** Most first. `what` is one of them, such as note, or opened paper. */
+  seen_in: { what: string; count: number }[]
 }
 
 export interface ChatDetails {
@@ -422,6 +430,13 @@ export const askJimmy = async (question: string, chatId?: string): Promise<{ cha
 
 export const deleteChat = async (id: string) => {
   await request('DELETE', `/chats/${id}`)
+}
+
+/** Surest first */
+export const listFindings = async (): Promise<Finding[]> => (await request('GET', '/user-profile/findings')).json()
+
+export const removeFinding = async (id: string) => {
+  await request('DELETE', `/user-profile/findings/${id}`)
 }
 
 /** Opens a WebSocket connection. Browsers can't send a login with one, so it's opened with a pass that works once. */

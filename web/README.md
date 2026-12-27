@@ -14,6 +14,7 @@ address (`/chats/<id>`). A question shows right away, with a blue dot until its 
 also looks every 15 seconds in case it missed that. It only connects while it's waiting. Under an answer are its sources, and clicking one opens that paper,
 note, idea, portfolio, chat, or news article. Answers are Markdown (`react-markdown`), without links or pictures, because text in a paper could trick the
 model into writing one that sends the user's data somewhere. Opening the page also starts the agent, which takes about a minute if it was off.
+What Jimmy knows (`/what-jimmy-knows`), from the button at the top, lists what it has learned about the user, where it was seen, and a Remove button for each.
 
 Watchlist lists the ideas a user wants to watch for in research. When the page opens, it asks the API which LLMs the user's keys
 can use, and those fill the dropdown for a new idea. The rest of the page doesn't wait for them, but the Add button does. With no

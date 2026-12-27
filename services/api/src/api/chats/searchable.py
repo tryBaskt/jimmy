@@ -60,6 +60,7 @@ def list_chats(user_id: str, start: str | None = None, end: str | None = None) -
 
 FEATURE = Feature(
     type="CHAT",
+    called="chat",
     about="about_chats",
     count="SELECT count(*) FROM chats WHERE user_id = %s AND deleted_at IS NULL",
     read=read,

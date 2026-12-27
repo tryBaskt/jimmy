@@ -22,6 +22,7 @@ Workflow = Literal[
     "PORTFOLIO_CHECKS",
     "IDEA_CHECK",
     "PAPER_CHECK",
+    "LEARNING",
 ]
 
 

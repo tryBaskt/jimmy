@@ -175,6 +175,101 @@ data "aws_iam_policy_document" "search_items" {
   }
 }
 
+# --- What Jimmy learns about each user, once a day ---
+
+module "user_reviews" {
+  source      = "../../modules/queue-worker"
+  name        = "user-reviews"
+  environment = var.environment
+  image       = local.image
+  handler     = "api.learning.worker.handler"
+  platform    = local.platform
+  memory      = 1024
+  at_once     = 5
+
+  extra_environment = {
+    EXCHANGES_BUCKET            = aws_s3_bucket.exchanges.id
+    JIMMY_REQUESTS_QUEUE_URL    = aws_sqs_queue.jimmy_requests.url
+    PORTFOLIO_REPORTS_QUEUE_URL = module.portfolio_reports.queue_url
+    PROMPTS_TABLE               = aws_dynamodb_table.prompts.name
+    SEARCH_ITEMS_QUEUE_URL      = module.search_items.queue_url
+    USER_PROFILES_TABLE         = aws_dynamodb_table.user_profiles.name
+    USER_REVIEWS_QUEUE_URL      = "${local.queue_url}-user-reviews"
+    WATCHLIST_CHECKS_QUEUE_URL  = module.watchlist_checks.queue_url
+  }
+  extra_policy_json = data.aws_iam_policy_document.user_reviews.json
+}
+
+data "aws_iam_policy_document" "user_reviews" {
+  source_policy_documents = [
+    data.aws_iam_policy_document.exchanges.json,
+    data.aws_iam_policy_document.prompts.json,
+    data.aws_iam_policy_document.user_profiles.json,
+  ]
+
+  # The questions users asked Jimmy
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.exchanges.arn}/*"]
+  }
+
+  # To itself, for each user, and to the others, for work that was never put on their queue
+  statement {
+    actions = ["sqs:SendMessage"]
+    resources = [
+      aws_sqs_queue.jimmy_requests.arn,
+      module.portfolio_reports.queue_arn,
+      module.search_items.queue_arn,
+      module.watchlist_checks.queue_arn,
+      "arn:aws:sqs:${var.region}:${local.account_id}:${local.name}-user-reviews",
+    ]
+  }
+}
+
+resource "aws_scheduler_schedule_group" "user_reviews" {
+  name = "${local.name}-user-reviews"
+}
+
+resource "aws_scheduler_schedule" "user_reviews" {
+  name                = "daily"
+  description         = "Has Jimmy review what's new about each user"
+  group_name          = aws_scheduler_schedule_group.user_reviews.name
+  schedule_expression = "cron(0 8 * * ? *)" # night in the US
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = module.user_reviews.queue_arn
+    role_arn = aws_iam_role.user_review_schedule.arn
+    input    = jsonencode({ daily = true })
+  }
+
+  depends_on = [aws_iam_role_policy.user_review_schedule]
+}
+
+resource "aws_iam_role" "user_review_schedule" {
+  name                 = "${local.name}-user-review-schedule"
+  assume_role_policy   = data.aws_iam_policy_document.scheduler.json
+  permissions_boundary = "arn:aws:iam::${local.account_id}:policy/${local.name}-boundary"
+}
+
+data "aws_iam_policy_document" "user_review_schedule" {
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = [module.user_reviews.queue_arn]
+  }
+}
+
+resource "aws_iam_role_policy" "user_review_schedule" {
+  name   = "send"
+  role   = aws_iam_role.user_review_schedule.id
+  policy = data.aws_iam_policy_document.user_review_schedule.json
+}
+
+# --- Scheduled email scans ---
+
 # The API adds a schedule here for each email account, as often as its user chose
 resource "aws_scheduler_schedule_group" "email_scans" {
   name = "${local.name}-email-scans"

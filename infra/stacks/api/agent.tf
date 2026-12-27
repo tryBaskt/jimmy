@@ -20,6 +20,7 @@ module "agent" {
     PORTFOLIO_PROFILES_TABLE = aws_dynamodb_table.portfolio_profiles.name
     PROMPTS_TABLE            = aws_dynamodb_table.prompts.name
     SEARCH_ITEMS_QUEUE_URL   = module.search_items.queue_url
+    USER_PROFILES_TABLE      = aws_dynamodb_table.user_profiles.name
   }
   extra_policy_json = data.aws_iam_policy_document.agent.json
 }
@@ -63,8 +64,12 @@ data "aws_iam_policy_document" "agent" {
   }
 
   statement {
-    actions   = ["dynamodb:Query"]
-    resources = [aws_dynamodb_table.portfolio_profiles.arn, aws_dynamodb_table.prompts.arn]
+    actions = ["dynamodb:Query"]
+    resources = [
+      aws_dynamodb_table.portfolio_profiles.arn,
+      aws_dynamodb_table.prompts.arn,
+      aws_dynamodb_table.user_profiles.arn,
+    ]
   }
 
   # Tells open pages that an answer is ready

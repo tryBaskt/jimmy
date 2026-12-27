@@ -10,6 +10,7 @@ const TYPES = {
   WATCHLIST: { label: 'Watchlist', path: (id: string) => `/watchlist#${id}` },
   PORTFOLIO: { label: 'Portfolio', path: (id: string) => `/portfolios/${id}` },
   CHAT: { label: 'Chat', path: (id: string) => `/chats/${id}` },
+  USER_PROFILE: { label: 'What Jimmy knows', path: () => '/what-jimmy-knows' },
 }
 
 export function Answer({ question }: { question: ChatQuestion }) {
