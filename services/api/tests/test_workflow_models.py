@@ -72,4 +72,4 @@ def test_the_script_switches_and_shows_the_models(client, data_api, monkeypatch,
     monkeypatch.setattr(sys, "argv", ["workflow_models", "dev2", "NOTES", "openai", "gpt-6.2-sol"])
     workflow_models.main()
     lines = [line.split() for line in capsys.readouterr().out.splitlines()]
-    assert ["NOTES", "openai", "gpt-6.2-sol"] in lines and len(lines) == 14
+    assert ["NOTES", "openai", "gpt-6.2-sol"] in lines and len(lines) == len(workflow_models.list_all())

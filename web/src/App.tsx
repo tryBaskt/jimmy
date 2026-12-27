@@ -5,6 +5,7 @@ import { Login } from './account/Login'
 import { SignUp } from './account/SignUp'
 import { saveUser } from './api'
 import { Jimmy } from './jimmy/Jimmy'
+import { WhatJimmyKnows } from './jimmy/WhatJimmyKnows'
 import { Notes } from './notes/Notes'
 import { PlugIns } from './plug-ins/PlugIns'
 import { Portfolio } from './portfolios/Portfolio'
@@ -19,7 +20,8 @@ export function App() {
   // null while checking whether the user is still signed in from last time
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   const navigate = useNavigate()
-  const inChat = useLocation().pathname.startsWith('/chats/')
+  const { pathname } = useLocation()
+  const withJimmy = pathname.startsWith('/chats/') || pathname === '/what-jimmy-knows'
 
   useEffect(() => {
     fetchAuthSession().then(
@@ -51,7 +53,7 @@ export function App() {
   return (
     <div className="layout">
       <nav>
-        <NavLink to="/" className={({ isActive }) => (isActive || inChat ? 'active' : '')}>
+        <NavLink to="/" className={({ isActive }) => (isActive || withJimmy ? 'active' : '')}>
           Jimmy
         </NavLink>
         <NavLink to="/notes">Notes</NavLink>
@@ -67,6 +69,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<Jimmy />} />
           <Route path="/chats/:id" element={<Jimmy />} />
+          <Route path="/what-jimmy-knows" element={<WhatJimmyKnows />} />
           <Route path="/portfolios" element={<Portfolios />} />
           <Route path="/portfolios/:id" element={<Portfolio />} />
           <Route path="/watchlist" element={<Watchlist />} />

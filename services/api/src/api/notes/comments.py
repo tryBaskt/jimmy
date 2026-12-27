@@ -146,12 +146,12 @@ def remove_outdated(conn: psycopg.Connection, note_id: UUID, paragraphs: list[st
             conn.execute("DELETE FROM note_comments WHERE id = %s", (comment.id,))
 
 
-def answer(conn: psycopg.Connection, note_id: UUID, comment_id: UUID, status: str) -> bool:
-    """False if there's no such open comment."""
+def answer(conn: psycopg.Connection, note_id: UUID, comment_id: UUID, status: str) -> dict | None:
+    """The comment, with the words it was about. None if there's no such open comment."""
     answered = conn.execute(
         """
         UPDATE note_comments SET status = %s, updated_at = now()
-        WHERE id = %s AND note_id = %s AND status = 'OPEN' RETURNING edits, exchange_id
+        WHERE id = %s AND note_id = %s AND status = 'OPEN' RETURNING edits, exchange_id, quote, comment
         """,
         (status, comment_id, note_id),
     ).fetchone()
@@ -159,7 +159,7 @@ def answer(conn: psycopg.Connection, note_id: UUID, comment_id: UUID, status: st
         exchanges.add_outcome(conn, answered["exchange_id"], {str(comment_id): status})
     if answered and status == "ACCEPTED":
         _keep_up(conn, note_id, [Edit(**edit) for edit in answered["edits"]])
-    return bool(answered)
+    return {"quote": answered["quote"], "comment": answered["comment"] or ""} if answered else None
 
 
 def _keep_up(conn: psycopg.Connection, note_id: UUID, made: list[Edit]) -> None:

@@ -364,7 +364,9 @@ def test_an_answered_comment_is_gone(ana, note, ask, status, exchanges):
     assert (answered["feature"], answered["outcome"]) == ("JIMMY", {comment["id"]: status})
     with psycopg.connect() as conn:
         event = conn.execute("SELECT item_id::text, details FROM events WHERE action = %s", (f"COMMENT_{status}",))
-        assert event.fetchall() == [(note, {"comment_id": comment["id"]})]
+        assert event.fetchall() == [
+            (note, {"comment_id": comment["id"], "quote": comment["quote"], "comment": comment["comment"]})
+        ]
 
 
 def test_says_what_went_wrong(ana, note, llm, connect, pages):

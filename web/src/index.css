@@ -104,13 +104,15 @@ a.button {
   text-decoration: none;
 }
 
-button.secondary {
+button.secondary,
+.button.secondary {
   border-color: var(--field-line);
   color: var(--ink);
   background: #fff;
 }
 
-button.secondary:hover {
+button.secondary:hover,
+.button.secondary:hover {
   background: var(--panel);
 }
 

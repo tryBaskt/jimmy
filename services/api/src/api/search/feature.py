@@ -20,6 +20,7 @@ class Opened:
 @dataclass(frozen=True)
 class Feature:
     type: Type
+    called: str  # what one item is called, such as note
     about: str  # the prompt that tells Jimmy what it holds, what its data means, and what it doesn't have
     count: str  # SQL that counts a user's items, with %s for the user's ID
     read: Callable[[UUID], Content | None]  # an item's passages, by its ID. None if it's gone.

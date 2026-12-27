@@ -41,6 +41,7 @@ PLACEHOLDERS: dict[str, set[str]] = {
     "comment_on_new_paragraphs": {"max_papers"},
     "introduce_jimmy": {"rounds", "features"},
     "answer_in_note": set(),
+    "learn_about_user": set(),
     # What Jimmy is told about each feature
     "about_research_papers": set(),
     "about_notes": set(),

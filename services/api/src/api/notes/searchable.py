@@ -88,6 +88,7 @@ def list_notes(user_id: str, name_contains: str | None = None) -> list[dict]:
 
 FEATURE = Feature(
     type="NOTE",
+    called="note",
     about="about_notes",
     count="SELECT count(*) FROM notes WHERE user_id = %s",
     read=read,

@@ -102,10 +102,10 @@ def remove_idea(idea_id: UUID, user_id: UserId) -> None:
         checks.lock_user(conn, user_id)
         removed = conn.execute(
             "UPDATE research_watchlist SET status = 'INACTIVE', updated_at = now()"
-            " WHERE id = %s AND user_id = %s AND status = 'ACTIVE' RETURNING id",
+            " WHERE id = %s AND user_id = %s AND status = 'ACTIVE' RETURNING name",
             (idea_id, user_id),
         ).fetchone()
         if removed:
             checks.mark_idea_deleted(conn, idea_id)
             items.delete(conn, "WATCHLIST", idea_id)
-            events.save(conn, user_id, "IDEA_REMOVED", idea_id)
+            events.save(conn, user_id, "IDEA_REMOVED", idea_id, name=removed["name"])

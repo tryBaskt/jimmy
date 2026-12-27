@@ -2,6 +2,7 @@ from api import events, migrate, sockets
 from api.chats import requests as jimmy_requests
 from api.chats import routes as chats
 from api.email_accounts import routes as email_accounts
+from api.learning import routes as learning
 from api.notes import routes as notes
 from api.plugins import routes as plugins
 from api.portfolios import routes as portfolios
@@ -26,6 +27,7 @@ app.include_router(users.router)
 app.include_router(plugins.router)
 app.include_router(events.router)
 app.include_router(chats.router)
+app.include_router(learning.router)
 app.include_router(watchlist.router)
 app.include_router(research_papers.router)
 app.include_router(email_accounts.router)

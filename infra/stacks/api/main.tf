@@ -41,6 +41,7 @@ module "service" {
     SCAN_SCHEDULE_ROLE_ARN      = aws_iam_role.email_scan_schedules.arn
     PROMPTS_TABLE               = aws_dynamodb_table.prompts.name
     SEARCH_ITEMS_QUEUE_URL      = module.search_items.queue_url
+    USER_PROFILES_TABLE         = aws_dynamodb_table.user_profiles.name
   }
   extra_policy_json = data.aws_iam_policy_document.extra.json
 }
@@ -56,6 +57,7 @@ data "aws_iam_policy_document" "extra" {
     data.aws_iam_policy_document.portfolios.json,
     data.aws_iam_policy_document.prompts.json,
     data.aws_iam_policy_document.research_papers.json,
+    data.aws_iam_policy_document.user_profiles.json,
   ]
 }
 
