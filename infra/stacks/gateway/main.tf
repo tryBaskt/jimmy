@@ -26,6 +26,7 @@ locals {
     plugins         = "api"
     portfolios      = "api"
     research-papers = "api"
+    user-profile    = "api"
     users           = "api"
     watchlist       = "api"
   }

@@ -36,7 +36,7 @@ Google Cloud console, that client must allow the redirect address `<website>/plu
 1. Put the code in `services/<name>`, with a `Dockerfile`. Start the app with `create_app` from `jimmy_common.service`.
 2. Add the name to `services` in `stacks/platform/main.tf`.
 3. Copy `stacks/api` to `stacks/<name>`, and change the name in `main.tf` and `versions.tf`.
-4. Add its paths to `routes` in `stacks/gateway/main.tf`.
+4. Add its paths to `routes` in `stacks/gateway/main.tf`. A new path in a service that already exists goes there too, or the website can't reach it.
 5. Copy the `api` job in `.github/workflows/deploy.yml`, and add the new job to the gateway's `needs`.
 
 ## Add prod
