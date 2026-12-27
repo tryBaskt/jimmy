@@ -11,6 +11,8 @@ from pydantic import AfterValidator, BaseModel, StringConstraints
 from api import events, kimi
 from api.plugins import llm_access
 from api.prompts import store
+from api.search import items
+from api.search import worker as search
 from api.watchlist import idea_check
 from api.watchlist_checks import checks, worker
 from jimmy_common import db
@@ -87,7 +89,9 @@ def add_idea(body: NewIdea, user_id: UserId) -> Idea:
         ).fetchone()
         checks.add_for_idea(conn, user_id, idea["id"])
         events.save(conn, user_id, "IDEA_ADDED", idea["id"])
+        items.save(conn, user_id, "WATCHLIST", idea["id"])
     worker.send_waiting()
+    search.send_waiting()
     return idea
 
 
@@ -103,4 +107,5 @@ def remove_idea(idea_id: UUID, user_id: UserId) -> None:
         ).fetchone()
         if removed:
             checks.mark_idea_deleted(conn, idea_id)
+            items.delete(conn, "WATCHLIST", idea_id)
             events.save(conn, user_id, "IDEA_REMOVED", idea_id)

@@ -12,12 +12,10 @@ import logging
 import re
 from uuid import UUID
 
-import boto3
 import psycopg
-from botocore.config import Config
-from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import BaseModel
 
+from api import titan
 from api.exchanges import Exchange
 from api.plugins import llm_access
 from api.prompts import store
@@ -25,7 +23,6 @@ from api.research_papers import storage
 
 log = logging.getLogger(__name__)
 
-EMBEDDING_MODEL = "amazon.titan-embed-text-v2:0"
 # Titan reads up to 8,192 tokens, and a page of numbers has far more tokens per character than a page of words
 EMBEDDING_CHARACTERS = 15_000
 
@@ -59,15 +56,11 @@ def embed(pages: list[str]) -> str | None:
     text = "\n".join(_lines(pages))[:EMBEDDING_CHARACTERS]
     if not text:
         return None
-    config = Config(connect_timeout=2, read_timeout=5, retries={"mode": "standard", "total_max_attempts": 3})
     try:
-        response = boto3.client("bedrock-runtime", config=config).invoke_model(
-            modelId=EMBEDDING_MODEL, body=json.dumps({"inputText": text, "dimensions": 1024, "normalize": True})
-        )
-        return json.dumps(json.loads(response["body"].read())["embedding"])
-    except (BotoCoreError, ClientError) as error:
+        return titan.embed([text])[0]
+    except titan.TitanUnavailable as error:
         # Not worth refusing the paper for
-        log.warning("Titan didn't answer: %s", type(error).__name__)
+        log.warning("Titan didn't answer: %s", error)
         return None
 
 
@@ -124,8 +117,13 @@ def _is_same(
     return _Answer.model_validate_json(answer).same_paper == "YES"
 
 
+def without_repeated_lines(pages: list[str]) -> list[str]:
+    """Each page without the lines that are on every page, such as who the copy was made for."""
+    split = [[" ".join(line.split()) for line in page.splitlines()] for page in pages]
+    with_text = [set(page) for page in split if any(page)]
+    repeated = set.intersection(*with_text) - {""} if len(with_text) > 2 else set()
+    return ["\n".join(line for line in page if line not in repeated) for page in split]
+
+
 def _lines(pages: list[str]) -> list[str]:
-    """The paper's lines, without the ones that are on every page, such as who the copy was made for."""
-    split = [[" ".join(line.split()) for line in page.splitlines()] for page in pages if page]
-    repeated = set.intersection(*map(set, split)) if len(split) > 2 else set()
-    return [line for page in split for line in page if line and line not in repeated]
+    return [line for page in without_repeated_lines(pages) for line in page.split("\n") if line]

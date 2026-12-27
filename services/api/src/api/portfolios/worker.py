@@ -15,6 +15,8 @@ from api.portfolio_checks import checks as portfolio_checks
 from api.portfolios import profiles, reports, storage
 from api.portfolios.statement import Statement, find_problems, month_of
 from api.prompts.store import Versions
+from api.search import items
+from api.search import worker as search
 from api.watchlist_checks import checks as watchlist_checks
 from api.watchlist_checks import worker as paper_checks
 from jimmy_common import db, plugins
@@ -118,9 +120,11 @@ def write_profile(portfolio_id: UUID, tries: int = 1) -> None:
         reports.finish_upload(conn, portfolio_id, upload["id"], problem)
         if not problem:
             portfolio_checks.add_for_new_profile(conn, portfolio_id)
+            items.save(conn, upload["user_id"], "PORTFOLIO", portfolio_id)
     for report_id in report_ids:
         storage.delete_reading(report_id)
     paper_checks.send_waiting()
+    search.send_waiting()
     send_waiting()
 
 

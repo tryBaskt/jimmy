@@ -5,6 +5,7 @@ from api.plugins import routes as plugins
 from api.portfolios import routes as portfolios
 from api.portfolios import worker as portfolio_reports
 from api.research_papers import routes as research_papers
+from api.search import worker as search
 from api.users import routes as users
 from api.watchlist import routes as watchlist
 from api.watchlist_checks import worker as watchlist_checks
@@ -14,6 +15,7 @@ from jimmy_common.service import create_app
 def send_waiting() -> None:
     watchlist_checks.send_waiting()
     portfolio_reports.send_waiting()
+    search.send_waiting()
 
 
 app = create_app("api", migrate.FOLDER, on_start=send_waiting)

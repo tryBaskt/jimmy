@@ -19,6 +19,7 @@ from api.email_scans.find_links import find_links
 from api.email_scans.parse import Email, parse
 from api.plugins import llm_access
 from api.research_papers import intake, paper_check
+from api.search import worker as search
 from api.uploads import MAX_BYTES
 from api.watchlist_checks import worker as watchlist_checks
 from jimmy_common import db, keys
@@ -107,6 +108,7 @@ def scan(account_id: UUID, tries: int = 1, out_of_time: Callable[[], bool] = lam
     finally:
         # Papers saved before a problem count too
         watchlist_checks.send_waiting()
+        search.send_waiting()
 
     if problems == 0:
         with db.connect() as conn:
@@ -142,6 +144,7 @@ def retry_links(account_id: UUID, out_of_time: Callable[[], bool] = lambda: Fals
         raise sqs.TryAgain from error
     finally:
         watchlist_checks.send_waiting()
+        search.send_waiting()
 
 
 def _fail(account_id: UUID, error: str) -> None:

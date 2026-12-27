@@ -29,5 +29,9 @@ def create_open_link(key: str) -> str:
     )
 
 
+def read(key: str) -> bytes:
+    return uploads.s3().get_object(Bucket=_bucket(), Key=key)["Body"].read()
+
+
 def _bucket() -> str:
     return os.environ["NOTES_BUCKET"]

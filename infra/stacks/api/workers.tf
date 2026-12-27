@@ -59,6 +59,7 @@ module "portfolio_reports" {
     PORTFOLIO_REPORTS_QUEUE_URL = "${local.queue_url}-portfolio-reports"
     PORTFOLIO_PROFILES_TABLE    = aws_dynamodb_table.portfolio_profiles.name
     PROMPTS_TABLE               = aws_dynamodb_table.prompts.name
+    SEARCH_ITEMS_QUEUE_URL      = module.search_items.queue_url
     WATCHLIST_CHECKS_QUEUE_URL  = module.watchlist_checks.queue_url
   }
   extra_policy_json = data.aws_iam_policy_document.portfolio_reports.json
@@ -71,10 +72,14 @@ data "aws_iam_policy_document" "portfolio_reports" {
     data.aws_iam_policy_document.prompts.json,
   ]
 
-  # To itself, for the portfolio's next profile, and to check papers against a new one
+  # To itself, for the portfolio's next profile, to check papers against a new one, and to make it searchable
   statement {
-    actions   = ["sqs:SendMessage"]
-    resources = [module.watchlist_checks.queue_arn, "arn:aws:sqs:${var.region}:${local.account_id}:${local.name}-portfolio-reports"]
+    actions = ["sqs:SendMessage"]
+    resources = [
+      module.search_items.queue_arn,
+      module.watchlist_checks.queue_arn,
+      "arn:aws:sqs:${var.region}:${local.account_id}:${local.name}-portfolio-reports",
+    ]
   }
 }
 
@@ -96,6 +101,7 @@ module "email_scans" {
     GOOGLE_SECRET_ID           = aws_secretsmanager_secret.google.arn
     EMAIL_SCANS_QUEUE_URL      = "${local.queue_url}-email-scans"
     PROMPTS_TABLE              = aws_dynamodb_table.prompts.name
+    SEARCH_ITEMS_QUEUE_URL     = module.search_items.queue_url
     WATCHLIST_CHECKS_QUEUE_URL = module.watchlist_checks.queue_url
   }
   extra_policy_json = data.aws_iam_policy_document.email_scans.json
@@ -111,8 +117,56 @@ data "aws_iam_policy_document" "email_scans" {
   ]
 
   statement {
+    actions = ["sqs:SendMessage"]
+    resources = [
+      module.search_items.queue_arn,
+      module.watchlist_checks.queue_arn,
+      "arn:aws:sqs:${var.region}:${local.account_id}:${local.name}-email-scans",
+    ]
+  }
+}
+
+# --- What Jimmy can search ---
+
+module "search_items" {
+  source      = "../../modules/queue-worker"
+  name        = "search-items"
+  environment = var.environment
+  image       = local.image
+  handler     = "api.search.worker.handler"
+  platform    = local.platform
+  memory      = 1024
+  at_once     = 2 # Titan limits the tokens in each minute
+
+  extra_environment = {
+    NOTES_BUCKET             = aws_s3_bucket.notes.id
+    PAPERS_BUCKET            = aws_s3_bucket.research_papers.id
+    PORTFOLIO_PROFILES_TABLE = aws_dynamodb_table.portfolio_profiles.name
+    SEARCH_ITEMS_QUEUE_URL   = "${local.queue_url}-search-items"
+  }
+  extra_policy_json = data.aws_iam_policy_document.search_items.json
+}
+
+data "aws_iam_policy_document" "search_items" {
+  statement {
+    actions   = ["bedrock:InvokeModel"]
+    resources = ["arn:aws:bedrock:${var.region}::foundation-model/amazon.titan-embed-text-v2:0"]
+  }
+
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.notes.arn}/*", "${aws_s3_bucket.research_papers.arn}/*"]
+  }
+
+  statement {
+    actions   = ["dynamodb:Query"]
+    resources = [aws_dynamodb_table.portfolio_profiles.arn]
+  }
+
+  # To itself, for an item that changed while it was being split
+  statement {
     actions   = ["sqs:SendMessage"]
-    resources = [module.watchlist_checks.queue_arn, "arn:aws:sqs:${var.region}:${local.account_id}:${local.name}-email-scans"]
+    resources = ["arn:aws:sqs:${var.region}:${local.account_id}:${local.name}-search-items"]
   }
 }
 
@@ -188,8 +242,13 @@ data "aws_iam_policy_document" "google" {
 
 data "aws_iam_policy_document" "hand_over" {
   statement {
-    actions   = ["sqs:SendMessage"]
-    resources = [module.watchlist_checks.queue_arn, module.portfolio_reports.queue_arn, module.email_scans.queue_arn]
+    actions = ["sqs:SendMessage"]
+    resources = [
+      module.watchlist_checks.queue_arn,
+      module.portfolio_reports.queue_arn,
+      module.email_scans.queue_arn,
+      module.search_items.queue_arn,
+    ]
   }
 
   statement {

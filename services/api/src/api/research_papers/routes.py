@@ -14,6 +14,7 @@ from api.plugins import llm_access
 from api.portfolio_checks import checks as portfolio_checks
 from api.prompts import store
 from api.research_papers import intake, paper_check, storage
+from api.search import worker as search
 from api.watchlist_checks import checks, worker
 from jimmy_common import db, plugins
 from jimmy_common.service import UserId
@@ -98,6 +99,7 @@ def add_paper(body: NewPaper, user_id: UserId) -> Paper:
     with db.connect() as conn:
         events.save(conn, user_id, "PAPER_UPLOADED", paper_id)
     worker.send_waiting()
+    search.send_waiting()
     return _papers(user_id, paper_id)[0]
 
 
