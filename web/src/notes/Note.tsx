@@ -266,7 +266,7 @@ function useSaving(id: string, editor: Editor | null, setFailed: (failed: boolea
   }
 }
 
-/** Sends the agent what's new, and gets its comments. */
+/** Sends the agent what's new, and gets its comments, and Jimmy's answers. */
 function useAgent(
   note: NoteDetails,
   editor: Editor | null,
@@ -280,8 +280,10 @@ function useAgent(
   const [judging, setJudging] = useState<string[]>([])
   // Which paragraph had each text, since it can change after the agent reads it
   const had = useRef(new Map<string, string>())
-  const reading = useRef(false)
+  // For the agent to finish reading, or for Jimmy to answer
+  const waiting = useRef(isWaiting(note))
   const socket = useRef<WebSocket | null>(null)
+  const connecting = useRef<Promise<void> | null>(null)
   const left = useRef(false)
 
   const setSent = (texts: string[]) => {
@@ -309,6 +311,7 @@ function useAgent(
 
   useEffect(() => {
     left.current = false
+    catchUp()
     return () => {
       left.current = true
       socket.current?.close()
@@ -316,37 +319,42 @@ function useAgent(
   }, [])
 
   const refresh = async () => {
-    const { comments, agent_reading } = await getNote(note.id)
+    const latest = await getNote(note.id)
     if (left.current) return
-    setComments(comments)
-    reading.current = agent_reading
-    if (!agent_reading) setSent([])
+    setComments(latest.comments)
+    waiting.current = isWaiting(latest)
+    if (!latest.agent_reading) setSent([])
   }
 
   // It only connects when there's something to wait for, so that an open page doesn't keep the backend on
-  const connect = async () => {
+  const connect = () => (connecting.current ??= openOne().finally(() => (connecting.current = null)))
+
+  const openOne = async () => {
     if (socket.current) return
     const opened = await openSocket()
     if (left.current) return opened.close()
     socket.current = opened
     opened.onmessage = ({ data }) => {
-      const message: { note_id: string; problem: string | null } = JSON.parse(data)
+      const message: { note_id?: string; problem?: string | null } = JSON.parse(data)
       if (message.note_id !== note.id) return
-      setProblem(message.problem ? `The agent couldn't read your changes. ${message.problem}` : '')
-      // Sent again with the next change
-      if (message.problem) for (const text of sent.current) known.current.delete(text)
-      setSent([])
+      // Only there when the agent is done reading, and not when Jimmy has answered
+      if (message.problem !== undefined) {
+        setProblem(message.problem ? `The agent couldn't read your changes. ${message.problem}` : '')
+        // Sent again with the next change
+        if (message.problem) for (const text of sent.current) known.current.delete(text)
+        setSent([])
+      }
       refresh().catch(() => {})
     }
     opened.onclose = () => {
       socket.current = null
-      if (reading.current) catchUp()
+      catchUp()
     }
   }
 
-  /** The connection was lost while the agent was reading, so its message may have been too. */
+  /** The page was opened, or lost its connection, while it's waiting for something, so it may have missed the message. */
   const catchUp = async () => {
-    while (reading.current && !socket.current && !left.current) {
+    while (waiting.current && !socket.current && !left.current) {
       await connect().catch(() => {})
       await refresh().catch(() => {})
       if (!socket.current) await wait(RETRY_MS)
@@ -363,7 +371,7 @@ function useAgent(
     if (added.length) setSent([...sent.current, ...added])
     try {
       if (added.length) await connect().catch(() => {})
-      if (added.length) reading.current = true
+      if (added.length) waiting.current = true
       await readNote(note.id, texts, fresh)
       if (!socket.current) catchUp()
     } catch {
@@ -392,5 +400,8 @@ function useAgent(
     },
   }
 }
+
+const isWaiting = ({ agent_reading, comments }: NoteDetails) =>
+  agent_reading || comments.some(({ answering }) => answering)
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))

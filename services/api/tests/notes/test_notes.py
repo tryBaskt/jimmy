@@ -10,13 +10,14 @@ import pytest
 from botocore.exceptions import ClientError
 
 from api import sockets
+from api.agent import worker
 from api.notes import agent, storage
 
 NOTE = ["Rates", "What is free cash flow?", "Q3 has 90 days.", ""]
 
 
 def verdict(paragraph, kind="NONE", **changes):
-    empty = {"reason": "Because.", "finished": True, "quote": "", "comment": "", "edits": [], "passage": ""}
+    empty = {"reason": "Because.", "finished": True, "quote": "", "comment": "", "edits": []}
     return {"paragraph": paragraph, "kind": kind} | empty | changes
 
 
@@ -68,6 +69,27 @@ def read(client, note, paragraphs=NOTE, new=(0, 1, 2)):
     return client.get(f"/notes/{note}").json()["comments"]
 
 
+@pytest.fixture
+def ask(ana, note, llm):
+    """Has Haiku spot these words in a paragraph, and Jimmy answer. Gives the note's comments."""
+
+    def ask(quote, reply=None, kind="QUESTION", paragraph=None):
+        llm.answer = answer(verdict(1, kind, quote=quote))
+        read(ana, note, [paragraph or quote], [0])
+        llm.answer = {"answer": "Cash.", "passage": "", "sources": []} | (reply or {})
+        run_jimmy()
+        return ana.get(f"/notes/{note}").json()["comments"]
+
+    return ask
+
+
+def run_jimmy():
+    ran = 0
+    while worker.take_one(boto3.client("sqs"), wait_seconds=0):
+        ran += 1
+    return ran
+
+
 def asked(llm, call=-1):
     parts = llm.calls[call][2]["messages"][0]["content"].split("\n\n")
     return {part.split("\n")[0][1:-1]: json.loads(part.split("\n")[1]) for part in parts}
@@ -108,12 +130,13 @@ def test_comments_on_what_is_new(ana, note, llm, connect, pages):
     connect()
     llm.answer = answer(
         verdict(1),
-        verdict(2, "QUESTION", comment="Cash from operations, minus capital spending."),
+        verdict(2, "QUESTION"),
         verdict(3, "MISTAKE", comment="Q3 has 92 days.", edits=[edit(3, "90", "92")]),
     )
     question, mistake = read(ana, note)
     assert (question["paragraph"], question["kind"]) == ("What is free cash flow?", "QUESTION")
-    assert (question["edits"], question["passage"]) == ([], None)
+    assert (question["edits"], question["passage"], question["answering"]) == ([], None, True)
+    assert mistake["answering"] is False
     assert mistake["edits"] == [{"paragraph": "Q3 has 90 days.", "old_text": "90", "new_text": "92"}]
 
     [(_, headers, body)] = llm.calls
@@ -130,11 +153,11 @@ def test_ignores_what_it_should_not_say(ana, note, llm):
     llm.answer = answer(
         verdict(1, "MISTAKE", comment="Not a new paragraph."),
         verdict(2, "QUESTION", comment="Unfinished.", finished=False),
-        verdict(3, "QUESTION", comment="Yes.", passage="Not asked for.", edits=[edit(3, "", "x")]),
+        verdict(3, "QUESTION", comment="Jimmy answers these.", edits=[edit(3, "", "x")]),
         verdict(9, "QUESTION", comment="No such paragraph."),
     )
     [comment] = read(ana, note, new=(1, 2))
-    assert (comment["comment"], comment["edits"], comment["passage"]) == ("Yes.", [], None)
+    assert (comment["comment"], comment["edits"], comment["passage"]) == ("", [], None)
 
 
 def test_edits_must_change_a_paragraph_that_is_there(ana, note, llm):
@@ -150,10 +173,87 @@ def test_edits_must_change_a_paragraph_that_is_there(ana, note, llm):
     assert comment["edits"] == [{"paragraph": "Rates", "old_text": "Rates", "new_text": ""}]
 
 
-def test_writes_a_passage_when_asked(ana, note, llm):
-    llm.answer = answer(verdict(1, "REQUEST", comment="Drafted the risks.", passage="Rates rise.\n\nGrowth slows.\n"))
-    [comment] = read(ana, note, ["List the risks"], [0])
-    assert comment["passage"] == "Rates rise.\nGrowth slows."
+def test_jimmy_answers_a_question(ana, note, llm, connect, pages):
+    connect()
+    llm.answer = answer(verdict(2, "QUESTION"))
+    [waiting] = read(ana, note, new=(1,))
+    assert (waiting["comment"], waiting["answering"], waiting["problem"]) == ("", True, None)
+    llm.answer = {"answer": "Cash left after investing.", "passage": "", "sources": []}
+    assert run_jimmy() == 1
+    [answered] = ana.get(f"/notes/{note}").json()["comments"]
+    assert (answered["id"], answered["comment"]) == (waiting["id"], "Cash left after investing.")
+    assert (answered["passage"], answered["answering"]) == (None, False)
+    assert pages.sent["page"][0] == {"note_id": note, "problem": None}
+    assert pages.sent["page"][1]["note_id"] == note and "problem" not in pages.sent["page"][1]
+
+    body = llm.calls[-1][2]
+    assert body["model"] == "claude-opus-5-6"
+    assert "comment of at most 60 words" in body["system"][0]["text"]
+    sent = json.loads(body["messages"][-1]["content"])
+    assert (sent["question"], sent["about_the_user"]["asked_from"]) == ("What is free cash flow?", "A note")
+    assert sent["note"] == {"name": "Ideas", "text": "\n\n".join(NOTE[:3]), "asked_in": "What is free cash flow?"}
+    with psycopg.connect() as conn:
+        [model, versions] = conn.execute("SELECT llm_model, prompt_versions FROM note_comments").fetchone()
+    assert (model, versions["answer_in_note"]) == ("claude-opus-5-6", 1)
+
+
+def test_jimmy_writes_a_passage_when_asked(ask, exchanges):
+    reply = {"answer": "Drafted the risks.", "passage": "Rates rise.\n\n Growth slows.\n"}
+    [comment] = ask("List the risks", reply, "REQUEST")
+    assert (comment["comment"], comment["passage"]) == ("Drafted the risks.", "Rates rise.\nGrowth slows.")
+    assert exchanges()[-1]["answer"] == "Drafted the risks.\n\nRates rise.\nGrowth slows."
+
+
+def test_questions_in_a_note_are_a_chat_that_is_not_listed(ana, note, ask, llm):
+    ask("What is free cash flow?")
+    ana.put(f"/notes/{note}", json={"name": "Cash"})
+    ask("And last year?")
+    messages = llm.calls[-1][2]["messages"]
+    assert [m["content"] for m in messages[:2]] == ["What is free cash flow?", "Cash."]
+    assert ana.get("/chats").json() == []
+    with psycopg.connect() as conn:
+        chats = conn.execute("SELECT name, note_id::text FROM chats").fetchall()
+        waiting = conn.execute("SELECT count(*) FROM items WHERE type = 'CHAT'").fetchone()
+    assert (chats, waiting) == ([("Cash", note)], (1,))
+
+
+def test_more_words_in_a_paragraph_do_not_ask_again(ana, note, ask, llm):
+    [first] = ask("What is FCF?")
+    longer = "What is FCF? I think it falls."
+    llm.answer = answer(verdict(1, "QUESTION", quote="What is FCF?"))
+    [same] = read(ana, note, [longer], [0])
+    assert (same["id"], same["paragraph"], same["comment"]) == (first["id"], longer, "Cash.")
+    assert run_jimmy() == 0
+    [changed] = ask("What is ROIC?")
+    assert changed["id"] != first["id"]
+
+
+@pytest.mark.parametrize("dismiss", [True, False])
+def test_a_question_that_is_gone_is_not_answered(ana, note, llm, dismiss, exchanges):
+    llm.answer = answer(verdict(2, "QUESTION"))
+    [comment] = read(ana, note, new=(1,))
+    if dismiss:
+        ana.put(f"/notes/{note}/comments/{comment['id']}", json={"status": "DISMISSED"})
+    else:
+        read(ana, note, ["Rates"], [])
+    llm.calls.clear()
+    assert run_jimmy() == 1
+    assert (llm.calls, ana.get(f"/notes/{note}").json()["comments"]) == ([], [])
+    assert exchanges()[-1]["status"] == "FAILED"
+
+
+def test_says_why_jimmy_did_not_answer_and_asks_again_with_the_next_change(ana, note, llm, connect, pages):
+    connect()
+    llm.answer = answer(verdict(1, "QUESTION", quote="Why?"))
+    read(ana, note, ["Why?"], [0])
+    llm.status, llm.error = 401, {"type": "authentication_error", "message": ""}
+    run_jimmy()
+    [comment] = ana.get(f"/notes/{note}").json()["comments"]
+    assert (comment["answering"], comment["problem"]) == (False, "The provider rejected your saved key.")
+    assert pages.sent["page"][-1]["note_id"] == note
+    llm.status = 200
+    [again] = read(ana, note, ["Why? Tell me."], [0])
+    assert (again["answering"], again["problem"]) == (True, None)
 
 
 def test_knows_the_portfolios_and_watchlist_and_opens_papers(ana, note, llm, add_idea, add_paper):
@@ -162,11 +262,11 @@ def test_knows_the_portfolios_and_watchlist_and_opens_papers(ana, note, llm, add
     ana.post("/portfolios", json={"name": "Long-term"})
     llm.calls.clear()
     llm.answer = lambda body: (
-        answer(verdict(1, "QUESTION", comment="It sees a deficit."))
+        answer(verdict(1, "MISTAKE", comment="It sees a deficit."))
         if '"papers_read"' not in body["messages"][0]["content"] and "refined" in str(body["messages"])
         else answer(papers=[1, 7])
     )
-    read(ana, note, ["What does the copper paper say?"], [0])
+    read(ana, note, ["The copper paper sees a surplus."], [0])
     first, second = asked(llm, 0), asked(llm, 1)
     assert first["portfolios"] == [{"name": "Long-term"}]
     assert first["watchlist"][0]["name"] == "Copper shortage"
@@ -177,7 +277,7 @@ def test_knows_the_portfolios_and_watchlist_and_opens_papers(ana, note, llm, add
 
 
 def test_comments_go_when_their_paragraph_does(ana, note, llm):
-    llm.answer = answer(verdict(2, "QUESTION", comment="Cash."))
+    llm.answer = answer(verdict(2, "QUESTION"))
     assert len(read(ana, note, new=(1,))) == 1
     llm.calls.clear()
     assert read(ana, note, ["Rates"], []) == []
@@ -185,9 +285,9 @@ def test_comments_go_when_their_paragraph_does(ana, note, llm):
 
 
 def test_judging_a_paragraph_again_replaces_its_comment(ana, note, llm):
-    llm.answer = answer(verdict(2, "QUESTION", comment="First."))
+    llm.answer = answer(verdict(2, "MISTAKE", comment="First."))
     read(ana, note, new=(1,))
-    llm.answer = answer(verdict(2, "QUESTION", comment="Second."))
+    llm.answer = answer(verdict(2, "MISTAKE", comment="Second."))
     assert [c["comment"] for c in read(ana, note, new=(1,))] == ["Second."]
     llm.answer = answer(verdict(2))
     assert read(ana, note, new=(1,)) == []
@@ -198,7 +298,7 @@ MIXED = "Is SaaS in my papers? Q3 has 90 days. It ends in October. I think it fa
 
 def comment_on_mixed(client, note, llm):
     llm.answer = answer(
-        verdict(1, "QUESTION", quote="Is SaaS in my papers?", comment="No."),
+        verdict(1, "QUESTION", quote="Is SaaS in my papers?"),
         verdict(1, "MISTAKE", quote="90 days", comment="It has 92.", edits=[edit(1, "90 days", "92 days")]),
         verdict(
             1, "MISTAKE", quote="October", comment="It ends in September.", edits=[edit(1, "October", "September")]
@@ -214,7 +314,7 @@ def test_several_comments_on_one_paragraph(ana, note, llm):
 
 
 def test_a_quote_that_is_not_there_means_the_whole_paragraph(ana, note, llm):
-    llm.answer = answer(verdict(3, "QUESTION", quote="ninety days", comment="Yes."))
+    llm.answer = answer(verdict(3, "QUESTION", quote="ninety days"))
     assert [c["quote"] for c in read(ana, note, new=(2,))] == ["Q3 has 90 days."]
 
 
@@ -253,15 +353,15 @@ def test_comments_from_before_quotes_still_work(ana, note):
 
 
 @pytest.mark.parametrize("status", ["ACCEPTED", "DISMISSED"])
-def test_an_answered_comment_is_gone(ana, note, llm, status, exchanges):
-    llm.answer = answer(verdict(2, "QUESTION", comment="Cash."))
-    [comment] = read(ana, note, new=(1,))
+def test_an_answered_comment_is_gone(ana, note, ask, status, exchanges):
+    [comment] = ask("What is free cash flow?")
     path = f"/notes/{note}/comments/{comment['id']}"
     assert ana.put(path, json={"status": status}).status_code == 204
     assert ana.put(path, json={"status": status}).status_code == 404
     assert ana.get(f"/notes/{note}").json()["comments"] == []
-    [exchange] = exchanges()
-    assert (exchange["feature"], exchange["outcome"]) == ("NOTES", {comment["id"]: status})
+    spotted, answered = exchanges()
+    assert (spotted["feature"], spotted["outcome"]) == ("NOTES", {})
+    assert (answered["feature"], answered["outcome"]) == ("JIMMY", {comment["id"]: status})
     with psycopg.connect() as conn:
         event = conn.execute("SELECT item_id::text, details FROM events WHERE action = %s", (f"COMMENT_{status}",))
         assert event.fetchall() == [(note, {"comment_id": comment["id"]})]

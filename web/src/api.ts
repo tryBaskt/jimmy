@@ -178,6 +178,10 @@ export interface NoteComment {
   edits: { paragraph: string; old_text: string; new_text: string }[]
   /** What accepting it adds after the paragraph */
   passage: string | null
+  /** Jimmy, who answers questions and requests, hasn't yet. The comment is empty until then. */
+  answering: boolean
+  /** Why Jimmy didn't answer */
+  problem: string | null
 }
 
 export interface NoteDetails extends NoteSummary {

@@ -1,4 +1,5 @@
-"""Asks the user's model which new paragraphs need a comment in the margin, and what it should say."""
+"""Asks the user's model which new paragraphs need a comment in the margin. It writes the ones about mistakes and changes,
+and only spots the questions and requests, which Jimmy answers."""
 
 from typing import Literal
 
@@ -6,7 +7,7 @@ from pydantic import BaseModel
 
 from api.exchanges import Exchange
 from api.notes.background import MAX_PAPERS, Background
-from api.notes.comments import Edit, NewComment
+from api.notes.comments import FOR_JIMMY, Edit, NewComment
 from api.plugins import llm_access
 from api.portfolios.answers import ask
 from api.prompts import store
@@ -29,7 +30,6 @@ class _Verdict(BaseModel):
     kind: Literal["REQUEST", "QUESTION", "CHANGE", "MISTAKE", "NONE"]
     comment: str
     edits: list[_Edit]
-    passage: str
 
 
 class _Answer(BaseModel):
@@ -51,7 +51,7 @@ def judge(model: llm_access.ResearchModel, paragraphs: list[str], new: set[int],
         "watchlist": background.watchlist,
         "papers": [{"paper": number, "name": paper.name} for number, paper in enumerate(background.papers, 1)],
         "papers_read": [],
-        "document": [{"paragraph": i + 1, "text": paragraphs[i], "new": i in new} for i in _nearest(paragraphs, new)],
+        "document": [{"paragraph": i + 1, "text": paragraphs[i], "new": i in new} for i in nearest(paragraphs, new)],
     }
     exchange = Exchange("NOTES", store.versions(prompt))
     answer = ask(model, instructions, data, _Answer, exchange)
@@ -67,10 +67,8 @@ def _comment(verdict: _Verdict, paragraphs: list[str]) -> NewComment | None:
     if not verdict.finished or verdict.kind == "NONE":
         return None
     edits = _edits(verdict.edits, paragraphs) if verdict.kind in ("MISTAKE", "CHANGE") else []
-    lines = verdict.passage.splitlines() if verdict.kind == "REQUEST" else []
-    passage = "\n".join(line.strip() for line in lines if line.strip())
-    text = verdict.comment.strip()
-    if not (text or edits or passage):
+    text = "" if verdict.kind in FOR_JIMMY else verdict.comment.strip()
+    if not (text or edits or verdict.kind in FOR_JIMMY):
         return None
     paragraph, quote = paragraphs[verdict.paragraph - 1], verdict.quote.strip()
     return NewComment(
@@ -79,7 +77,6 @@ def _comment(verdict: _Verdict, paragraphs: list[str]) -> NewComment | None:
         kind=verdict.kind,
         comment=text,
         edits=edits,
-        passage=passage or None,
     )
 
 
@@ -101,7 +98,7 @@ def _edits(suggested: list[_Edit], paragraphs: list[str]) -> list[Edit]:
     return edits
 
 
-def _nearest(paragraphs: list[str], new: set[int]) -> list[int]:
+def nearest(paragraphs: list[str], new: set[int]) -> list[int]:
     """The positions of the paragraphs that fit, in order: the new ones, then the ones closest to them."""
     written = [i for i, text in enumerate(paragraphs) if text.strip()]
     kept, size = [], 0

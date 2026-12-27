@@ -24,7 +24,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `email_accounts/` | The email account requests, Google's sign-in and Gmail (`google.py`), and when each account is scanned (`schedules.py`) |
 | `email_scans/` | Research papers from email: the tables (`scans.py`), reading an email (`parse.py`), the links to open (`find_links.py`), opening them (`download.py`), emails kept for retries (`saved_emails.py`), and the Lambda (`worker.py`) |
 | `portfolios/` | The portfolio requests, the uploads and statements (`reports.py` for the tables, `storage.py` for the files), what a model reads in one (`statement.py`), the arithmetic (`calculate.py`), the traits in each profile (`traits.py`), the models' answers (`answers.py`), what counts as evidence (`facts.py`), the steps as LangGraph graphs (`reading.py` for one statement, `workflow.py` for a profile, and `decisions.py` for one month's changes), the profiles in DynamoDB (`profiles.py`), and the Lambda (`worker.py`) |
-| `notes/` | The note requests, the Word files in S3 (`storage.py`), the comments (`comments.py`), what the agent knows about the user (`background.py`), the question for the model (`judge.py`), and running it in the background (`agent.py`) |
+| `notes/` | The note requests, the Word files in S3 (`storage.py`), the comments (`comments.py`), what the agent knows about the user (`background.py`), the question for the model (`judge.py`), running it in the background (`agent.py`), and handing questions to Jimmy (`questions.py`) |
 | `search/` | Jimmy's search: what a feature hands over (`passages.py`), the tables (`items.py`), the search itself (`search.py`), and the Lambda (`worker.py`). Each feature's `searchable.py` says what Jimmy can use from it (`feature.py`), and `features.py` lists them. |
 | `chats/` | The chat requests, the chats and their questions (`chats.py`), and handing a question over to the agent (`requests.py`) |
 | `agent/` | Jimmy: its service (`main.py`), taking questions off the queue (`worker.py`), answering one (`answer.py`), and its tools (`tools.py`) |
@@ -61,13 +61,13 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `POST /portfolios/{id}/uploads` | Saves up to 24 uploaded statements as one upload, and puts them on the queue to be read. Returns the ones it left out, with the reason: the PDF can't be read, or the portfolio already has it. |
 | `GET /notes` | Lists the user's notes, last changed first |
 | `POST /notes` | Makes an empty note with a name |
-| `GET /notes/{id}` | The note's open comments, and a link that fetches its Word file, for 10 minutes |
+| `GET /notes/{id}` | The note's open comments, including the ones Jimmy is still answering, and a link that fetches its Word file, for 10 minutes |
 | `PUT /notes/{id}` | Renames it |
 | `POST /notes/{id}/save-link` | Gives the browser a link that replaces the Word file (up to 25 MB) in S3 |
 | `POST /notes/{id}/saved` | Marks the note as saved, once S3 has the file |
 | `POST /notes/{id}/read` | Has the agent judge the new paragraphs, in the background |
 | `PUT /notes/{id}/comments/{id}` | Marks a comment `ACCEPTED` or `DISMISSED` |
-| `GET /chats` | Lists the user's chats with Jimmy, last used first, and starts the agent if it's stopped |
+| `GET /chats` | Lists the user's chats with Jimmy, last used first, without the ones for questions in notes, and starts the agent if it's stopped |
 | `POST /chats` | Starts a chat with a question. Answers 409 if the user has no Anthropic or OpenAI key. |
 | `GET /chats/{id}` | The chat's questions, each with its status, answer, and sources, or why there's no answer |
 | `POST /chats/{id}/questions` | Asks another question in the chat, with the same 409 |
@@ -94,8 +94,13 @@ and `paper_check.py`. That goes on Jimmy's AWS bill, not the user's key.
 
 **The notes agent** runs on Claude Haiku 5.5 with the user's Anthropic key, each time they pause. It gets the note, the newest profile of
 each portfolio, the watchlist, and the names of the newest 100 papers, and can ask to read up to 2 papers, which takes a second call. It usually says nothing.
-It answers questions, points out mistakes, and suggests changes or new passages when asked. Paragraphs have no lasting ID in a Word file, so
+It points out mistakes, and suggests changes when asked. Paragraphs have no lasting ID in a Word file, so
 comments are kept with their paragraph's text, and the words in it they're about. A paragraph can have several.
+
+It only spots questions and requests, and hands them to Jimmy (`notes/questions.py`), with the note's text around them. Each is saved as an empty comment,
+and Jimmy fills it in: an answer of up to 60 words, and a passage to add to the note if they asked for one. Jimmy gets the `answer_in_note` prompt
+on top of the usual introduction. A note's questions are in a chat of its own, with a `note_id`, which Jimmy can search but isn't in the list of chats. Writing more in the
+same paragraph doesn't ask again, and a question that was dismissed or taken out before Jimmy got to it isn't answered.
 
 **Events** (`events.py`) are what users do, saved so that Jimmy can learn about them later: adding or removing an idea; uploading or
 opening a paper, or opening its source; creating a portfolio, uploading statements, or opening a profile; and creating, opening, or

@@ -80,7 +80,7 @@ export default function Comments({ editor, marks, onAnswer }: Props) {
       resizing.disconnect()
       view.removeEventListener('click', glow)
     }
-  }, [editor, marks.map(({ comment, blockId, start }) => [comment.id, blockId, start]).join()])
+  }, [editor, marks.map(({ comment, blockId, start }) => [comment.id, comment.answering, blockId, start]).join()])
 
   useEffect(() => () => editor.clearHighlights('comments'), [editor])
 
@@ -99,7 +99,7 @@ export default function Comments({ editor, marks, onAnswer }: Props) {
 }
 
 function Comment({
-  comment: { comment, edits, passage },
+  comment: { comment, edits, passage, answering, problem },
   onShow,
   onAnswer,
 }: {
@@ -119,6 +119,12 @@ function Comment({
       >
         ×
       </button>
+      {answering && (
+        <p className="answering" role="status">
+          <span className="visually-hidden">Jimmy is answering</span>
+        </p>
+      )}
+      {problem && <p className="error">{problem}</p>}
       {comment && <p>{comment}</p>}
       {edits.map((edit, i) => (
         <blockquote key={i}>{edit.new_text || <del>{edit.old_text}</del>}</blockquote>

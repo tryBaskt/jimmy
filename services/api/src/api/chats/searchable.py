@@ -68,7 +68,7 @@ FEATURE = Feature(
         Tool(
             "list_chats",
             f"Lists the user's past chats with you, last used first, at most {MAX_CHATS}. A chat is named after its first "
-            "question. Use it for questions about when something was discussed.",
+            "question, or after the note its questions were asked in. Use it for questions about when something was discussed.",
             parameters(start=date_parameter("Used on or after"), end=date_parameter("Started on or before")),
             list_chats,
         ),
