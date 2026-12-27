@@ -1059,6 +1059,8 @@ main:has(.jimmy) {
 }
 
 .messages {
+  /* Holds the text for screen readers, which would otherwise make the whole page scroll */
+  position: relative;
   flex: 1;
   min-height: 0;
   margin: 24px 0 16px;
