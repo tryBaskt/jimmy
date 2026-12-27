@@ -5,11 +5,14 @@ For an LLM provider, that request is its list of models, and the file also has:
 - `read_models`, which picks out the LLMs
 - `has_model`, which says if a model is this provider's
 - `ask`, which sends text, and a PDF if there is one, to a model and returns JSON in the format asked for
+- `ask_with_tools`, which also lets the model make lookups before it answers
 
-Bigdata.com's has `search`, which finds news. Finnhub's has `TOOLS`, the lookups a model can choose to make.
+Bigdata.com's and Finnhub's have `TOOLS`, the lookups a model can choose to make. Bigdata.com's also has `search`, which finds
+news.
 """
 
 import logging
+from collections.abc import Callable
 
 import httpx
 
@@ -23,8 +26,10 @@ from jimmy_common.plugins.errors import (
     RateLimited,
 )
 from jimmy_common.plugins.models import Model
+from jimmy_common.plugins.tools import Call, Tool
 
 __all__ = [
+    "Call",
     "KeyRejected",
     "Model",
     "ModelUnavailable",
@@ -32,6 +37,7 @@ __all__ = [
     "OutOfCredit",
     "ProviderUnavailable",
     "RateLimited",
+    "Tool",
 ]
 
 log = logging.getLogger(__name__)
@@ -80,6 +86,29 @@ def ask(
     `max_tokens` is the longest answer allowed, including the model's thinking.
     """
     return PLUGINS[plugin_id].ask(api_key, model, instructions, text, answer_format, timeout, retries, pdf, max_tokens)
+
+
+def ask_with_tools(
+    plugin_id: str,
+    api_key: str,
+    model: str,
+    instructions: str,
+    history: list[tuple[str, str]],
+    text: str,
+    tools: list[Tool],
+    run: Callable[[list[Call]], list[str]],
+    rounds: int,
+    answer_format: dict,
+    timeout: float = 240,
+    max_tokens: int = 16_000,
+) -> str:
+    """Like `ask`, but the model can first use `tools`, several at once, for up to `rounds` rounds.
+
+    `run` makes the lookups, and returns the result of each. `history` has the earlier questions and answers.
+    """
+    return PLUGINS[plugin_id].ask_with_tools(
+        api_key, model, instructions, history, text, tools, run, rounds, answer_format, timeout, max_tokens
+    )
 
 
 def _get(plugin_id: str, api_key: str) -> httpx.Response:

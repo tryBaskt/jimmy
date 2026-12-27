@@ -139,6 +139,7 @@ module "search_items" {
   at_once     = 2 # Titan limits the tokens in each minute
 
   extra_environment = {
+    EXCHANGES_BUCKET         = aws_s3_bucket.exchanges.id
     NOTES_BUCKET             = aws_s3_bucket.notes.id
     PAPERS_BUCKET            = aws_s3_bucket.research_papers.id
     PORTFOLIO_PROFILES_TABLE = aws_dynamodb_table.portfolio_profiles.name
@@ -154,8 +155,12 @@ data "aws_iam_policy_document" "search_items" {
   }
 
   statement {
-    actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.notes.arn}/*", "${aws_s3_bucket.research_papers.arn}/*"]
+    actions = ["s3:GetObject"]
+    resources = [
+      "${aws_s3_bucket.exchanges.arn}/*", # past chats
+      "${aws_s3_bucket.notes.arn}/*",
+      "${aws_s3_bucket.research_papers.arn}/*",
+    ]
   }
 
   statement {

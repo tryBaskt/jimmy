@@ -18,6 +18,7 @@ data "aws_region" "current" {}
 data "aws_caller_identity" "current" {}
 
 locals {
+  repository  = coalesce(var.repository, var.name)
   full_name   = "jimmy-${var.environment}-${var.name}"
   account_id  = data.aws_caller_identity.current.account_id
   region      = data.aws_region.current.region
@@ -57,8 +58,9 @@ resource "aws_ecs_task_definition" "service" {
 
   container_definitions = jsonencode([{
     name         = var.name
-    image        = "${var.platform.repository_urls[var.name]}:${var.release}"
+    image        = "${var.platform.repository_urls[local.repository]}:${var.release}"
     essential    = true
+    command      = var.command
     portMappings = [{ containerPort = 8000 }]
 
     environment = [for key, value in merge({
@@ -144,7 +146,7 @@ data "aws_iam_policy_document" "execution" {
 
   statement {
     actions   = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
-    resources = ["arn:aws:ecr:${local.region}:${local.account_id}:repository/${local.full_name}"]
+    resources = ["arn:aws:ecr:${local.region}:${local.account_id}:repository/jimmy-${var.environment}-${local.repository}"]
   }
 
   statement {

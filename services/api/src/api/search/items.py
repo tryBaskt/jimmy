@@ -1,6 +1,5 @@
 """The items and passages tables. A PENDING item still has to be split into passages, or changed since it was."""
 
-from datetime import date
 from itertools import batched
 from typing import Literal
 from uuid import UUID
@@ -11,7 +10,7 @@ from psycopg.types.json import Jsonb
 from api import titan
 from api.search.passages import Content, Passage
 
-Type = Literal["RESEARCH_PAPER", "NOTE", "WATCHLIST", "PORTFOLIO"]
+Type = Literal["RESEARCH_PAPER", "NOTE", "WATCHLIST", "PORTFOLIO", "CHAT"]
 
 # The Data API takes up to 4 MB at a time, and a passage with its vector is about 15 KB
 AT_ONCE = 50
@@ -76,12 +75,12 @@ def replace_passages(
             conn.execute(
                 """
                 UPDATE passages SET place = p.place, written_by = p.written_by, about_user = p.about_user,
-                    item_date = %s::date, details = p.details
+                    item_date = p.item_date, details = p.details
                 FROM jsonb_to_recordset(%s::jsonb)
-                    AS p(id uuid, place text, written_by text, about_user boolean, details jsonb)
+                    AS p(id uuid, place text, written_by text, about_user boolean, item_date date, details jsonb)
                 WHERE passages.id = p.id RETURNING passages.id
                 """,
-                (_text(content.item_date), Jsonb([_fields(passage) | {"id": str(id)} for id, passage in batch])),
+                (Jsonb([_fields(passage, content) | {"id": str(id)} for id, passage in batch]),),
             ).fetchall()
         )
     if updated != len(kept):
@@ -91,16 +90,18 @@ def replace_passages(
             """
             INSERT INTO passages
                 (item_id, user_id, place, text, vector, vector_model, written_by, about_user, item_date, details)
-            SELECT %s, %s, p.place, p.text, p.vector::vector, %s, p.written_by, p.about_user, %s::date, p.details
+            SELECT %s, %s, p.place, p.text, p.vector::vector, %s, p.written_by, p.about_user, p.item_date, p.details
             FROM jsonb_to_recordset(%s::jsonb)
-                AS p(place text, text text, vector text, written_by text, about_user boolean, details jsonb)
+                AS p(place text, text text, vector text, written_by text, about_user boolean, item_date date,
+                     details jsonb)
             """,
             (
                 item["id"],
                 item["user_id"],
                 titan.MODEL,
-                _text(content.item_date),
-                Jsonb([_fields(passage) | {"text": passage.text, "vector": vector} for passage, vector in batch]),
+                Jsonb(
+                    [_fields(passage, content) | {"text": passage.text, "vector": vector} for passage, vector in batch]
+                ),
             ),
         )
     conn.execute("UPDATE items SET name = %s WHERE id = %s", (content.name, item["id"]))
@@ -118,14 +119,11 @@ def finish(conn: psycopg.Connection, item: dict, status: Literal["DONE", "FAILED
     )
 
 
-def _fields(passage: Passage) -> dict:
+def _fields(passage: Passage, content: Content) -> dict:
     return {
         "place": passage.place,
         "written_by": passage.written_by,
         "about_user": passage.about_user,
+        "item_date": (passage.item_date or content.item_date).isoformat(),
         "details": passage.details,
     }
-
-
-def _text(day: date) -> str:
-    return day.isoformat()  # the Data API doesn't take dates

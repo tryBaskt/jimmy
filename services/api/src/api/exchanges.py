@@ -1,6 +1,8 @@
 """What the AI is asked for each user, and what it answers. Jimmy will learn about them from it.
 
 All of it goes in one file in S3, with a short record in the exchanges table. API keys are never part of it.
+
+Questions to Jimmy are exchanges too, but `chats/` saves those, because they start out unanswered.
 """
 
 import json
@@ -38,14 +40,9 @@ def save(
     """`answer` is None if the model didn't give one. The feature carries on if this fails."""
     content = {"instructions": instructions, "question": question, "pdf_key": exchange.pdf_key, "answer": answer}
     content |= dict.fromkeys(exchange.leave_out) | {"left_out": exchange.leave_out}
-    s3_key = f"exchanges/{user_id}/{exchange.id}.json"
+    s3_key = key_for(user_id, exchange.id)
     try:
-        uploads.s3().put_object(
-            Bucket=os.environ["EXCHANGES_BUCKET"],
-            Key=s3_key,
-            Body=json.dumps(content, ensure_ascii=False).encode(),
-            ContentType="application/json",
-        )
+        write(s3_key, content)
         with db.connect() as conn:
             conn.execute(
                 """
@@ -64,6 +61,23 @@ def save(
             )
     except Exception:
         log.exception("Couldn't save an exchange")
+
+
+def key_for(user_id: str, exchange_id: UUID) -> str:
+    return f"exchanges/{user_id}/{exchange_id}.json"
+
+
+def write(s3_key: str, content: dict) -> None:
+    uploads.s3().put_object(
+        Bucket=os.environ["EXCHANGES_BUCKET"],
+        Key=s3_key,
+        Body=json.dumps(content, ensure_ascii=False).encode(),
+        ContentType="application/json",
+    )
+
+
+def read(s3_key: str) -> dict:
+    return json.loads(uploads.s3().get_object(Bucket=os.environ["EXCHANGES_BUCKET"], Key=s3_key)["Body"].read())
 
 
 def add_outcome(conn: psycopg.Connection, exchange_id: UUID, outcome: dict[str, str]) -> None:

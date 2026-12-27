@@ -2,8 +2,9 @@
 
 Python 3.14.
 
-- `api/`: the main backend service (FastAPI on ECS). It handles users, plug-ins, the watchlist, research papers, email accounts, portfolios, and notes.
+- `api/`: the main backend service (FastAPI on ECS). It handles users, plug-ins, the watchlist, research papers, email accounts, portfolios, notes, and chats with Jimmy.
   Four Lambdas run the slow work from the same image: watchlist and portfolio checks, email scans, portfolio profiles, and making things searchable.
+  Jimmy, the agent, is an ECS service of its own, also from that image (`api/agent/`).
 - `gateway/`: the Lambda between API Gateway and the services. It starts a stopped service, answers 503 while it starts,
   and tells services who is signed in, with their email if the request has an ID token and Cognito has verified it. It also
   tells the API when a WebSocket connection opens or closes.
@@ -24,7 +25,9 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `email_scans/` | Research papers from email: the tables (`scans.py`), reading an email (`parse.py`), the links to open (`find_links.py`), opening them (`download.py`), emails kept for retries (`saved_emails.py`), and the Lambda (`worker.py`) |
 | `portfolios/` | The portfolio requests, the uploads and statements (`reports.py` for the tables, `storage.py` for the files), what a model reads in one (`statement.py`), the arithmetic (`calculate.py`), the traits in each profile (`traits.py`), the models' answers (`answers.py`), what counts as evidence (`facts.py`), the steps as LangGraph graphs (`reading.py` for one statement, `workflow.py` for a profile, and `decisions.py` for one month's changes), the profiles in DynamoDB (`profiles.py`), and the Lambda (`worker.py`) |
 | `notes/` | The note requests, the Word files in S3 (`storage.py`), the comments (`comments.py`), what the agent knows about the user (`background.py`), the question for the model (`judge.py`), and running it in the background (`agent.py`) |
-| `search/` | Jimmy's search: what a feature hands over (`passages.py`), the tables (`items.py`), the search itself (`search.py`), and the Lambda (`worker.py`). Each feature's `searchable.py` hands over its items. |
+| `search/` | Jimmy's search: what a feature hands over (`passages.py`), the tables (`items.py`), the search itself (`search.py`), and the Lambda (`worker.py`). Each feature's `searchable.py` says what Jimmy can use from it (`feature.py`), and `features.py` lists them. |
+| `chats/` | The chat requests, the chats and their questions (`chats.py`), and handing a question over to the agent (`requests.py`) |
+| `agent/` | Jimmy: its service (`main.py`), taking questions off the queue (`worker.py`), answering one (`answer.py`), and its tools (`tools.py`) |
 | `prompts/` | The prompts: loading them from DynamoDB (`store.py`), the command that changes one (`publish.py`), and the first version of each (`first_versions/`) |
 | `migrations/` | The tables |
 
@@ -64,14 +67,27 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `POST /notes/{id}/saved` | Marks the note as saved, once S3 has the file |
 | `POST /notes/{id}/read` | Has the agent judge the new paragraphs, in the background |
 | `PUT /notes/{id}/comments/{id}` | Marks a comment `ACCEPTED` or `DISMISSED` |
+| `GET /chats` | Lists the user's chats with Jimmy, last used first, and starts the agent if it's stopped |
+| `POST /chats` | Starts a chat with a question. Answers 409 if the user has no Anthropic or OpenAI key. |
+| `GET /chats/{id}` | The chat's questions, each with its status, answer, and sources, or why there's no answer |
+| `POST /chats/{id}/questions` | Asks another question in the chat, with the same 409 |
+| `DELETE /chats/{id}` | Hides the chat from the user and from Jimmy. It stays saved. |
 | `POST /events` | Saves that the user opened a paper, a paper's source, a portfolio's profile, or a note |
 | `POST /notes/socket-pass` | Gives a pass that opens one WebSocket connection, within a minute |
 
 The test is a free request that only reads (`key_check` in each plug-in's file). It shows that a key works, not that the account has
 credit left.
 
-**Finnhub** has lookups that a model can choose to make: a company's SEC filings, financial statements, and earnings. They are in
-`TOOLS` in `plugins/finnhub.py`, each with its description and parameters for the model (`plugins/tools.py`). Nothing uses them yet.
+**Finnhub and Bigdata.com** have lookups that Jimmy can choose to make: a company's SEC filings, financial statements, and earnings, and
+searching the news. They are in `TOOLS` in each plug-in's file, with their descriptions and parameters for the model (`plugins/tools.py`).
+
+**Jimmy** (`agent/`) answers questions with Claude Opus 5.6, or GPT-6.2 Sol without an Anthropic key, on the user's key. The API saves a
+question as a `PENDING` exchange, puts it on an SQS queue, and starts the agent's service if it's stopped. The queue keeps each chat's
+questions in order, and the agent works on up to 10 at once. The model picks its tools: search, opening a whole item, each feature's
+lookups, and those of the plug-ins the user connected. It can use several at once, for up to 3 rounds, and then has to answer.
+With each question it gets its introduction, what each feature holds, a few facts about the user, and the chat's last 10 questions and
+answers. Sources whose quote isn't really in what the tools gave are dropped. Open pages are told over the WebSocket when an answer
+is ready. If the agent is cut off, the question is tried again, up to 3 times. If the model can't be used, the user is told why instead.
 
 **Kimi K3** on Bedrock checks and names ideas, and checks that uploads are research papers. The code is in `idea_check.py`
 and `paper_check.py`. That goes on Jimmy's AWS bill, not the user's key.
@@ -90,9 +106,10 @@ is opened. A new feature should call `events.save` for the actions that say some
 each one: a file in S3 with everything, and a short record in the `exchanges` table. They have to be given an `Exchange`, which names the feature
 and its prompts. A PDF is saved as its place in S3. Emails, files that may be refused, positions, and trades are left out, because
 they aren't kept anywhere else either, and API keys are never part of it. When the user accepts or dismisses a comment, that is added to
-its exchange as the `outcome`. If an exchange can't be saved, the feature carries on. Nothing reads events or exchanges yet.
+its exchange as the `outcome`. If an exchange can't be saved, the feature carries on. Nothing learns from events or exchanges yet.
+Questions to Jimmy are exchanges too, with a `chat_id`. What the tools gave is in a second file, which `steps_key` names.
 
-**Search** is for Jimmy, and nothing calls it yet. Each paper, note, watchlist idea, and portfolio is a row in `items`, split into passages of up
+**Search** is for Jimmy. Each paper, note, watchlist idea, portfolio, and chat is a row in `items`, split into passages of up
 to 1,200 characters, usually a paragraph or two, in `passages`. Each passage has a vector from Titan, says whose words it is, and
 whether Jimmy can learn about the user from it. A feature calls `items.save` in the same transaction as a change, and then `send_waiting`,
 which puts the item on a queue. A Lambda asks the feature for the text, and only makes vectors for passages that changed. Notes wait 30
@@ -100,7 +117,8 @@ seconds, so the saves until then share one run. If an item changes during its ru
 combines the closest passages by meaning and by exact words, drops near-copies, and returns up to 10, newest first. What was saved before search
 existed can be found once it changes.
 
-To make a new feature searchable, add its type to `items.py`, and a `searchable.py` with a `read` function, listed in `READERS` in `search/worker.py`.
+To give Jimmy a new feature, add its type to `items.py`, a `searchable.py` with a `FEATURE`, listed in `search/features.py`, and a prompt that
+says what it holds.
 
 **WebSockets** (`sockets.py`) only carry messages to the browser. API Gateway holds the connections, and the gateway Lambda passes each new
 one on to the API with its pass, since API Gateway can't check Cognito logins on a WebSocket. A page that misses a message catches up when it reconnects.
@@ -173,7 +191,7 @@ Changing that file later does nothing where it has been deployed.
 
 **To add a plug-in:**
 
-1. Add its file to `plugins/` in `jimmy-common`, and list it in `PLUGINS` there. An LLM provider also needs `read_models`, `has_model`, and `ask`. One with lookups for a model needs `TOOLS`.
+1. Add its file to `plugins/` in `jimmy-common`, and list it in `PLUGINS` there. An LLM provider also needs `read_models`, `has_model`, `ask`, and `ask_with_tools`. One with lookups for a model needs `TOOLS`.
 2. Add its row to the `plugins` table with a new migration.
 3. Add its logo to `web/public/logos/`.
 
@@ -191,7 +209,7 @@ This runs the API. `local.py` isn't in the repo, so get a copy from someone who 
 AWS_PROFILE=siby_baskt .venv/bin/python services/api/local.py
 ```
 
-It runs the queues' work too, but not the schedules. To connect Gmail, also set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+It runs the queues' work and the agent too, but not the schedules. To connect Gmail, also set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 
 These run the tests:
 

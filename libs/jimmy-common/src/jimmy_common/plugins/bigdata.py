@@ -1,12 +1,13 @@
 """Bigdata.com: news, filings, and earnings."""
 
 import logging
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date
 
 import httpx
 
 from jimmy_common.plugins.errors import KeyRejected, OutOfCredit, ProviderUnavailable, RateLimited
+from jimmy_common.plugins.tools import Tool, parameters
 
 log = logging.getLogger(__name__)
 
@@ -67,3 +68,24 @@ def _read(result: dict) -> Article:
         date=result["timestamp"][:10],
         url=url if url.startswith(("https://", "http://")) else None,
     )
+
+
+def search_news(api_key: str, text: str, start: str, end: str) -> list[dict]:
+    return [asdict(article) for article in search(api_key, text, date.fromisoformat(start), date.fromisoformat(end))]
+
+
+_DAY = {"type": "string", "description": "As YYYY-MM-DD"}
+
+TOOLS = [
+    Tool(
+        "search_news",
+        "Searches news, filings, and earnings calls on Bigdata.com for what was published between two dates, both "
+        "included. Gives the parts of each that match. Each search costs the user money, so make each one count.",
+        parameters(
+            text={"type": "string", "description": "What to look for, in a few words or a sentence"},
+            start=_DAY,
+            end=_DAY,
+        ),
+        search_news,
+    )
+]

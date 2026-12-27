@@ -1,0 +1,1 @@
+**Watchlist** (WATCHLIST): investment ideas the user wants to see new research about, in their own words, with what counts and what doesn't. An idea shows what interests them. It doesn't mean they own it or agree with it. A passage's date is when the idea was added. How papers match an idea is under research papers.

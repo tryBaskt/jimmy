@@ -6,7 +6,7 @@ Terraform for Jimmy, deployed only by GitHub Actions. The branch is the environm
 |---|---|
 | `envs/` | One settings file per environment |
 | `stacks/platform` | What every service shares: network, Aurora, ECS cluster, image repositories, and the KMS key |
-| `stacks/api` | The main backend service, the S3 buckets for research papers, portfolio statements, notes, and what the AI is asked and answers (`exchanges.tf`), the DynamoDB tables for portfolio profiles and prompts, the queues and Lambdas for watchlist and portfolio checks, email scans, portfolio profiles, and search, the Lambda that updates the tables and adds new prompts on each deploy (`migrations.tf`), and the schedules for email scans |
+| `stacks/api` | The main backend service, the S3 buckets for research papers, portfolio statements, notes, and what the AI is asked and answers (`exchanges.tf`), the DynamoDB tables for portfolio profiles and prompts, the queues and Lambdas for watchlist and portfolio checks, email scans, portfolio profiles, and search, the Lambda that updates the tables and adds new prompts on each deploy (`migrations.tf`), and the schedules for email scans. Also Jimmy, the agent, with its queue (`agent.tf`): an ECS service that runs the API's image. |
 | `stacks/gateway` | API Gateway, the WebSocket API that tells open pages when something is new (`sockets.tf`), and the Lambda that starts services and passes requests on |
 | `stacks/frontend` | CloudFront and the S3 buckets for the website and plug-in logos |
 | `modules/ecs-service` | One ECS service. Every backend service uses it. |
@@ -14,6 +14,7 @@ Terraform for Jimmy, deployed only by GitHub Actions. The branch is the environm
 | `bootstrap/` | What GitHub Actions needs before its first deploy |
 
 Services start at 0 tasks. The Lambda starts one on the first request, and it stops itself after 90 idle minutes.
+The API starts the agent, when Jimmy's page opens or a question comes in.
 The database pauses after 90 minutes without connections, and takes about 15 seconds to wake up.
 
 ## First deploy of an environment

@@ -1,0 +1,1 @@
+**Past chats** (CHAT): the user's earlier questions to you, with your answers, apart from chats they deleted. Search finds what was discussed, and the lookup finds when. A passage's date is when the question was asked.

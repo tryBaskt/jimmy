@@ -1,6 +1,18 @@
 variable "name" {
-  description = "Short name, such as api. Must be in the platform stack's `services` list."
+  description = "Short name, such as api. Must be in the platform stack's `services` list, unless `repository` is set."
   type        = string
+}
+
+variable "repository" {
+  description = "The service whose image it runs, if not its own"
+  type        = string
+  default     = null
+}
+
+variable "command" {
+  description = "What the image runs, if not its usual command"
+  type        = list(string)
+  default     = null
 }
 
 variable "environment" {

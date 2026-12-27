@@ -16,6 +16,7 @@ class Passage:
     written_by: Literal["USER", "SOMEONE_ELSE", "JIMMY"]
     about_user: bool  # whether Jimmy can learn about the user from it
     details: dict = field(default_factory=dict)
+    item_date: date | None = None  # only if it's not the item's
 
 
 @dataclass(frozen=True)
