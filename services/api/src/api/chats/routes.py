@@ -71,7 +71,7 @@ def _find(user_id: str, chat_id: UUID) -> chats.Chat:
 
 
 def _ask(user_id: str, chat_id: UUID | None, question: str) -> Asked:
-    if not (llm_model := llm_access.jimmy_model_name(user_id)):
+    if not (llm_model := llm_access.model_name_for(user_id, "JIMMY")):
         raise HTTPException(409, "The user has no Anthropic or OpenAI key")
     with db.connect() as conn:
         chat_id = chat_id or chats.create(conn, user_id, question)

@@ -39,7 +39,7 @@ the agent reads, a blue dot pulses to the left of the page, next to each of thos
 comments show in the grey margin to the right of the page, level with the words they're about, which are highlighted (`Comments.tsx`). Pressing one goes to its paragraph, pressing a highlight makes its comment glow, and the x dismisses it. Accept makes the change they suggest (`edits.ts`), and nothing changes without it. Jimmy answers
 questions and requests: their comment shows a pulsing dot until then, or why there's no answer. A comment goes away when the
 words it's about change. What was already in a note when it's opened isn't sent, and neither is what the agent wrote. Without an
-Anthropic key, notes work, but the agent is off. A WebSocket says when new comments or Jimmy's answers are ready. The page only connects when it's
+Anthropic or OpenAI key, notes work, but the agent is off. A WebSocket says when new comments or Jimmy's answers are ready. The page only connects when it's
 waiting for some, so an open note doesn't keep the backend on.
 
 To run it, start the API first (see [services/README.md](../services/README.md)). Locally, everyone who signs in is the

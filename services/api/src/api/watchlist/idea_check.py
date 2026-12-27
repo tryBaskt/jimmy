@@ -28,7 +28,7 @@ def name_idea(
     prompt = store.load("check_and_name_idea")
     idea = {"idea": description, "counts": counts, "does_not_count": does_not_count}
     exchange = Exchange("WATCHLIST", store.versions(prompt))
-    answer = kimi.ask(user_id, prompt.fill(name_length=NAME_LENGTH), idea, Answer, exchange)
+    answer = kimi.ask(user_id, "IDEA_CHECK", prompt.fill(name_length=NAME_LENGTH), idea, Answer, exchange)
     if not answer.valid:
         raise NotAnIdea(answer.reason.strip() or "This isn't something research could be about.")
     name = _shorten(answer.name)

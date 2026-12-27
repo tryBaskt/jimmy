@@ -26,9 +26,9 @@ EXPRESSIONS: dict[Frequency, str] = {
 def update(user_id: str) -> None:
     """Make the user's schedules match their accounts and keys. Call this after changing either.
 
-    Only accounts of users with a key for a research model are scanned.
+    Only accounts of users with a key for the model that reads emails are scanned.
     """
-    has_key = llm_access.has_research_key(user_id)
+    has_key = llm_access.model_name_for(user_id, "EMAIL_SCANS") is not None
     with db.connect() as conn:
         accounts = conn.execute(
             """

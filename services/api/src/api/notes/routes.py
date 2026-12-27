@@ -13,7 +13,7 @@ from api.notes import agent, comments, storage
 from api.plugins import llm_access
 from api.search import items
 from api.search import worker as search
-from jimmy_common import db, plugins
+from jimmy_common import db
 from jimmy_common.service import UserId
 
 router = APIRouter(prefix="/notes")
@@ -152,7 +152,4 @@ def _find(note_id: UUID, user_id: str) -> dict:
 
 
 def _has_key(user_id: str) -> bool:
-    try:
-        return bool(llm_access.key_for(user_id, agent.PLUGIN))
-    except llm_access.NoKey, plugins.KeyRejected:
-        return False
+    return llm_access.model_name_for(user_id, "NOTES") is not None

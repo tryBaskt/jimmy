@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from api import exchanges
 from api.prompts.store import PromptUnavailable
+from api.workflow_models import Workflow
 from jimmy_common import db, keys, plugins
 
 
@@ -38,11 +39,6 @@ ERRORS = {
 # The ones that can pass by waiting
 TEMPORARY = (plugins.RateLimited, plugins.ProviderUnavailable, PromptUnavailable)
 
-# What reads a user's email and compares papers that look alike. The first one the user has a key for is used.
-RESEARCH_MODELS = {"anthropic": "claude-opus-5-5", "openai": "gpt-6.2-sol"}
-# What Jimmy, the agent, runs on, chosen the same way
-JIMMY_MODELS = {"anthropic": "claude-opus-5-6", "openai": "gpt-6.2-sol"}
-
 
 class ResearchModel(BaseModel):
     user_id: str
@@ -60,32 +56,32 @@ class ResearchModel(BaseModel):
         return answer
 
 
-def research_model(user_id: str) -> ResearchModel | None:
-    """None if the user has no key for either."""
-    return _first_with_key(user_id, RESEARCH_MODELS)
+def model_for(user_id: str, workflow: Workflow) -> ResearchModel | None:
+    """The workflow's model, on the user's key. None if they have no key for any of its providers."""
+    if not (plugin := _find_model(user_id, workflow)):
+        return None
+    return ResearchModel(
+        user_id=user_id, plugin_id=plugin["id"], api_key=_decrypt(plugin, user_id), model=plugin["model"]
+    )
 
 
-def jimmy_model(user_id: str) -> ResearchModel | None:
-    """None if the user has no key for either."""
-    return _first_with_key(user_id, JIMMY_MODELS)
+def model_name_for(user_id: str, workflow: Workflow) -> str | None:
+    plugin = _find_model(user_id, workflow)
+    return plugin["model"] if plugin else None
 
 
-def jimmy_model_name(user_id: str) -> str | None:
-    connected = {plugin["id"] for plugin in _connected(user_id, list(JIMMY_MODELS))}
-    return next((model for plugin_id, model in JIMMY_MODELS.items() if plugin_id in connected), None)
-
-
-def _first_with_key(user_id: str, models: dict[str, str]) -> ResearchModel | None:
-    connected = {plugin["id"]: plugin for plugin in _connected(user_id, list(models))}
-    for plugin_id, model in models.items():
-        if plugin_id in connected:
-            api_key = _decrypt(connected[plugin_id], user_id)
-            return ResearchModel(user_id=user_id, plugin_id=plugin_id, api_key=api_key, model=model)
-    return None
-
-
-def has_research_key(user_id: str) -> bool:
-    return bool(_connected(user_id, list(RESEARCH_MODELS)))
+def _find_model(user_id: str, workflow: Workflow) -> dict | None:
+    with db.connect() as conn:
+        return conn.execute(
+            """
+            SELECT p.id, m.model, u.encrypted_key
+            FROM workflow_models m
+            JOIN plugins p ON p.id = m.provider AND p.enabled
+            JOIN user_plugins u ON u.plugin_id = p.id AND u.user_id = %s AND u.status = 'ACTIVE'
+            WHERE m.workflow = %s ORDER BY m.priority LIMIT 1
+            """,
+            (user_id, workflow),
+        ).fetchone()
 
 
 def list_models(user_id: str) -> LlmAccess:

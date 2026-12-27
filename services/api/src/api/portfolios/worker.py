@@ -158,7 +158,7 @@ def _write(portfolio_id: UUID, upload: dict, report_ids: list[UUID]) -> None:
 
 
 def _model(user_id: str) -> llm_access.ResearchModel:
-    model = llm_access.research_model(user_id)
+    model = llm_access.model_for(user_id, "PORTFOLIO_PROFILES")
     if not model:
         raise llm_access.NoKey
     return model

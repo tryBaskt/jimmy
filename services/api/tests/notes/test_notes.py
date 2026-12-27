@@ -374,7 +374,21 @@ def test_says_what_went_wrong(ana, note, llm, connect, pages):
     assert pages.sent["page"][-1]["problem"] == "The provider rejected your saved key."
 
 
-def test_without_an_anthropic_key_the_agent_is_off(client, llm):
+def test_runs_on_gpt_with_only_an_openai_key(client, provider, llm):
+    client.put("/plugins/openai/key", json={"api_key": "sk-made-up-test-key-0000a1b2"})
+    note = client.post("/notes", json={"name": "Ideas"}).json()["id"]
+    assert client.get(f"/notes/{note}").json()["agent_available"] is True
+    llm.answer = answer(
+        verdict(3, "MISTAKE", comment="It has 92.", edits=[edit(3, "90", "92")]), verdict(2, "QUESTION")
+    )
+    assert len(read(client, note)) == 2
+    assert llm.calls[-1][2]["model"] == "gpt-6-luna"
+    llm.answer = {"answer": "Cash.", "passage": "", "sources": []}
+    assert run_jimmy() == 1
+    assert llm.calls[-1][2]["model"] == "gpt-6.2-sol"
+
+
+def test_without_a_key_the_agent_is_off(client, llm):
     note = client.post("/notes", json={"name": "Ideas"}).json()["id"]
     assert client.get(f"/notes/{note}").json()["agent_available"] is False
     assert read(client, note) == []
