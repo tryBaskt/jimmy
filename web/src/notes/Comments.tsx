@@ -31,7 +31,7 @@ export default function Comments({ editor, marks, onAnswer }: Props) {
     const ranges = marks.map(({ comment: { quote }, blockId, start }) => {
       return { blockId, start, length: quote.length, expectedText: quote }
     })
-    editor.setHighlights('comments', ranges, { color: 'rgb(29 79 184 / 14%)' })
+    editor.setHighlights('comments', ranges, { color: 'rgb(200 16 46 / 14%)' })
 
     const place = () => {
       const origin = view.getBoundingClientRect()
@@ -67,7 +67,7 @@ export default function Comments({ editor, marks, onAnswer }: Props) {
         if (name !== 'comments') continue
         const card = cards()[index]
         card.scrollIntoView({ block: 'nearest' })
-        card.animate([{ boxShadow: '0 0 0 3px rgb(29 79 184 / 45%), 0 0 16px 4px rgb(29 79 184 / 35%)' }, {}], {
+        card.animate([{ boxShadow: '0 0 0 3px rgb(200 16 46 / 45%), 0 0 16px 4px rgb(200 16 46 / 35%)' }, {}], {
           duration: 2_000,
           easing: 'ease-in',
         })

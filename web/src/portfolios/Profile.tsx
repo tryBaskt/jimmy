@@ -49,6 +49,11 @@ function TraitRow({ name, trait, month }: { name: string; trait: Trait; month: s
             <b>Changed in {shortMonth(month, month)}.</b> {trait.change}
           </p>
         )}
+      </div>
+      <div>
+        <button className="link" aria-expanded={open} aria-label={`Evidence for ${name}`} onClick={() => setOpen(!open)}>
+          {open ? 'Hide evidence' : 'Evidence'}
+        </button>
         {open && (
           <ul className="trait-evidence">
             {trait.evidence.map((item, i) => (
@@ -63,9 +68,6 @@ function TraitRow({ name, trait, month }: { name: string; trait: Trait; month: s
           </ul>
         )}
       </div>
-      <button className="link" aria-expanded={open} aria-label={`Evidence for ${name}`} onClick={() => setOpen(!open)}>
-        {open ? 'Hide evidence' : 'Evidence'}
-      </button>
     </div>
   )
 }
