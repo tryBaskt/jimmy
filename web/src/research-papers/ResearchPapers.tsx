@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { listPapers, type Paper } from '../api'
 import { ResearchPaperDetail } from './ResearchPaperDetail'
 import { ScanEmail } from './ScanEmail'
@@ -12,7 +13,9 @@ const REFRESH_MS = 3_000
 export function ResearchPapers() {
   const [papers, setPapers] = useState<Paper[]>([])
   const [failed, setFailed] = useState(false)
-  const [openId, setOpenId] = useState<string | null>(null)
+  // Jimmy's sources link to a paper with ?open=
+  const [params, setParams] = useSearchParams()
+  const [openId, setOpenId] = useState(params.get('open'))
   // Why a paper wasn't added, or email wasn't scanned
   const [problem, setProblem] = useState('')
 
@@ -29,6 +32,11 @@ export function ResearchPapers() {
   }, [papers])
 
   const open = papers.find((paper) => paper.id === openId)
+
+  const close = () => {
+    setOpenId(null)
+    if (params.has('open')) setParams({}, { replace: true })
+  }
 
   return (
     <>
@@ -78,7 +86,7 @@ export function ResearchPapers() {
           </li>
         ))}
       </ul>
-      {open && <ResearchPaperDetail paper={open} onClosed={() => setOpenId(null)} />}
+      {open && <ResearchPaperDetail paper={open} onClosed={close} />}
     </>
   )
 }
