@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ApiError, getPortfolio, type PortfolioDetails } from '../api'
+import { ApiError, getPortfolio, saveOpened, type PortfolioDetails } from '../api'
 import { Decisions } from './Decisions'
 import { Profile } from './Profile'
 import { Statements } from './Statements'
@@ -34,6 +34,11 @@ export function Portfolio() {
 
   // Until there's a profile, the statements are all there is to see
   const tab = picked ?? (portfolio?.profile ? 'Profile' : 'Statements')
+
+  const profileShown = tab === 'Profile' && portfolio?.profile ? portfolio.id : null
+  useEffect(() => {
+    if (profileShown) saveOpened('PROFILE_OPENED', profileShown)
+  }, [profileShown])
 
   return (
     <>

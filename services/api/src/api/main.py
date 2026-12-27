@@ -1,4 +1,4 @@
-from api import migrate, sockets
+from api import events, migrate, sockets
 from api.email_accounts import routes as email_accounts
 from api.notes import routes as notes
 from api.plugins import routes as plugins
@@ -19,6 +19,7 @@ def send_waiting() -> None:
 app = create_app("api", migrate.FOLDER, on_start=send_waiting)
 app.include_router(users.router)
 app.include_router(plugins.router)
+app.include_router(events.router)
 app.include_router(watchlist.router)
 app.include_router(research_papers.router)
 app.include_router(email_accounts.router)

@@ -101,6 +101,14 @@ def test_saves_attached_papers_and_checks_them_against_the_watchlist(
     assert listed["last_scanned_at"]
 
 
+def test_exchanges_are_saved_without_the_email(account, receive, run_scan, exchanges):
+    receive("1", html='<a href="https://broker.test/copper">Secret copper report</a>')
+    run_scan()
+    [exchange] = exchanges()
+    assert (exchange["feature"], exchange["question"], exchange["left_out"]) == ("EMAIL_SCANS", None, ["question"])
+    assert json.loads(exchange["answer"]) == {"papers": []}
+
+
 def test_a_paper_links_to_the_email_it_was_saved_from(ana, account, receive, run_scan, make_pdf):
     receive("18c2f", ("Copper.pdf", make_pdf("Copper outlook")))
     run_scan()
@@ -126,7 +134,7 @@ def test_the_users_model_picks_the_links_to_open(account, receive, run_scan, lin
 
 
 def test_records_why_papers_were_not_saved(account, receive, run_scan, links, make_pdf, llm, kimi, monkeypatch):
-    def check(name, pages):
+    def check(user_id, name, pages):
         if "Invoice" in pages[0]:
             raise worker.paper_check.NotResearch("This is an invoice.", {})
         return {}

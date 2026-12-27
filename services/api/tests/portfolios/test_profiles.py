@@ -71,6 +71,25 @@ def test_what_is_saved(with_news, model, portfolio, add_upload, run_reports):
     assert "5,000" not in saved
 
 
+def test_exchanges_are_saved_without_positions_and_trades(with_news, model, add_upload, run_reports, exchanges):
+    wrong = [{**OCTOBER[0], "closing_value": "10,120.00"}]
+    model.statements["2026-10"], model.second_reading = wrong, OCTOBER
+    add_upload("2026-10")
+    run_reports()
+    saved = {list(exchange["prompt_versions"])[-1]: exchange for exchange in exchanges()}
+    assert {id: exchange["left_out"] for id, exchange in saved.items()} == {
+        "read_monthly_statement": ["answer"],
+        "reread_monthly_statement": ["question", "answer"],
+        "describe_new_holdings": [],
+        "group_changes_into_decisions": ["question"],
+        "explain_portfolio_decision": ["question"],
+        "write_portfolio_profile": ["question"],
+    }
+    assert all(exchange[part] is None for exchange in saved.values() for part in exchange["left_out"])
+    assert saved["read_monthly_statement"]["pdf_key"].startswith("reports/")
+    assert "You like oil." in saved["write_portfolio_profile"]["answer"]
+
+
 def test_searches_are_dated_before_the_trades(with_news, model, add_upload, run_reports):
     add_upload("2026-10")
     run_reports()

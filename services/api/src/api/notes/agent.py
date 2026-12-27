@@ -81,7 +81,8 @@ def _try(note_id: UUID, reading: _Reading) -> str | None:
 
 def _read(note_id: UUID, reading: _Reading) -> None:
     user_id, paragraphs = reading.user_id, reading.paragraphs
-    model = llm_access.ResearchModel(plugin_id=PLUGIN, api_key=llm_access.key_for(user_id, PLUGIN), model=MODEL)
+    api_key = llm_access.key_for(user_id, PLUGIN)
+    model = llm_access.ResearchModel(user_id=user_id, plugin_id=PLUGIN, api_key=api_key, model=MODEL)
     known = background.load(user_id)
     # Some may have been rewritten or removed while they waited
     new = [paragraphs.index(text) for text in reading.new if text in paragraphs]
@@ -90,7 +91,7 @@ def _read(note_id: UUID, reading: _Reading) -> None:
         judgement = judge(model, paragraphs, batch, known)
         with db.connect() as conn:
             judged = [paragraphs[i] for i in batch]
-            comments.replace(conn, note_id, judged, judgement.comments, model.model, judgement.prompt_versions)
+            comments.replace(conn, note_id, judged, judgement.comments, model.model, judgement.exchange)
 
 
 def _tell(user_id: str, note_id: UUID, problem: str | None) -> None:

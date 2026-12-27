@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ValidationError
 
+from api.exchanges import Exchange
 from api.plugins import llm_access
 from api.portfolios.profiles import Confidence
 from api.portfolios.statement import Account
@@ -97,14 +98,19 @@ class WrittenProfile(BaseModel):
 
 
 def ask[Answer: BaseModel](
-    model: llm_access.ResearchModel, instructions: str, data: dict, answer_type: type[Answer], **options
+    model: llm_access.ResearchModel,
+    instructions: str,
+    data: dict,
+    answer_type: type[Answer],
+    exchange: Exchange,
+    **options,
 ) -> Answer:
     """Send each piece of data in a tag with its name, and get an answer with the fields of `answer_type`."""
     text = "\n\n".join(f"<{name}>\n{json.dumps(value, ensure_ascii=False)}\n</{name}>" for name, value in data.items())
     text = text or "Here is the file."  # providers refuse an empty message
     answer_format = _strict(answer_type.model_json_schema())
     try:
-        return answer_type.model_validate_json(model.ask(instructions, text, answer_format, **options))
+        return answer_type.model_validate_json(model.ask(instructions, text, answer_format, exchange, **options))
     except ValidationError as error:
         raise plugins.ProviderUnavailable from error
 

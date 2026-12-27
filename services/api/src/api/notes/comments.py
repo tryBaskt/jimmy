@@ -7,7 +7,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, model_validator
 
-from api.prompts.store import Versions
+from api import exchanges
 
 Kind = Literal["QUESTION", "MISTAKE", "CHANGE", "REQUEST"]
 
@@ -54,7 +54,7 @@ def replace(
     judged: list[str],
     new: list[NewComment],
     llm_model: str,
-    prompt_versions: Versions,
+    exchange: exchanges.Exchange,
 ) -> None:
     """Save the comments on the paragraphs that were just judged, in place of the ones they had."""
     for paragraph in judged:
@@ -64,8 +64,9 @@ def replace(
     for comment in new:
         conn.execute(
             """
-            INSERT INTO note_comments (note_id, paragraph, quote, kind, comment, edits, passage, llm_model, prompt_versions)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            INSERT INTO note_comments
+                (note_id, paragraph, quote, kind, comment, edits, passage, llm_model, prompt_versions, exchange_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 note_id,
@@ -76,7 +77,8 @@ def replace(
                 Jsonb([edit.model_dump() for edit in comment.edits]),
                 comment.passage,
                 llm_model,
-                Jsonb(prompt_versions),
+                Jsonb(exchange.prompt_versions),
+                exchange.id,
             ),
         )
 
@@ -94,10 +96,12 @@ def answer(conn: psycopg.Connection, note_id: UUID, comment_id: UUID, status: st
     answered = conn.execute(
         """
         UPDATE note_comments SET status = %s, updated_at = now()
-        WHERE id = %s AND note_id = %s AND status = 'OPEN' RETURNING edits
+        WHERE id = %s AND note_id = %s AND status = 'OPEN' RETURNING edits, exchange_id
         """,
         (status, comment_id, note_id),
     ).fetchone()
+    if answered:
+        exchanges.add_outcome(conn, answered["exchange_id"], {str(comment_id): status})
     if answered and status == "ACCEPTED":
         _keep_up(conn, note_id, [Edit(**edit) for edit in answered["edits"]])
     return bool(answered)

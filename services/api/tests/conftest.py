@@ -50,6 +50,8 @@ def client(monkeypatch):
         monkeypatch.setenv("PAPERS_BUCKET", "papers")
         boto3.client("s3").create_bucket(Bucket="papers")
         sqs = boto3.client("sqs")
+        monkeypatch.setenv("EXCHANGES_BUCKET", "exchanges")
+        boto3.client("s3").create_bucket(Bucket="exchanges")
         monkeypatch.setenv("NOTES_BUCKET", "notes")
         boto3.client("s3").create_bucket(Bucket="notes")
         monkeypatch.setenv("PORTFOLIO_REPORTS_BUCKET", "reports")
@@ -285,6 +287,19 @@ def llm(monkeypatch):
     yield fake
     server.shutdown()
     server.server_close()
+
+
+@pytest.fixture
+def exchanges(client):
+    """Every exchange saved for the user, with what S3 has for it."""
+
+    def load(user="ana"):
+        with psycopg.connect(row_factory=psycopg.rows.dict_row) as conn:
+            rows = conn.execute("SELECT * FROM exchanges WHERE user_id = %s ORDER BY created_at", (user,)).fetchall()
+        s3 = boto3.client("s3")
+        return [row | json.loads(s3.get_object(Bucket="exchanges", Key=row["s3_key"])["Body"].read()) for row in rows]
+
+    return load
 
 
 @pytest.fixture

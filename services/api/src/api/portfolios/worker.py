@@ -88,7 +88,7 @@ def _read(report: dict, prompt_versions: Versions) -> Statement:
     """Fills `prompt_versions` with the prompts it used, also when the file is refused."""
     from api.portfolios import reading  # slow to load, and the API doesn't need it
 
-    result = reading.run(_model(report["user_id"]), storage.read_report(report["s3_key"]))
+    result = reading.run(_model(report["user_id"]), storage.read_report(report["s3_key"]), report["s3_key"])
     prompt_versions |= result.prompt_versions
     if not result.statement:
         raise NotMonthlyReport

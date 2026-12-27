@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
+from api import events
 from api.notes import agent, comments, storage
 from api.plugins import llm_access
 from jimmy_common import db, plugins
@@ -60,10 +61,12 @@ def list_notes(user_id: UserId) -> list[Note]:
 @router.post("", status_code=201)
 def create_note(body: NamedNote, user_id: UserId) -> Note:
     with db.connect() as conn:
-        return conn.execute(
+        note = conn.execute(
             "INSERT INTO notes (id, user_id, name) VALUES (%s, %s, %s) RETURNING id, name, updated_at",
             (uuid4(), user_id, body.name),
         ).fetchone()
+        events.save(conn, user_id, "NOTE_CREATED", note["id"])
+        return note
 
 
 @router.get("/{note_id}")
@@ -84,9 +87,10 @@ def get_note(note_id: UUID, user_id: UserId) -> NoteDetails:
 
 @router.put("/{note_id}", status_code=204)
 def rename_note(note_id: UUID, body: NamedNote, user_id: UserId) -> None:
-    _find(note_id, user_id)
+    note = _find(note_id, user_id)
     with db.connect() as conn:
         conn.execute("UPDATE notes SET name = %s, updated_at = now() WHERE id = %s", (body.name, note_id))
+        events.save(conn, user_id, "NOTE_RENAMED", note_id, old_name=note["name"], new_name=body.name)
 
 
 @router.post("/{note_id}/save-link")
@@ -124,6 +128,7 @@ def answer_comment(note_id: UUID, comment_id: UUID, body: Answer, user_id: UserI
     with db.connect() as conn:
         if not comments.answer(conn, note_id, comment_id, body.status):
             raise HTTPException(404, "No such comment")
+        events.save(conn, user_id, f"COMMENT_{body.status}", note_id, comment_id=str(comment_id))
 
 
 def _find(note_id: UUID, user_id: str) -> dict:

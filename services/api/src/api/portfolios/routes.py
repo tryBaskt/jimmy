@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from psycopg.errors import UniqueViolation
 from pydantic import BaseModel, Field, StringConstraints
 
-from api import pdf, uploads
+from api import events, pdf, uploads
 from api.plugins import llm_access
 from api.portfolios import profiles, reports, statement, storage, worker
 from jimmy_common import db
@@ -105,10 +105,12 @@ def list_portfolios(user_id: UserId) -> list[Portfolio]:
 def create_portfolio(body: NewPortfolio, user_id: UserId) -> Portfolio:
     try:
         with db.connect() as conn:
-            return conn.execute(
+            portfolio = conn.execute(
                 "INSERT INTO portfolios (user_id, name) VALUES (%s, %s) RETURNING id, name, NULL AS latest_month",
                 (user_id, body.name),
             ).fetchone()
+            events.save(conn, user_id, "PORTFOLIO_CREATED", portfolio["id"])
+            return portfolio
     except UniqueViolation:
         raise HTTPException(409, "The user already has a portfolio with this name")
 
@@ -161,7 +163,9 @@ def add_upload(portfolio_id: UUID, body: NewUpload, user_id: UserId) -> UploadRe
                 added += 1
             else:
                 refused.append(Refusal(file_name=file_name, reason="You already added it."))
-        if not added:
+        if added:
+            events.save(conn, user_id, "STATEMENTS_UPLOADED", portfolio_id, upload_id=str(upload_id))
+        else:
             conn.rollback()
     worker.send_waiting()
     return UploadResult(refused=refused)

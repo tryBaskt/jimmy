@@ -91,6 +91,7 @@ Resources:
           - Effect: Allow
             Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
             Resource:
+              - !Sub arn:aws:s3:::jimmy-${Environment}-exchanges/*
               - !Sub arn:aws:s3:::jimmy-${Environment}-notes/*
               - !Sub arn:aws:s3:::jimmy-${Environment}-research-papers/*
               - !Sub arn:aws:s3:::jimmy-${Environment}-portfolio-reports/*

@@ -92,14 +92,14 @@ def _run(table: ModuleType, ask: Callable[[dict], BaseModel], errors: dict, chec
 
 
 def _compare(check: dict) -> checks.Result:
-    model = check["llm_model"]
-    plugin_id = plugins.provider_of(model)
+    user_id, plugin_id = check["user_id"], plugins.provider_of(check["llm_model"])
     if not plugin_id:
         raise plugins.ModelUnavailable
-    api_key = llm_access.key_for(check["user_id"], plugin_id)
+    api_key = llm_access.key_for(user_id, plugin_id)
+    model = llm_access.ResearchModel(user_id=user_id, plugin_id=plugin_id, api_key=api_key, model=check["llm_model"])
     idea = {"idea": check["description"], "counts": check["counts"], "does_not_count": check["does_not_count"]}
     paper = pdf.copy_to_send(storage.read_pdf(check["s3_key"]))
-    return compare(plugin_id, api_key, model, paper, storage.read_pages(check["s3_key"]), idea)
+    return compare(model, paper, check["s3_key"], storage.read_pages(check["s3_key"]), idea)
 
 
 def _judge(check: dict) -> portfolio_checks.Result:
@@ -108,4 +108,4 @@ def _judge(check: dict) -> portfolio_checks.Result:
         raise llm_access.NoKey
     paper = pdf.copy_to_send(storage.read_pdf(check["s3_key"]))
     latest = profiles.list_for_portfolio(check["portfolio_id"])[-1]
-    return judge(model, paper, storage.read_pages(check["s3_key"]), latest)
+    return judge(model, paper, check["s3_key"], storage.read_pages(check["s3_key"]), latest)

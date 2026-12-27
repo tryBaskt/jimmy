@@ -3,6 +3,7 @@
 from pydantic import BaseModel
 
 from api import kimi
+from api.exchanges import Exchange
 from api.prompts import store
 
 # Enough to tell, and quick to read
@@ -23,11 +24,13 @@ class Answer(BaseModel):
     reason: str
 
 
-def check_paper(file_name: str, pages: list[str]) -> store.Versions:
+def check_paper(user_id: str, file_name: str, pages: list[str]) -> store.Versions:
     """Return if it's a research paper, and raise if it isn't."""
     prompt = store.load("check_is_research_paper")
     text = "\n\n".join([page for page in pages if page][:MAX_PAGES])[:MAX_CHARACTERS]
-    answer = kimi.ask(prompt.text, {"file_name": file_name, "pages": len(pages), "text": text}, Answer)
+    data = {"file_name": file_name, "pages": len(pages), "text": text}
+    exchange = Exchange("RESEARCH_PAPERS", store.versions(prompt), leave_out=("question",))
+    answer = kimi.ask(user_id, prompt.text, data, Answer, exchange)
     if not answer.is_research:
         raise NotResearch(answer.reason.strip() or "This isn't a research paper.", store.versions(prompt))
     return store.versions(prompt)

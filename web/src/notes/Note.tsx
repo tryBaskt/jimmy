@@ -11,6 +11,7 @@ import {
   readNote,
   renameNote,
   saveNote,
+  saveOpened,
   type NoteComment,
   type NoteDetails,
 } from '../api'
@@ -75,6 +76,8 @@ function OpenNote({ note, file }: Opened) {
   const { name, rename } = useName(note, () => setProblem("The new name wasn't saved. Try again."))
   const saving = useSaving(note.id, editor, setSaveFailed)
   const agent = useAgent(note, editor, setComments, setProblem)
+
+  useEffect(() => saveOpened('NOTE_OPENED', note.id), [note.id])
 
   useEffect(() => {
     if (!editor) return

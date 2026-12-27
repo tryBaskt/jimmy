@@ -24,6 +24,7 @@ module "service" {
   platform    = local.platform
 
   extra_environment = {
+    EXCHANGES_BUCKET            = aws_s3_bucket.exchanges.id
     NOTES_BUCKET                = aws_s3_bucket.notes.id
     PAPERS_BUCKET               = aws_s3_bucket.research_papers.id
     WEB_URL                     = data.terraform_remote_state.stack["frontend"].outputs.url
@@ -44,6 +45,7 @@ module "service" {
 data "aws_iam_policy_document" "extra" {
   source_policy_documents = [
     data.aws_iam_policy_document.bedrock.json,
+    data.aws_iam_policy_document.exchanges.json,
     data.aws_iam_policy_document.google.json,
     data.aws_iam_policy_document.hand_over.json,
     data.aws_iam_policy_document.notes.json,

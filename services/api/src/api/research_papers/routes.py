@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, StringConstraints
 
-from api import kimi, pdf
+from api import events, kimi, pdf
 from api.email_accounts import google
 from api.email_scans import scans
 from api.plugins import llm_access
@@ -95,6 +95,8 @@ def add_paper(body: NewPaper, user_id: UserId) -> Paper:
         raise HTTPException(502, "Couldn't check the paper")
     finally:
         storage.delete_upload(user_id, body.upload_id)
+    with db.connect() as conn:
+        events.save(conn, user_id, "PAPER_UPLOADED", paper_id)
     worker.send_waiting()
     return _papers(user_id, paper_id)[0]
 
