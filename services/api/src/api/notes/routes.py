@@ -10,6 +10,8 @@ from pydantic import BaseModel, Field, StringConstraints
 from api import events
 from api.notes import agent, comments, storage
 from api.plugins import llm_access
+from api.search import items
+from api.search import worker as search
 from jimmy_common import db, plugins
 from jimmy_common.service import UserId
 
@@ -91,6 +93,8 @@ def rename_note(note_id: UUID, body: NamedNote, user_id: UserId) -> None:
     with db.connect() as conn:
         conn.execute("UPDATE notes SET name = %s, updated_at = now() WHERE id = %s", (body.name, note_id))
         events.save(conn, user_id, "NOTE_RENAMED", note_id, old_name=note["name"], new_name=body.name)
+        items.save(conn, user_id, "NOTE", note_id)
+    search.send_waiting()
 
 
 @router.post("/{note_id}/save-link")
@@ -109,6 +113,8 @@ def mark_saved(note_id: UUID, user_id: UserId) -> None:
             "UPDATE notes SET s3_key = %s, updated_at = now() WHERE id = %s",
             (storage.key_for(user_id, note_id), note_id),
         )
+        items.save(conn, user_id, "NOTE", note_id)
+    search.send_waiting()
 
 
 @router.post("/{note_id}/read", status_code=202)

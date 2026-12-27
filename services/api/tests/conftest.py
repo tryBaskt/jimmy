@@ -84,7 +84,7 @@ def client(monkeypatch):
         )
         store._cache.clear()
         store.add_first_versions()
-        for name in ("WATCHLIST_CHECKS", "EMAIL_SCANS", "PORTFOLIO_REPORTS"):
+        for name in ("WATCHLIST_CHECKS", "EMAIL_SCANS", "PORTFOLIO_REPORTS", "SEARCH_ITEMS"):
             url = sqs.create_queue(QueueName=name)["QueueUrl"]
             arn = sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
             monkeypatch.setenv(f"{name}_QUEUE_URL", url)

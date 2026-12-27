@@ -3,7 +3,7 @@
 Python 3.14.
 
 - `api/`: the main backend service (FastAPI on ECS). It handles users, plug-ins, the watchlist, research papers, email accounts, portfolios, and notes.
-  Three Lambdas run the slow work from the same image: watchlist and portfolio checks, email scans, and portfolio profiles.
+  Four Lambdas run the slow work from the same image: watchlist and portfolio checks, email scans, portfolio profiles, and making things searchable.
 - `gateway/`: the Lambda between API Gateway and the services. It starts a stopped service, answers 503 while it starts,
   and tells services who is signed in, with their email if the request has an ID token and Cognito has verified it. It also
   tells the API when a WebSocket connection opens or closes.
@@ -24,10 +24,11 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `email_scans/` | Research papers from email: the tables (`scans.py`), reading an email (`parse.py`), the links to open (`find_links.py`), opening them (`download.py`), emails kept for retries (`saved_emails.py`), and the Lambda (`worker.py`) |
 | `portfolios/` | The portfolio requests, the uploads and statements (`reports.py` for the tables, `storage.py` for the files), what a model reads in one (`statement.py`), the arithmetic (`calculate.py`), the traits in each profile (`traits.py`), the models' answers (`answers.py`), what counts as evidence (`facts.py`), the steps as LangGraph graphs (`reading.py` for one statement, `workflow.py` for a profile, and `decisions.py` for one month's changes), the profiles in DynamoDB (`profiles.py`), and the Lambda (`worker.py`) |
 | `notes/` | The note requests, the Word files in S3 (`storage.py`), the comments (`comments.py`), what the agent knows about the user (`background.py`), the question for the model (`judge.py`), and running it in the background (`agent.py`) |
+| `search/` | Jimmy's search: what a feature hands over (`passages.py`), the tables (`items.py`), the search itself (`search.py`), and the Lambda (`worker.py`). Each feature's `searchable.py` hands over its items. |
 | `prompts/` | The prompts: loading them from DynamoDB (`store.py`), the command that changes one (`publish.py`), and the first version of each (`first_versions/`) |
 | `migrations/` | The tables |
 
-`events.py`, `exchanges.py`, `kimi.py`, `pdf.py`, `sockets.py`, `sqs.py`, and `uploads.py` are outside them because several folders use them.
+`events.py`, `exchanges.py`, `kimi.py`, `pdf.py`, `sockets.py`, `sqs.py`, `titan.py`, and `uploads.py` are outside them because several folders use them.
 
 | Request | What it does |
 |---|---|
@@ -90,6 +91,16 @@ each one: a file in S3 with everything, and a short record in the `exchanges` ta
 and its prompts. A PDF is saved as its place in S3. Emails, files that may be refused, positions, and trades are left out, because
 they aren't kept anywhere else either, and API keys are never part of it. When the user accepts or dismisses a comment, that is added to
 its exchange as the `outcome`. If an exchange can't be saved, the feature carries on. Nothing reads events or exchanges yet.
+
+**Search** is for Jimmy, and nothing calls it yet. Each paper, note, watchlist idea, and portfolio is a row in `items`, split into passages of up
+to 1,200 characters, usually a paragraph or two, in `passages`. Each passage has a vector from Titan, says whose words it is, and
+whether Jimmy can learn about the user from it. A feature calls `items.save` in the same transaction as a change, and then `send_waiting`,
+which puts the item on a queue. A Lambda asks the feature for the text, and only makes vectors for passages that changed. Notes wait 30
+seconds, so the saves until then share one run. If an item changes during its run, it gets another. A run is tried 3 times. `search`
+combines the closest passages by meaning and by exact words, drops near-copies, and returns up to 10, newest first. What was saved before search
+existed can be found once it changes.
+
+To make a new feature searchable, add its type to `items.py`, and a `searchable.py` with a `read` function, listed in `READERS` in `search/worker.py`.
 
 **WebSockets** (`sockets.py`) only carry messages to the browser. API Gateway holds the connections, and the gateway Lambda passes each new
 one on to the API with its pass, since API Gateway can't check Cognito logins on a WebSocket. A page that misses a message catches up when it reconnects.

@@ -38,6 +38,7 @@ module "service" {
     SCAN_SCHEDULE_GROUP         = aws_scheduler_schedule_group.email_scans.name
     SCAN_SCHEDULE_ROLE_ARN      = aws_iam_role.email_scan_schedules.arn
     PROMPTS_TABLE               = aws_dynamodb_table.prompts.name
+    SEARCH_ITEMS_QUEUE_URL      = module.search_items.queue_url
   }
   extra_policy_json = data.aws_iam_policy_document.extra.json
 }

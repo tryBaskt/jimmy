@@ -13,6 +13,7 @@ from api.plugins import llm_access
 from api.portfolio_checks import checks as portfolio_checks
 from api.prompts import store
 from api.research_papers import duplicates, paper_check, storage
+from api.search import items
 from api.watchlist_checks import checks
 from jimmy_common import db
 
@@ -34,7 +35,7 @@ def add(
     **compare_options,
 ) -> tuple[UUID, store.Versions]:
     """Save the paper with a PENDING check for each idea and portfolio, and return its ID and the prompts used.
-    Call `worker.send_waiting` afterwards.
+    Call `send_waiting` in the watchlist checks' and the search's worker.py afterwards.
 
     Raises Duplicate, pdf.Unreadable, paper_check.NotResearch, kimi.KimiUnavailable, or store.PromptUnavailable, and then
     nothing is saved.
@@ -101,6 +102,7 @@ def _save(
             ).fetchone()["id"]
             checks.add_for_paper(conn, user_id, paper_id)
             portfolio_checks.add_for_paper(conn, user_id, paper_id)
+            items.save(conn, user_id, "RESEARCH_PAPER", paper_id)
         return paper_id
     except Exception:
         storage.delete_paper(key)
