@@ -10,13 +10,12 @@ from pydantic import BaseModel, StringConstraints
 from api import events, kimi, pdf
 from api.email_accounts import google
 from api.email_scans import scans
-from api.plugins import llm_access
 from api.portfolio_checks import checks as portfolio_checks
 from api.prompts import store
 from api.research_papers import intake, paper_check, storage
 from api.search import worker as search
 from api.watchlist_checks import checks, worker
-from jimmy_common import db, plugins
+from jimmy_common import db
 from jimmy_common.service import UserId
 
 router = APIRouter(prefix="/research-papers")
@@ -86,8 +85,7 @@ def add_paper(body: NewPaper, user_id: UserId) -> Paper:
         raise HTTPException(404, "No such upload")
     try:
         # The gateway gives up after 24 seconds, so there's only time for one quick try at comparing it with others
-        model = _research_model(user_id)
-        paper_id, _ = intake.add(user_id, body.file_name, file, model, timeout=COMPARE_SECONDS, retries=0)
+        paper_id, _ = intake.add(user_id, body.file_name, file, timeout=COMPARE_SECONDS, retries=0)
     except intake.Duplicate:
         raise HTTPException(409, "The user already has this paper")
     except (pdf.Unreadable, paper_check.NotResearch) as refusal:
@@ -134,13 +132,6 @@ def get_source(paper_id: UUID, user_id: UserId) -> Source:
     if email:
         return Source(type="EMAIL", url=google.link_to_email(email["email"], email["message_id"]))
     return Source(type="UPLOAD", url=storage.create_download_link(paper["s3_key"], paper["file_name"]))
-
-
-def _research_model(user_id: str) -> llm_access.ResearchModel | None:
-    try:
-        return llm_access.research_model(user_id)
-    except plugins.KeyRejected:
-        return None
 
 
 def _papers(user_id: str, paper_id: UUID | None = None) -> list[Paper]:

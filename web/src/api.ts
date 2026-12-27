@@ -187,7 +187,7 @@ export interface NoteComment {
 export interface NoteDetails extends NoteSummary {
   /** Fetches the Word file, for 10 minutes. null if it hasn't been saved yet. */
   url: string | null
-  /** Whether the user has the Anthropic key the agent needs */
+  /** Whether the user has a key the agent can use */
   agent_available: boolean
   /** It's judging something now */
   agent_reading: boolean

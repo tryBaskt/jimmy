@@ -15,7 +15,7 @@ from api.prompts import store
 from api.research_papers import duplicates, paper_check, storage
 from api.search import items
 from api.watchlist_checks import checks
-from jimmy_common import db
+from jimmy_common import db, plugins
 
 
 class Duplicate(Exception):
@@ -30,7 +30,6 @@ def add(
     user_id: str,
     file_name: str,
     file: bytes,
-    model: llm_access.ResearchModel | None,
     one_at_a_time: AbstractContextManager | None = None,
     **compare_options,
 ) -> tuple[UUID, store.Versions]:
@@ -39,7 +38,7 @@ def add(
 
     Raises Duplicate, pdf.Unreadable, paper_check.NotResearch, kimi.KimiUnavailable, or store.PromptUnavailable, and then
     nothing is saved.
-    `model` compares it with papers that look alike; without one, those are taken as different.
+    The user's model compares it with papers that look alike; without a key, those are taken as different.
     `one_at_a_time` is a lock, for adding several of a user's papers at once: two of them could be the same.
     """
     file_hash = hashlib.sha256(file).hexdigest()
@@ -53,9 +52,11 @@ def add(
     embedding = embedding.result()
 
     with one_at_a_time or nullcontext():
-        if model and embedding:
+        similar = []
+        if embedding:
             with db.connect() as conn:
                 similar = duplicates.find_similar(conn, user_id, embedding)
+        if similar and (model := _compare_model(user_id)):
             same, compare_versions = duplicates.find_same(model, pages, similar, **compare_options)
             prompt_versions |= compare_versions
             if same:
@@ -66,6 +67,13 @@ def add(
             _refuse_copy(user_id, file_hash=file_hash, text_hash=text_hash)
             raise Duplicate(None, prompt_versions) from error
     return paper_id, prompt_versions
+
+
+def _compare_model(user_id: str) -> llm_access.ResearchModel | None:
+    try:
+        return llm_access.model_for(user_id, "PAPER_DUPLICATES")
+    except plugins.KeyRejected:
+        return None
 
 
 def _refuse_copy(user_id: str, file_hash: str | None = None, text_hash: str | None = None) -> None:

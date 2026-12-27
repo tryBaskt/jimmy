@@ -19,8 +19,6 @@ from jimmy_common import db, idle
 
 log = logging.getLogger(__name__)
 
-# It runs at almost every pause, on the user's key
-PLUGIN, MODEL = "anthropic", "claude-haiku-5-5"
 # How many paragraphs to judge in one call, so the answer can't grow too long
 BATCH = 20
 
@@ -74,7 +72,7 @@ def _try(note_id: UUID, reading: _Reading) -> str | None:
     except tuple(llm_access.ERRORS) as error:
         return llm_access.ERRORS[type(error)]
     except llm_access.NoKey:
-        return "You don't have an Anthropic key saved."
+        return "You don't have an Anthropic or OpenAI key saved."
     except Exception:
         log.exception("Couldn't read a note")
         return "Something went wrong."
@@ -83,8 +81,9 @@ def _try(note_id: UUID, reading: _Reading) -> str | None:
 
 def _read(note_id: UUID, reading: _Reading) -> None:
     user_id, paragraphs = reading.user_id, reading.paragraphs
-    api_key = llm_access.key_for(user_id, PLUGIN)
-    model = llm_access.ResearchModel(user_id=user_id, plugin_id=PLUGIN, api_key=api_key, model=MODEL)
+    model = llm_access.model_for(user_id, "NOTES")
+    if not model:
+        raise llm_access.NoKey
     known = background.load(user_id)
     with db.connect() as conn:  # the reading before this one may have commented on paragraphs that changed meanwhile
         comments.remove_outdated(conn, note_id, paragraphs)
@@ -97,7 +96,7 @@ def _read(note_id: UUID, reading: _Reading) -> None:
             judged = [paragraphs[i] for i in batch]
             asked = comments.replace(conn, note_id, judged, judgement.comments, model.model, judgement.exchange)
             if asked:
-                questions.ask(conn, user_id, note_id, paragraphs, asked, llm_access.jimmy_model_name(user_id))
+                questions.ask(conn, user_id, note_id, paragraphs, asked, llm_access.model_name_for(user_id, "JIMMY"))
         if asked:
             requests.send_waiting()
             requests.wake_agent()

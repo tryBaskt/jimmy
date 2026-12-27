@@ -83,7 +83,7 @@ def scan(account_id: UUID, tries: int = 1, out_of_time: Callable[[], bool] = lam
 
     is_last_try = tries == sqs.MAX_TRIES
     try:
-        model = llm_access.research_model(account["user_id"])
+        model = llm_access.model_for(account["user_id"], "EMAIL_SCANS")
         if not model:
             raise llm_access.NoKey
         if not current["fetched_at"]:
@@ -132,14 +132,10 @@ def retry_links(account_id: UUID, out_of_time: Callable[[], bool] = lambda: Fals
     if not links:
         return
     try:
-        model = llm_access.research_model(account["user_id"])
-    except KEY_PROBLEMS:
-        return
-    try:
         for link in links:
             if out_of_time():
                 break  # the rest are still waiting tomorrow
-            _add_paper(account["user_id"], link, lambda link=link: download_pdf(link["url"]), model, Lock())
+            _add_paper(account["user_id"], link, lambda link=link: download_pdf(link["url"]), Lock())
     except TEMPORARY as error:
         raise sqs.TryAgain from error
     finally:
@@ -218,7 +214,7 @@ def _read_email(account: dict, scan_id: UUID, message_id: str, model: llm_access
     for paper in papers:
         if paper["status"] == "PENDING":
             get_file = partial(download_pdf, paper["url"]) if paper["url"] else partial(_attached, email, paper)
-            _add_paper(account["user_id"], paper, get_file, model, adding)
+            _add_paper(account["user_id"], paper, get_file, adding)
 
 
 def _attached(email: Email, paper: dict) -> bytes:
@@ -228,13 +224,11 @@ def _attached(email: Email, paper: dict) -> bytes:
     return file
 
 
-def _add_paper(
-    user_id: str, paper: dict, get_file: Callable[[], bytes], model: llm_access.ResearchModel | None, adding: Lock
-) -> None:
+def _add_paper(user_id: str, paper: dict, get_file: Callable[[], bytes], adding: Lock) -> None:
     """Get the paper, and save it unless it isn't new or isn't research. Either way, record what happened."""
     prompt_versions = {}
     try:
-        paper_id, prompt_versions = intake.add(user_id, paper["file_name"], get_file(), model, adding)
+        paper_id, prompt_versions = intake.add(user_id, paper["file_name"], get_file(), adding)
         result = ("SAVED", None, paper_id)
     except SiteDown as error:
         if not paper["is_last_try"]:

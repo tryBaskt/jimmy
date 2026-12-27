@@ -171,7 +171,7 @@ function OpenNote({ note, file }: Opened) {
         )}
         {!note.agent_available && (
           <p>
-            <Link to="/plug-ins">Add your Anthropic key</Link> to get comments as you write.
+            <Link to="/plug-ins">Add your Anthropic or OpenAI key</Link> to get comments as you write.
           </p>
         )}
       </div>

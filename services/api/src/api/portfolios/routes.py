@@ -136,7 +136,7 @@ def get_portfolio(portfolio_id: UUID, user_id: UserId) -> PortfolioDetails:
 @router.post("/{portfolio_id}/reports/upload-link")
 def create_upload_link(portfolio_id: UUID, user_id: UserId) -> UploadLink:
     _find(portfolio_id, user_id)
-    if not llm_access.has_research_key(user_id):
+    if not llm_access.model_name_for(user_id, "PORTFOLIO_PROFILES"):
         raise HTTPException(409, "The user has no Anthropic or OpenAI key")
     upload_id = uuid4()
     return UploadLink(upload_id=upload_id, **storage.create_upload_link(user_id, upload_id))

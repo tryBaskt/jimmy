@@ -31,7 +31,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `prompts/` | The prompts: loading them from DynamoDB (`store.py`), the command that changes one (`publish.py`), and the first version of each (`first_versions/`) |
 | `migrations/` | The tables |
 
-`events.py`, `exchanges.py`, `kimi.py`, `pdf.py`, `sockets.py`, `sqs.py`, `titan.py`, and `uploads.py` are outside them because several folders use them.
+`events.py`, `exchanges.py`, `kimi.py`, `pdf.py`, `sockets.py`, `sqs.py`, `titan.py`, `uploads.py`, and `workflow_models.py` are outside them because several folders use them.
 
 | Request | What it does |
 |---|---|
@@ -92,7 +92,7 @@ is ready. If the agent is cut off, the question is tried again, up to 3 times. I
 **Kimi K3** on Bedrock checks and names ideas, and checks that uploads are research papers. The code is in `idea_check.py`
 and `paper_check.py`. That goes on Jimmy's AWS bill, not the user's key.
 
-**The notes agent** runs on Claude Haiku 5.5 with the user's Anthropic key, each time they pause. It gets the note, the newest profile of
+**The notes agent** runs on Claude Haiku 5.5, or GPT-6 Luna without an Anthropic key, on the user's key, each time they pause. It gets the note, the newest profile of
 each portfolio, the watchlist, and the names of the newest 100 papers, and can ask to read up to 2 papers, which takes a second call. It usually says nothing.
 It points out mistakes, and suggests changes when asked. Paragraphs have no lasting ID in a Word file, so
 comments are kept with their paragraph's text, and the words in it they're about. A paragraph can have several.
@@ -193,6 +193,23 @@ Older ones don't have it.
 
 **To add a prompt**, list it in `store.py`, and add its text to `first_versions/`. The next deploy adds it to the table as version 1.
 Changing that file later does nothing where it has been deployed.
+
+**To switch a model**, change it in the `workflow_models` table. It has the model for each workflow and provider, and the provider that goes
+first for users with keys for both. The next call uses the new one, without a deploy. The models named in this file are the ones each workflow started with. This shows them all:
+
+```bash
+AWS_PROFILE=siby_baskt AWS_DEFAULT_REGION=us-east-1 .venv/bin/python -m api.workflow_models dev2
+```
+
+This switches one, and `--first` also makes its provider go first:
+
+```bash
+AWS_PROFILE=siby_baskt AWS_DEFAULT_REGION=us-east-1 .venv/bin/python -m api.workflow_models dev2 PORTFOLIO_CHECKS anthropic claude-opus-5-6
+```
+
+It checks that the model belongs to the provider, but not that it exists, so check its name first. A Bedrock model other than Kimi K3 also needs
+a permission in `infra/stacks/api/main.tf`. Each exchange is saved with the model it used, to compare before and after. A new
+workflow needs a name in `workflow_models.py`, and its rows in a migration. Watchlist checks use the model the user picked for the idea.
 
 **To add a plug-in:**
 

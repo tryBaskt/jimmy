@@ -30,7 +30,7 @@ def check_paper(user_id: str, file_name: str, pages: list[str]) -> store.Version
     text = "\n\n".join([page for page in pages if page][:MAX_PAGES])[:MAX_CHARACTERS]
     data = {"file_name": file_name, "pages": len(pages), "text": text}
     exchange = Exchange("RESEARCH_PAPERS", store.versions(prompt), leave_out=("question",))
-    answer = kimi.ask(user_id, prompt.text, data, Answer, exchange)
+    answer = kimi.ask(user_id, "PAPER_CHECK", prompt.text, data, Answer, exchange)
     if not answer.is_research:
         raise NotResearch(answer.reason.strip() or "This isn't a research paper.", store.versions(prompt))
     return store.versions(prompt)

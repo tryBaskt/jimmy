@@ -104,7 +104,7 @@ def handle(exchange_id: UUID, tries: int = 1) -> None:
         problem = WENT_WRONG
     else:
         try:
-            model = llm_access.jimmy_model(user_id)
+            model = llm_access.model_for(user_id, "JIMMY")
             if not model:
                 raise llm_access.NoKey
             model_name = model.model

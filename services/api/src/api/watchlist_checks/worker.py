@@ -103,7 +103,7 @@ def _compare(check: dict) -> checks.Result:
 
 
 def _judge(check: dict) -> portfolio_checks.Result:
-    model = llm_access.research_model(check["user_id"])
+    model = llm_access.model_for(check["user_id"], "PORTFOLIO_CHECKS")
     if not model:
         raise llm_access.NoKey
     paper = pdf.copy_to_send(storage.read_pdf(check["s3_key"]))

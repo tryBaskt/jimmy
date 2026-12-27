@@ -1,4 +1,5 @@
-"""Kimi K3, on Bedrock, which checks what users add. Its calls go on Jimmy's AWS bill, not the user's key."""
+"""Kimi K3, on Bedrock, which checks what users add. Its calls go on Jimmy's AWS bill, not the user's key. The
+workflow_models table can name another Bedrock model."""
 
 import json
 import logging
@@ -8,11 +9,9 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import BaseModel
 
-from api import exchanges
+from api import exchanges, workflow_models
 
 log = logging.getLogger(__name__)
-
-MODEL = "us.moonshotai.kimi-k3"
 
 
 class KimiUnavailable(Exception):
@@ -20,16 +19,22 @@ class KimiUnavailable(Exception):
 
 
 def ask[Answer: BaseModel](
-    user_id: str, instructions: str, data: dict, answer_type: type[Answer], exchange: exchanges.Exchange
+    user_id: str,
+    workflow: workflow_models.Workflow,
+    instructions: str,
+    data: dict,
+    answer_type: type[Answer],
+    exchange: exchanges.Exchange,
 ) -> Answer:
     """Send the data as JSON, and get an answer with the fields of `answer_type`. The exchange is saved."""
+    model = workflow_models.find_bedrock_model(workflow)
     question, text = json.dumps(data, ensure_ascii=False), None
     # Bedrock often turns away calls made close together, so try again. The gateway waits 24 seconds in all.
     config = Config(connect_timeout=2, read_timeout=6, retries={"mode": "standard", "total_max_attempts": 3})
     answer_format = {**answer_type.model_json_schema(), "additionalProperties": False}
     try:
         response = boto3.client("bedrock-runtime", config=config).converse(
-            modelId=MODEL,
+            modelId=model,
             system=[{"text": instructions}],
             messages=[{"role": "user", "content": [{"text": question}]}],
             inferenceConfig={"maxTokens": 3000},
@@ -47,4 +52,4 @@ def ask[Answer: BaseModel](
         log.warning("Kimi didn't answer: %s", type(error).__name__)
         raise KimiUnavailable from error
     finally:
-        exchanges.save(user_id, exchange, MODEL, instructions, question, text)
+        exchanges.save(user_id, exchange, model, instructions, question, text)
