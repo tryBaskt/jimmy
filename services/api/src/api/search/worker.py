@@ -3,27 +3,14 @@
 import hashlib
 import logging
 import os
-from collections.abc import Callable
 from uuid import UUID
 
 from api import sqs, titan
-from api.notes import searchable as notes
-from api.portfolios import searchable as portfolios
-from api.research_papers import searchable as research_papers
 from api.search import items
-from api.search.passages import Content
-from api.watchlist import searchable as watchlist
+from api.search.features import FEATURES
 from jimmy_common import db
 
 log = logging.getLogger(__name__)
-
-# How each feature gives an item's text, by the item's ID in that feature. None if it's gone.
-READERS: dict[items.Type, Callable[[UUID], Content | None]] = {
-    "RESEARCH_PAPER": research_papers.read,
-    "NOTE": notes.read,
-    "WATCHLIST": watchlist.read,
-    "PORTFOLIO": portfolios.read,
-}
 
 # A note is saved at almost every pause, so the saves until then share one run
 NOTE_SECONDS = 30
@@ -77,7 +64,7 @@ def make_searchable(item_id: UUID, tries: int = 1) -> None:
 
 
 def _split(item: dict) -> None:
-    content = READERS[item["type"]](item["source_id"])
+    content = FEATURES[item["type"]].read(item["source_id"])
     if not content:
         with db.connect() as conn:
             items.delete(conn, item["type"], item["source_id"])

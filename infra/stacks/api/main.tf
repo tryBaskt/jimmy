@@ -24,6 +24,8 @@ module "service" {
   platform    = local.platform
 
   extra_environment = {
+    AGENT_SERVICE               = "${local.name}-agent"
+    JIMMY_REQUESTS_QUEUE_URL    = aws_sqs_queue.jimmy_requests.url
     EXCHANGES_BUCKET            = aws_s3_bucket.exchanges.id
     NOTES_BUCKET                = aws_s3_bucket.notes.id
     PAPERS_BUCKET               = aws_s3_bucket.research_papers.id
@@ -45,6 +47,7 @@ module "service" {
 
 data "aws_iam_policy_document" "extra" {
   source_policy_documents = [
+    data.aws_iam_policy_document.ask_agent.json,
     data.aws_iam_policy_document.bedrock.json,
     data.aws_iam_policy_document.exchanges.json,
     data.aws_iam_policy_document.google.json,

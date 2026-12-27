@@ -12,15 +12,16 @@ from fastapi import Depends, FastAPI, Header, Request
 from jimmy_common import db, idle
 
 
-def create_app(name: str, migrations: Path, on_start: Callable[[], None] | None = None) -> FastAPI:
+def create_app(name: str, migrations: Path | None, on_start: Callable[[], None] | None = None) -> FastAPI:
     """An app that updates its tables on start, answers /health, and shuts itself down when idle.
 
-    `on_start` runs once the tables are ready.
+    `on_start` runs once the tables are ready. A service without tables of its own has no `migrations`.
     """
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        await asyncio.to_thread(db.migrate, name, migrations)
+        if migrations:
+            await asyncio.to_thread(db.migrate, name, migrations)
         if on_start:
             on_start()
         # Only ECS sets this, so nothing shuts down when running locally

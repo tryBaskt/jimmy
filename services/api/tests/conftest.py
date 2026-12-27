@@ -89,6 +89,9 @@ def client(monkeypatch):
             arn = sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]
             monkeypatch.setenv(f"{name}_QUEUE_URL", url)
             monkeypatch.setenv(f"{name}_QUEUE_ARN", arn)
+        fifo = {"FifoQueue": "true", "ContentBasedDeduplication": "true"}
+        url = sqs.create_queue(QueueName="JIMMY_REQUESTS.fifo", Attributes=fifo)["QueueUrl"]
+        monkeypatch.setenv("JIMMY_REQUESTS_QUEUE_URL", url)
         boto3.client("scheduler").create_schedule_group(Name="scans")
         monkeypatch.setenv("SCAN_SCHEDULE_GROUP", "scans")
         monkeypatch.setenv("SCAN_SCHEDULE_ROLE_ARN", "arn:aws:iam::123456789012:role/scans")
@@ -219,7 +222,8 @@ def provider(monkeypatch):
 @pytest.fixture
 def llm(monkeypatch):
     """Stands in for the Claude and GPT models, as a local server that the providers' own libraries talk to.
-    Set `answer` to what the model says, or `status` and `error` to make it fail."""
+    Set `answer` to what the model says, or `status` and `error` to make it fail. A list of (tool, arguments) makes it
+    use those tools."""
 
     class Llm:
         def __init__(self):
@@ -232,10 +236,29 @@ def llm(monkeypatch):
             self.status, self.error, self.stop = 200, {}, None
             self.calls = []  # (path, headers, body)
 
+        def use_tools(self, path, calls):
+            if path == "/v1/messages":
+                content = [{"type": "thinking", "thinking": "", "signature": "s"}]
+                content += [
+                    {"type": "tool_use", "id": f"t{i}", "name": name, "input": arguments}
+                    for i, (name, arguments) in enumerate(calls)
+                ]
+                usage = {"input_tokens": 1, "output_tokens": 1}
+                message = {"id": "m", "type": "message", "role": "assistant", "model": "m", "usage": usage}
+                return message | {"content": content, "stop_reason": "tool_use"}
+            output = [{"type": "reasoning", "id": "rs", "summary": [], "encrypted_content": "e"}]
+            output += [
+                {"type": "function_call", "id": f"f{i}", "call_id": f"t{i}", "name": n, "arguments": json.dumps(a)}
+                for i, (n, a) in enumerate(calls)
+            ]
+            return {"id": "r", "object": "response", "model": "m", "status": "completed", "output": output}
+
         def reply(self, path):
             if self.status != 200:
                 return {"type": "error", "error": self.error}
             answer = self.answer(self.calls[-1][2]) if callable(self.answer) else self.answer
+            if isinstance(answer, list):
+                return self.use_tools(path, answer)
             text = answer if isinstance(answer, str) else json.dumps(answer)
             if path == "/v1/messages":
                 return {

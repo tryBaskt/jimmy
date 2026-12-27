@@ -1,11 +1,15 @@
 """OpenAI: GPT models."""
 
 import base64
+import json
 import logging
 import re
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 from jimmy_common.plugins.errors import KeyRejected, ModelUnavailable, OutOfCredit, ProviderUnavailable, RateLimited
 from jimmy_common.plugins.models import Model
+from jimmy_common.plugins.tools import Call, Tool
 
 log = logging.getLogger(__name__)
 
@@ -69,7 +73,7 @@ def ask(
         file = {"type": "input_file", "filename": "file.pdf", "file_data": data, "detail": "high"}
         question = [{"role": "user", "content": [file, {"type": "input_text", "text": text}]}]
     client = openai.OpenAI(api_key=api_key, max_retries=RETRIES if retries is None else retries, timeout=timeout)
-    try:
+    with _errors():
         response = client.responses.create(
             model=model,
             instructions=instructions,
@@ -78,6 +82,77 @@ def ask(
             text={"format": {"type": "json_schema", "name": "answer", "schema": answer_format, "strict": True}},
             store=False,
         )
+    return _text(response)
+
+
+def ask_with_tools(
+    api_key: str,
+    model: str,
+    instructions: str,
+    history: list[tuple[str, str]],
+    text: str,
+    tools: list[Tool],
+    run: Callable[[list[Call]], list[str]],
+    rounds: int,
+    answer_format: dict,
+    timeout: float,
+    max_tokens: int,
+) -> str:
+    import openai
+
+    client = openai.OpenAI(api_key=api_key, max_retries=RETRIES, timeout=timeout)
+    messages = []
+    for question, answer in history:
+        messages += [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
+    messages.append({"role": "user", "content": text})
+    for round in range(rounds + 1):
+        with _errors():
+            response = client.responses.create(
+                model=model,
+                instructions=instructions,
+                input=messages,
+                max_output_tokens=max_tokens,
+                tools=[
+                    {
+                        "type": "function",
+                        "name": tool.name,
+                        "description": tool.description,
+                        "parameters": tool.parameters,
+                        "strict": True,
+                    }
+                    for tool in tools
+                ],
+                tool_choice="auto" if round < rounds else "none",
+                text={"format": {"type": "json_schema", "name": "answer", "schema": answer_format, "strict": True}},
+                store=False,
+                include=["reasoning.encrypted_content"],  # so that it can go on with its own thinking in the next round
+            )
+        calls = [item for item in response.output if item.type == "function_call"]
+        if not calls or response.status != "completed":
+            break
+        results = run([Call(call.name, json.loads(call.arguments)) for call in calls])
+        messages += response.output
+        messages += [
+            {"type": "function_call_output", "call_id": call.call_id, "output": result}
+            for call, result in zip(calls, results)
+        ]
+    return _text(response)
+
+
+def _text(response) -> str:
+    if response.status != "completed" or not response.output_text:
+        log.warning("OpenAI stopped early: %s", response.status)
+        raise ProviderUnavailable
+    return response.output_text
+
+
+@contextmanager
+def _errors() -> Iterator[None]:
+    """Turns the library's errors into the ones in errors.py."""
+    import openai
+
+    try:
+        yield
     except (openai.AuthenticationError, openai.PermissionDeniedError) as error:
         raise KeyRejected from error
     except openai.NotFoundError as error:
@@ -90,7 +165,3 @@ def ask(
     except openai.APIError as error:
         log.warning("OpenAI didn't answer: %s %s", type(error).__name__, getattr(error, "status_code", None))
         raise ProviderUnavailable from error
-    if response.status != "completed" or not response.output_text:
-        log.warning("OpenAI stopped early: %s", response.status)
-        raise ProviderUnavailable
-    return response.output_text

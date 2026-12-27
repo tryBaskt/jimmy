@@ -40,6 +40,8 @@ TEMPORARY = (plugins.RateLimited, plugins.ProviderUnavailable, PromptUnavailable
 
 # What reads a user's email and compares papers that look alike. The first one the user has a key for is used.
 RESEARCH_MODELS = {"anthropic": "claude-opus-5-5", "openai": "gpt-6.2-sol"}
+# What Jimmy, the agent, runs on, chosen the same way
+JIMMY_MODELS = {"anthropic": "claude-opus-5-6", "openai": "gpt-6.2-sol"}
 
 
 class ResearchModel(BaseModel):
@@ -60,8 +62,22 @@ class ResearchModel(BaseModel):
 
 def research_model(user_id: str) -> ResearchModel | None:
     """None if the user has no key for either."""
-    connected = {plugin["id"]: plugin for plugin in _connected(user_id, list(RESEARCH_MODELS))}
-    for plugin_id, model in RESEARCH_MODELS.items():
+    return _first_with_key(user_id, RESEARCH_MODELS)
+
+
+def jimmy_model(user_id: str) -> ResearchModel | None:
+    """None if the user has no key for either."""
+    return _first_with_key(user_id, JIMMY_MODELS)
+
+
+def jimmy_model_name(user_id: str) -> str | None:
+    connected = {plugin["id"] for plugin in _connected(user_id, list(JIMMY_MODELS))}
+    return next((model for plugin_id, model in JIMMY_MODELS.items() if plugin_id in connected), None)
+
+
+def _first_with_key(user_id: str, models: dict[str, str]) -> ResearchModel | None:
+    connected = {plugin["id"]: plugin for plugin in _connected(user_id, list(models))}
+    for plugin_id, model in models.items():
         if plugin_id in connected:
             api_key = _decrypt(connected[plugin_id], user_id)
             return ResearchModel(user_id=user_id, plugin_id=plugin_id, api_key=api_key, model=model)
@@ -99,6 +115,31 @@ def key_for(user_id: str, plugin_id: str) -> str:
     if not connected:
         raise NoKey
     return _decrypt(connected[0], user_id)
+
+
+def connected_plugins(user_id: str) -> dict[str, bool]:
+    """Every plug-in's name, and whether the user has a key for it."""
+    with db.connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT p.name, u.user_id IS NOT NULL AS connected FROM plugins p
+            LEFT JOIN user_plugins u ON u.plugin_id = p.id AND u.user_id = %s AND u.status = 'ACTIVE'
+            WHERE p.enabled ORDER BY p.created_at, p.name
+            """,
+            (user_id,),
+        ).fetchall()
+    return {row["name"]: row["connected"] for row in rows}
+
+
+def tool_keys(user_id: str) -> dict[str, str]:
+    """The user's key for each plug-in that has lookups, by its ID. One that has to be added again is left out."""
+    found = {}
+    for plugin in _connected(user_id, [id for id, plugin in plugins.PLUGINS.items() if hasattr(plugin, "TOOLS")]):
+        try:
+            found[plugin["id"]] = _decrypt(plugin, user_id)
+        except plugins.KeyRejected:
+            pass
+    return found
 
 
 def _connected(user_id: str, plugin_ids: list[str]) -> list[dict]:

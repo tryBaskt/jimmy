@@ -18,7 +18,9 @@ class TryAgain(Exception):
 
 
 def send(queue_url: str, messages: list[tuple[dict, str]], delay_seconds: int = 0) -> None:
-    """Send (message, user ID) pairs. SQS uses the user ID to give users turns."""
+    """Send (message, user ID) pairs. SQS uses the user ID to give users turns.
+
+    For Jimmy's queue, it's the chat's ID, and SQS keeps each chat's messages in order. That queue can't have a delay."""
     for batch in batched(messages, 10):
         answer = boto3.client("sqs").send_message_batch(
             QueueUrl=queue_url,
@@ -27,8 +29,8 @@ def send(queue_url: str, messages: list[tuple[dict, str]], delay_seconds: int = 
                     "Id": str(number),
                     "MessageBody": json.dumps(message),
                     "MessageGroupId": user_id,
-                    "DelaySeconds": delay_seconds,
                 }
+                | ({"DelaySeconds": delay_seconds} if delay_seconds else {})
                 for number, (message, user_id) in enumerate(batch)
             ],
         )

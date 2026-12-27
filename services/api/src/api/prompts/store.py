@@ -39,6 +39,13 @@ PLACEHOLDERS: dict[str, set[str]] = {
     "explain_portfolio_decision": set(),
     "write_portfolio_profile": {"traits"},
     "comment_on_new_paragraphs": {"max_papers"},
+    "introduce_jimmy": {"rounds", "features"},
+    # What Jimmy is told about each feature
+    "about_research_papers": set(),
+    "about_notes": set(),
+    "about_watchlist": set(),
+    "about_portfolios": set(),
+    "about_chats": set(),
 }
 
 type Versions = dict[str, int]
