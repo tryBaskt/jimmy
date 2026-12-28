@@ -16,6 +16,9 @@ log = logging.getLogger(__name__)
 # With the time limit in plugins.ask, the longest wait still fits in a Lambda's 15 minutes
 RETRIES = 2
 
+# Each part of a summary of its thinking starts with one, such as **Comparing the forecasts**
+TITLE = re.compile(r"\s*\*\*(.+?)\*\*")
+
 # OpenAI lists every kind of model together and doesn't say which is which, so this goes by the id.
 # LLMs start with gpt- or o and a number: gpt-image, gpt-realtime, and text-embedding don't.
 LLM = re.compile(r"(gpt-|o)\d")
@@ -93,6 +96,8 @@ def ask_with_tools(
     text: str,
     tools: list[Tool],
     run: Callable[[list[Call]], list[str]],
+    on_step: Callable[[str], None],
+    on_text: Callable[[str], None],
     rounds: int,
     answer_format: dict,
     timeout: float,
@@ -105,28 +110,46 @@ def ask_with_tools(
     for question, answer in history:
         messages += [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
     messages.append({"role": "user", "content": text})
-    for round in range(rounds + 1):
+    summary = {"reasoning": {"summary": "auto"}}
+
+    def ask_once(tool_choice: str):
+        nonlocal summary
         with _errors():
-            response = client.responses.create(
-                model=model,
-                instructions=instructions,
-                input=messages,
-                max_output_tokens=max_tokens,
-                tools=[
-                    {
-                        "type": "function",
-                        "name": tool.name,
-                        "description": tool.description,
-                        "parameters": tool.parameters,
-                        "strict": True,
-                    }
-                    for tool in tools
-                ],
-                tool_choice="auto" if round < rounds else "none",
-                text={"format": {"type": "json_schema", "name": "answer", "schema": answer_format, "strict": True}},
-                store=False,
-                include=["reasoning.encrypted_content"],  # so that it can go on with its own thinking in the next round
-            )
+            try:
+                return send(tool_choice)
+            except openai.BadRequestError:
+                if not summary:
+                    raise
+                summary = {}  # only organizations that OpenAI has verified can have them
+                return send(tool_choice)
+
+    def send(tool_choice: str):
+        stream = client.responses.create(
+            model=model,
+            instructions=instructions,
+            input=messages,
+            max_output_tokens=max_tokens,
+            tools=[
+                {
+                    "type": "function",
+                    "name": tool.name,
+                    "description": tool.description,
+                    "parameters": tool.parameters,
+                    "strict": True,
+                }
+                for tool in tools
+            ],
+            tool_choice=tool_choice,
+            text={"format": {"type": "json_schema", "name": "answer", "schema": answer_format, "strict": True}},
+            store=False,
+            include=["reasoning.encrypted_content"],  # so that it can go on with its own thinking in the next round
+            stream=True,
+            **summary,
+        )
+        return _read(stream, on_step, on_text)
+
+    for round in range(rounds + 1):
+        response = ask_once("auto" if round < rounds else "none")
         calls = [item for item in response.output if item.type == "function_call"]
         if not calls or response.status != "completed":
             break
@@ -137,6 +160,28 @@ def ask_with_tools(
             for call, result in zip(calls, results)
         ]
     return _text(response)
+
+
+def _read(stream, on_step: Callable[[str], None], on_text: Callable[[str], None]):
+    """The whole response, once it's there."""
+    text, summary, response = "", "", None
+    for event in stream:
+        if event.type == "response.output_text.delta":
+            text += event.delta
+            on_text(text)
+        elif event.type == "response.reasoning_summary_part.added":
+            summary = ""
+        elif event.type == "response.reasoning_summary_text.delta":
+            had_title = TITLE.match(summary)
+            summary += event.delta
+            if not had_title and (title := TITLE.match(summary)):
+                on_step(title[1])
+        elif event.type in ("response.completed", "response.incomplete", "response.failed"):
+            response = event.response
+    if not response:
+        log.warning("OpenAI stopped before the end")
+        raise ProviderUnavailable
+    return response
 
 
 def _text(response) -> str:

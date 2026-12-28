@@ -14,6 +14,9 @@ log = logging.getLogger(__name__)
 # With the time limit in plugins.ask, the longest wait still fits in a Lambda's 15 minutes
 RETRIES = 2
 
+# Lines that say what it's thinking about, while it thinks
+TITLES = "thinking-display-titles-2026-12-01"
+
 
 def key_check(api_key: str) -> tuple[str, dict[str, str]]:
     # Without a limit, only the first 20 models come back
@@ -68,6 +71,8 @@ def ask_with_tools(
     text: str,
     tools: list[Tool],
     run: Callable[[list[Call]], list[str]],
+    on_step: Callable[[str], None],
+    on_text: Callable[[str], None],
     rounds: int,
     answer_format: dict,
     timeout: float,
@@ -80,24 +85,42 @@ def ask_with_tools(
     for question, answer in history:
         messages += [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
     messages.append({"role": "user", "content": text})
+    titles = True
 
     def ask_once(tool_choice: str):
+        nonlocal titles
         with _errors():
-            return client.messages.create(
-                model=model,
-                max_tokens=max_tokens,
-                # Reading the same start of a request again costs much less: the tools and instructions, which every
-                # question has, and everything so far, for the next round
-                system=[{"type": "text", "text": instructions, "cache_control": {"type": "ephemeral"}}],
-                cache_control={"type": "ephemeral"},
-                messages=messages,
-                tools=[
-                    {"name": tool.name, "description": tool.description, "input_schema": tool.parameters}
-                    for tool in tools
-                ],
-                tool_choice={"type": tool_choice},
-                output_config={"effort": "medium", "format": {"type": "json_schema", "schema": answer_format}},
-            )
+            try:
+                return send(tool_choice)
+            except anthropic.BadRequestError:
+                if not titles:
+                    raise
+                titles = False  # organizations set up for HIPAA can't have them
+                return send(tool_choice)
+
+    def send(tool_choice: str):
+        with client.beta.messages.stream(
+            model=model,
+            max_tokens=max_tokens,
+            # Reading the same start of a request again costs much less: the tools and instructions, which every
+            # question has, and everything so far, for the next round
+            system=[{"type": "text", "text": instructions, "cache_control": {"type": "ephemeral"}}],
+            cache_control={"type": "ephemeral"},
+            messages=messages,
+            tools=[
+                {"name": tool.name, "description": tool.description, "input_schema": tool.parameters} for tool in tools
+            ],
+            tool_choice={"type": tool_choice},
+            thinking={"type": "adaptive", "display": "titles" if titles else "omitted"},
+            betas=[TITLES] if titles else [],
+            output_config={"effort": "medium", "format": {"type": "json_schema", "schema": answer_format}},
+        ) as stream:
+            for event in stream:
+                if event.type == "thinking" and event.thinking.strip():  # each is a whole title
+                    on_step(event.thinking)
+                elif event.type == "text":
+                    on_text(event.snapshot)
+            return stream.get_final_message()
 
     for round in range(rounds + 1):
         tool_choice = "auto" if round < rounds else "none"
@@ -129,6 +152,7 @@ def ask_with_tools(
 def _errors() -> Iterator[None]:
     """Turns the library's errors into the ones in errors.py."""
     import anthropic
+    import httpx2
 
     try:
         yield
@@ -145,4 +169,7 @@ def _errors() -> Iterator[None]:
         if status == 402:
             raise OutOfCredit from error
         log.warning("Anthropic didn't answer: %s %s", type(error).__name__, status)
+        raise ProviderUnavailable from error
+    except httpx2.HTTPError as error:  # the library doesn't turn these into its own while an answer is coming in
+        log.warning("Anthropic was cut off: %s", type(error).__name__)
         raise ProviderUnavailable from error

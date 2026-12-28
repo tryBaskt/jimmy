@@ -107,11 +107,13 @@ def set_exchange(conn: psycopg.Connection, comment_id: UUID, exchange_id: UUID) 
     conn.execute("UPDATE note_comments SET exchange_id = %s WHERE id = %s", (exchange_id, comment_id))
 
 
-def is_open(exchange_id: UUID) -> bool:
-    """False if the user dismissed the question, or took it out of the note."""
+def find_open(exchange_id: UUID) -> UUID | None:
+    """The comment for this question. None if the user dismissed it, or took the question out of the note."""
     with db.connect() as conn:
-        found = conn.execute("SELECT 1 FROM note_comments WHERE exchange_id = %s AND status = 'OPEN'", (exchange_id,))
-        return bool(found.fetchone())
+        found = conn.execute(
+            "SELECT id FROM note_comments WHERE exchange_id = %s AND status = 'OPEN'", (exchange_id,)
+        ).fetchone()
+    return found["id"] if found else None
 
 
 def save_answer(

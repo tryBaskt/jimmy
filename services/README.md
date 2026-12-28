@@ -27,7 +27,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `notes/` | The note requests, the Word files in S3 (`storage.py`), the comments (`comments.py`), what the agent knows about the user (`background.py`), the question for the model (`judge.py`), running it in the background (`agent.py`), and handing questions to Jimmy (`questions.py`) |
 | `search/` | Jimmy's search: what a feature hands over (`passages.py`), the tables (`items.py`), the search itself (`search.py`), and the Lambda (`worker.py`). Each feature's `searchable.py` says what Jimmy can use from it (`feature.py`), and `features.py` lists them. |
 | `chats/` | The chat requests, the chats and their questions (`chats.py`), and handing a question over to the agent (`requests.py`) |
-| `agent/` | Jimmy: its service (`main.py`), taking questions off the queue (`worker.py`), answering one (`answer.py`), and its tools (`tools.py`) |
+| `agent/` | Jimmy: its service (`main.py`), taking questions off the queue (`worker.py`), answering one (`answer.py`), showing the answer while it's written (`live.py`), and its tools (`tools.py`) |
 | `learning/` | What Jimmy knows about each user (`profile.py`), and the daily review that updates it: what's new (`news.py`), the review (`review.py`), and its Lambda (`worker.py`) |
 | `prompts/` | The prompts: loading them from DynamoDB (`store.py`), the command that changes one (`publish.py`), and the first version of each (`first_versions/`) |
 | `migrations/` | The tables |
@@ -89,8 +89,11 @@ question as a `PENDING` exchange, puts it on an SQS queue, and starts the agent'
 questions in order, and the agent works on up to 10 at once. The model picks its tools: search, opening a whole item, what it knows about the user, each feature's
 lookups, and those of the plug-ins the user connected. It can use several at once, for up to 3 rounds, and then has to answer.
 With each question it gets its introduction, what each feature holds, a few facts about the user, and the chat's last 10 questions and
-answers. Sources whose quote isn't really in what the tools gave are dropped. Open pages are told over the WebSocket when an answer
-is ready. If the agent is cut off, the question is tried again, up to 3 times. If the model can't be used, the user is told why instead.
+answers. Sources whose quote isn't really in what the tools gave are dropped. While the model works, open
+pages get its steps and its answer so far over the WebSocket, about 7 times a second (`live.py`), and are told when the answer is ready.
+A step is a short line: what the model is thinking about, which comes from the provider, or the tool it's using (`doing` in each `Tool`). The steps, and how long they took, are saved with the answer.
+Claude's lines are thinking titles, a beta feature, and OpenAI's are the titles in its thinking summaries. If the provider refuses to give them, Jimmy answers without them.
+If the agent is cut off, the question is tried again, up to 3 times. If the model can't be used, the user is told why instead.
 
 **Kimi K3** on Bedrock checks and names ideas, and checks that uploads are research papers. The code is in `idea_check.py`
 and `paper_check.py`. That goes on Jimmy's AWS bill, not the user's key.
@@ -140,7 +143,7 @@ To give Jimmy a new feature, add its type to `items.py`, a `searchable.py` with 
 says what it holds.
 
 **WebSockets** (`sockets.py`) only carry messages to the browser. API Gateway holds the connections, and the gateway Lambda passes each new
-one on to the API with its pass, since API Gateway can't check Cognito logins on a WebSocket. A page that misses a message catches up when it reconnects.
+one on to the API with its pass, since API Gateway can't check Cognito logins on a WebSocket. A page that misses a message catches up when it reconnects, and each message about an unfinished answer has all of its text so far.
 
 **Watchlist checks** compare each paper with each idea, using the idea's own model and the user's key. Adding a paper or an idea adds
 a `PENDING` row to `watchlist_check` for each pair and a message to an SQS queue, and a Lambda runs up to 5 at a time. If the queue

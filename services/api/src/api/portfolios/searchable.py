@@ -100,6 +100,7 @@ FEATURE = Feature(
             "Lists the user's portfolios, with their IDs, and the months each has statements for.",
             parameters(),
             list_portfolios,
+            "Looking at your portfolios",
         ),
         Tool(
             "get_portfolio_month",
@@ -111,6 +112,7 @@ FEATURE = Feature(
                 month={"type": ["string", "null"], "description": "As YYYY-MM. Null for the latest."},
             ),
             get_portfolio_month,
+            "Looking at your holdings",
         ),
     ),
 )

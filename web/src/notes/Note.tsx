@@ -2,7 +2,7 @@ import type { Editor } from '@docx-editor.dev/core'
 import '@docx-editor.dev/core/styles/editor.css'
 import { packagedFonts } from '@docx-editor.dev/fonts'
 import { DocxEditor, useFonts } from '@docx-editor.dev/react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   answerNoteComment,
@@ -12,6 +12,7 @@ import {
   renameNote,
   saveNote,
   saveOpened,
+  type LiveAnswer,
   type NoteComment,
   type NoteDetails,
 } from '../api'
@@ -270,7 +271,7 @@ function useSaving(id: string, editor: Editor | null, setFailed: (failed: boolea
 function useAgent(
   note: NoteDetails,
   editor: Editor | null,
-  setComments: (comments: NoteComment[]) => void,
+  setComments: Dispatch<SetStateAction<NoteComment[]>>,
   setProblem: (problem: string) => void,
 ) {
   // The paragraphs it has judged, or doesn't need to: what was there when the note was opened, and what it wrote itself
@@ -335,7 +336,17 @@ function useAgent(
     if (left.current) return opened.close()
     socket.current = opened
     opened.onmessage = ({ data }) => {
-      const message: { note_id?: string; problem?: string | null } = JSON.parse(data)
+      const message: { note_id?: string; problem?: string | null } & Partial<LiveAnswer & { comment_id: string }> =
+        JSON.parse(data)
+      // Jimmy is still writing this one
+      if (message.comment_id) {
+        const { comment_id, answer = '', passage = null } = message
+        return setComments((comments) =>
+          comments.map((comment) =>
+            comment.id === comment_id && comment.answering ? { ...comment, comment: answer, passage } : comment,
+          ),
+        )
+      }
       if (message.note_id !== note.id) return
       // Only there when the agent is done reading, and not when Jimmy has answered
       if (message.problem !== undefined) {

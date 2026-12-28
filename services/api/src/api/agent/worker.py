@@ -16,6 +16,7 @@ import boto3
 
 from api import exchanges, sockets, sqs
 from api.agent.answer import HISTORY, answer
+from api.agent.live import LiveAnswer
 from api.chats import chats
 from api.notes import comments
 from api.plugins import llm_access
@@ -110,11 +111,16 @@ def handle(exchange_id: UUID, tries: int = 1) -> None:
             model_name = model.model
             asked = exchanges.read(exchange["s3_key"])
             question, note = asked["question"], asked.get("note")
-            if note and not comments.is_open(exchange_id):
-                raise _TakenOut
+            which = {"question_id": str(exchange_id)}
+            if note:
+                comment_id = comments.find_open(exchange_id)
+                if not comment_id:
+                    raise _TakenOut
+                which = {"comment_id": str(comment_id)}
             history = chats.list_questions(chat_id, answered_only=True, newest=HISTORY)
-            answered = answer(model, question, history, note)
-            _save_answer(exchange["s3_key"], question, answered)
+            with LiveAnswer(user_id, which) as live:
+                answered = answer(model, question, history, live, note)
+            _save_answer(exchange["s3_key"], question, answered, live)
         except _TakenOut:
             problem = "The question isn't in the note anymore."
         except llm_access.NoKey:
@@ -138,13 +144,14 @@ def handle(exchange_id: UUID, tries: int = 1) -> None:
         _tell(user_id, chat_id, exchange["note_id"])
 
 
-def _save_answer(s3_key: str, question: str, answered) -> None:
-    """The steps go in a file of their own. They can be long, and opening a chat doesn't need them."""
+def _save_answer(s3_key: str, question: str, answered, live: LiveAnswer) -> None:
+    """What the model got goes in a file of their own. It can be long, and opening a chat doesn't need it."""
     steps_key = s3_key.removesuffix(".json") + "-steps.json"
     exchanges.write(steps_key, answered.steps)
     sources = [source.model_dump(mode="json") for source in answered.sources]
     text = "\n\n".join(filter(None, [answered.text, answered.passage]))
-    exchanges.write(s3_key, {"question": question, "answer": text, "sources": sources, "steps_key": steps_key})
+    content = {"question": question, "answer": text, "sources": sources, "steps": live.steps, "seconds": live.seconds}
+    exchanges.write(s3_key, content | {"steps_key": steps_key})
 
 
 def _tell(user_id: str, chat_id: UUID, note_id: UUID | None) -> None:

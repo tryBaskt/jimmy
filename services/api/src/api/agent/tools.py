@@ -64,6 +64,7 @@ class Toolbox:
                     },
                 ),
                 self._search,
+                "Searching everything you've saved",
             ),
             Tool(
                 "open_item",
@@ -73,6 +74,7 @@ class Toolbox:
                     id={"type": "string", "description": "The item's ID, from search or a lookup"},
                 ),
                 self._open,
+                "Reading one of your items",
             ),
             Tool(
                 "get_user_profile",
@@ -81,6 +83,7 @@ class Toolbox:
                 "lookup. A finding with LOW confidence was seen about once, so treat it as a guess.",
                 parameters(),
                 self._get_profile,
+                "Recalling what I know about you",
             ),
         ]
         for feature in FEATURES.values():
@@ -94,6 +97,19 @@ class Toolbox:
     def _add(self, tool: Tool, run) -> None:
         self.tools.append(tool)
         self._run_by_name[tool.name] = run
+
+    def doing(self, call: Call) -> str | None:
+        """What the user sees while a lookup runs. None if there's no such tool."""
+        called = {type: feature.called for type, feature in FEATURES.items()}
+        if call.name == "search" and (
+            names := [f"{called[t]}s" for t in call.arguments.get("types") or [] if t in called]
+        ):
+            *others, last = names
+            joined = f"{', '.join(others)}{',' if len(others) > 1 else ''} and {last}" if others else last
+            return f"Searching your {joined}"
+        if call.name == "open_item" and (name := called.get(call.arguments.get("type"))):
+            return f"Reading a {name}"
+        return next((tool.doing for tool in self.tools if tool.name == call.name), None)
 
     def run(self, calls: list[Call]) -> list[str]:
         """Makes the lookups at once, and gives each one's result for the model."""

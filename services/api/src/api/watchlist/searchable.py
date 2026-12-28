@@ -53,5 +53,13 @@ FEATURE = Feature(
     count="SELECT count(*) FROM research_watchlist WHERE user_id = %s AND status = 'ACTIVE'",
     read=read,
     open=open_idea,
-    lookups=(Tool("list_ideas", "Lists every idea on the user's watchlist, newest first.", parameters(), list_ideas),),
+    lookups=(
+        Tool(
+            "list_ideas",
+            "Lists every idea on the user's watchlist, newest first.",
+            parameters(),
+            list_ideas,
+            "Looking at your watchlist",
+        ),
+    ),
 )

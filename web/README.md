@@ -14,8 +14,8 @@ The design is marked-up research: a white page on a grey-blue desk, with a red p
 colors at the top. Literata is for titles and reading, and Public Sans is for everything else. The logo, the circled j, and the favicon are `public/logo.svg`, `mark.svg`, and `favicon.svg`.
 
 Jimmy (`src/jimmy/`) is where users ask Jimmy, the agent, about anything they have in the app. Their chats are listed on the left, last used first, and each has its own
-address (`/chats/<id>`). A question shows right away, with a red dot until its answer is ready. A WebSocket says when it is, and the page
-also looks every 15 seconds in case it missed that. It only connects while it's waiting. Next to an answer are its sources, and clicking one opens that paper,
+address (`/chats/<id>`). A question shows right away, with one line under it that says what Jimmy is doing, such as "Searching your notes". The answer comes in as he writes it, and the line then says how long he took.
+Pressing the line lists his steps. All of this comes over a WebSocket. The WebSocket also says when the answer is done, and the page looks every 15 seconds in case it missed that. It only connects while it's waiting. Next to an answer are its sources, and clicking one opens that paper,
 note, idea, portfolio, chat, or news article. Answers are Markdown (`react-markdown`), without links or pictures, because text in a paper could trick the
 model into writing one that sends the user's data somewhere. Opening the page also starts the agent, which takes about a minute if it was off.
 What Jimmy knows (`/what-jimmy-knows`), from the button at the top, lists what it has learned about the user, where it was seen, and a Remove button for each.
@@ -42,7 +42,7 @@ don't add those. Word's own comments and tracked changes need them: here they st
 3 seconds after the user stops typing, the page saves the note's name if it changed, saves the file straight to S3, and sends the API the paragraphs that are new. While
 the agent reads, a red dot pulses to the left of the page, next to each of those paragraphs in turn (`ReadingDot.tsx`). Its
 comments show in red in the margin to the right of the page, level with the words they're about, which are highlighted (`Comments.tsx`). Pressing one goes to its paragraph, pressing a highlight makes its comment glow, and the x dismisses it. Accept makes the change they suggest (`edits.ts`), and nothing changes without it. Jimmy answers
-questions and requests: their comment shows a pulsing dot until then, or why there's no answer. A comment goes away when the
+questions and requests: their comment shows a pulsing dot until he starts writing, then the text as he writes it, or why there's no answer. His steps aren't shown here. A comment goes away when the
 words it's about change. What was already in a note when it's opened isn't sent, and neither is what the agent wrote. Without an
 Anthropic or OpenAI key, notes work, but the agent is off. A WebSocket says when new comments or Jimmy's answers are ready. The page only connects when it's
 waiting for some, so an open note doesn't keep the backend on.

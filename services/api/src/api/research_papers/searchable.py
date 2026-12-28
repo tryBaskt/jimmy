@@ -126,6 +126,7 @@ FEATURE = Feature(
                 end=date_parameter("Added on or before"),
             ),
             list_papers,
+            "Looking at your research papers",
         ),
         Tool(
             "list_matches",
@@ -138,6 +139,7 @@ FEATURE = Feature(
                 }
             ),
             list_matches,
+            "Looking at how your papers match your ideas",
         ),
     ),
 )

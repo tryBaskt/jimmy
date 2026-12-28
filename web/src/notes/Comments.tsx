@@ -61,6 +61,8 @@ export default function Comments({ editor, marks, onAnswer }: Props) {
     drawing.observe(view.querySelector('.docx-pages')!, { childList: true, subtree: true, attributes: true })
     const resizing = new ResizeObserver(placeSoon)
     resizing.observe(view)
+    // They grow while Jimmy writes
+    for (const card of cards()) resizing.observe(card)
 
     const glow = ({ clientX, clientY }: MouseEvent) => {
       for (const { name, index } of editor.getHighlightsAt(clientX, clientY)) {
@@ -119,7 +121,7 @@ function Comment({
       >
         ×
       </button>
-      {answering && (
+      {answering && !comment && (
         <p className="answering" role="status">
           <span className="visually-hidden">Jimmy is answering</span>
         </p>
@@ -130,7 +132,7 @@ function Comment({
         <blockquote key={i}>{edit.new_text || <del>{edit.old_text}</del>}</blockquote>
       ))}
       {passage && <blockquote>{passage}</blockquote>}
-      {(edits.length > 0 || passage) && (
+      {(edits.length > 0 || passage) && !answering && (
         <button
           className="accept"
           onClick={(e) => {

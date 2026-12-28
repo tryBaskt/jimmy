@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 from pydantic import BaseModel, ValidationError
 
+from api.agent.live import LiveAnswer
 from api.agent.tools import Toolbox
 from api.chats import chats
 from api.plugins import llm_access
@@ -67,9 +68,14 @@ class Answer:
 
 
 def answer(
-    model: llm_access.ResearchModel, question: str, history: list[chats.Question], note: dict | None = None
+    model: llm_access.ResearchModel,
+    question: str,
+    history: list[chats.Question],
+    live: LiveAnswer,
+    note: dict | None = None,
 ) -> Answer:
-    """`note` is what the question was asked in, if it's from one. Raises any of the errors in llm_access.ERRORS."""
+    """`live` is told what the model is doing and writing. `note` is what the question was asked in, if it's from one.
+    Raises any of the errors in llm_access.ERRORS."""
     introduction = store.load("introduce_jimmy")
     about = [store.load(feature.about) for feature in FEATURES.values()]
     instructions = introduction.fill(rounds=ROUNDS, features="\n\n".join(prompt.text for prompt in about))
@@ -83,6 +89,13 @@ def answer(
     text = json.dumps(data, ensure_ascii=False, default=str)
     earlier = [(q.question, q.answer) for q in history]
     toolbox = Toolbox(model.user_id)
+
+    def run(calls: list[plugins.Call]) -> list[str]:
+        for call in calls:
+            if doing := toolbox.doing(call):
+                live.add_step(doing)
+        return toolbox.run(calls)
+
     reply = plugins.ask_with_tools(
         model.plugin_id,
         model.api_key,
@@ -91,7 +104,9 @@ def answer(
         earlier,
         text,
         toolbox.tools,
-        toolbox.run,
+        run,
+        live.add_step,
+        live.write,
         ROUNDS,
         NOTE_ANSWER_FORMAT if note else ANSWER_FORMAT,
     )

@@ -8,6 +8,7 @@ import hashlib
 import json
 import logging
 import secrets
+from functools import cache
 
 import boto3
 from botocore.config import Config
@@ -76,9 +77,17 @@ def close_socket(body: ClosedSocket) -> None:
 
 def send(user_id: str, message: dict) -> None:
     """Send to all of the user's open pages. One that misses it catches up when it connects again."""
+    send_to(find_open(user_id), message)
+
+
+def find_open(user_id: str) -> list[dict]:
+    """The connections of the user's open pages."""
     with db.connect() as conn:
-        rows = conn.execute("SELECT connection_id, endpoint FROM sockets WHERE user_id = %s", (user_id,)).fetchall()
-    for row in rows:
+        return conn.execute("SELECT connection_id, endpoint FROM sockets WHERE user_id = %s", (user_id,)).fetchall()
+
+
+def send_to(pages: list[dict], message: dict) -> None:
+    for row in pages:
         try:
             _post(row["endpoint"], row["connection_id"], json.dumps(message).encode())
         except ClientError as error:
@@ -91,9 +100,14 @@ def send(user_id: str, message: dict) -> None:
 
 
 def _post(endpoint: str, connection_id: str, data: bytes) -> None:
+    _client(endpoint).post_to_connection(ConnectionId=connection_id, Data=data)
+
+
+@cache
+def _client(endpoint: str):
+    """Kept, because an answer is sent many times while it's being written."""
     config = Config(connect_timeout=3, read_timeout=5)
-    client = boto3.client("apigatewaymanagementapi", endpoint_url=endpoint, config=config)
-    client.post_to_connection(ConnectionId=connection_id, Data=data)
+    return boto3.client("apigatewaymanagementapi", endpoint_url=endpoint, config=config)
 
 
 def _forget(connection_id: str) -> None:

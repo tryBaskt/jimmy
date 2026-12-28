@@ -10,6 +10,7 @@ import {
   type ChatDetails,
   type ChatSummary,
   type ChatQuestion,
+  type LiveAnswer,
 } from '../api'
 import { Answer } from './Answer'
 
@@ -23,6 +24,8 @@ export function Jimmy() {
   const [chats, setChats] = useState<ChatSummary[]>([])
   const [listFailed, setListFailed] = useState(false)
   const [loaded, setLoaded] = useState<ChatDetails | null>(null)
+  // The answer being written now
+  const [live, setLive] = useState<(LiveAnswer & { question_id: string }) | null>(null)
   const [failed, setFailed] = useState<'missing' | 'not loaded' | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteFailed, setDeleteFailed] = useState(false)
@@ -71,7 +74,9 @@ export function Jimmy() {
         if (left) return opened.close()
         socket = opened
         opened.onmessage = ({ data }) => {
-          if (JSON.parse(data).chat_id === id) load()
+          const message = JSON.parse(data)
+          if (message.question_id) setLive(message)
+          else if (message.chat_id === id) load()
         }
         // The answer may have come while it was connecting
         load()
@@ -86,10 +91,10 @@ export function Jimmy() {
     }
   }, [id, waiting])
 
-  // Shows the latest question when it's asked, and again once its answer needs the room
+  // Shows the latest question at the top when it's asked. It stays there while its answer is written below it.
   useEffect(() => {
     lastQuestion.current?.scrollIntoView()
-  }, [chat?.id, chat?.questions.length, waiting])
+  }, [chat?.id, chat?.questions.length])
 
   const asked = (chatId: string, question: ChatQuestion) => {
     loadChats()
@@ -161,7 +166,7 @@ export function Jimmy() {
             {chat?.questions.map((question, i) => (
               <li key={question.id} ref={i === chat.questions.length - 1 ? lastQuestion : undefined}>
                 <p className="question">{question.question}</p>
-                <Answer question={question} />
+                <Answer question={question} live={live?.question_id === question.id ? live : null} />
               </li>
             ))}
           </ol>
@@ -193,7 +198,7 @@ function Ask({ chatId, disabled, onAsked }: AskProps) {
     try {
       const { chat_id, question_id } = await askJimmy(question, chatId)
       setText('')
-      onAsked(chat_id, { id: question_id, question, status: 'PENDING', answer: null, sources: [], problem: null })
+      onAsked(chat_id, { id: question_id, question, status: 'PENDING', steps: [], seconds: null, answer: null, sources: [], problem: null })
     } catch (e) {
       setProblem(e instanceof ApiError && e.status === 409 ? 'no key' : 'not sent')
     }
