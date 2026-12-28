@@ -53,9 +53,15 @@ class Toolbox:
             Tool(
                 "search",
                 "Finds the passages in the user's items that best match a question, by meaning and by exact words. Gives up "
-                "to 10, newest first. Search for one thing at a time, and use several searches for several things.",
+                "to 10, newest first. Search for one thing at a time, and use several searches at once for several things, or "
+                "to get up to 10 from each of several types.",
                 parameters(
-                    question={"type": "string", "description": "What to look for, in a few words or a sentence"}
+                    question={"type": "string", "description": "What to look for, in a few words or a sentence"},
+                    types={
+                        "type": ["array", "null"],
+                        "items": {"type": "string", "enum": list(FEATURES)},
+                        "description": "Only search items of these types. Null for all of them.",
+                    },
                 ),
                 self._search,
             ),
@@ -132,7 +138,9 @@ class Toolbox:
             log.exception("The tool %s failed", call.name)
             return "Something went wrong with this tool."
 
-    def _search(self, question: str) -> list[_Piece]:
+    def _search(self, question: str, types: list[str] | None = None) -> list[_Piece]:
+        if not set(types or []) <= set(FEATURES):
+            raise ValueError("There's no such type")
         return [
             _Piece(
                 Source(type=found.type, item_id=found.source_id, name=found.name, place=found.place),
@@ -146,7 +154,7 @@ class Toolbox:
                     "text": found.text,
                 },
             )
-            for found in search(self.user_id, question)
+            for found in search(self.user_id, question, types)
         ]
 
     def _open(self, type: str, id: str) -> list[_Piece]:

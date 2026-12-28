@@ -132,7 +132,8 @@ to 1,200 characters, usually a paragraph or two, in `passages`. Each passage has
 whether Jimmy can learn about the user from it. A feature calls `items.save` in the same transaction as a change, and then `send_waiting`,
 which puts the item on a queue. A Lambda asks the feature for the text, and only makes vectors for passages that changed. Notes wait 30
 seconds, so the saves until then share one run. If an item changes during its run, it gets another. A run is tried 3 times. `search`
-combines the closest passages by meaning and by exact words, drops near-copies, and returns up to 10, newest first. What was saved before search
+combines the closest passages by meaning and by exact words, drops near-copies, and returns up to 10, newest first. Jimmy can limit each search to some
+types of items, such as only notes and chats, and run several searches at once. If a question is unclear, it's told to search past chats. What was saved before search
 existed can be found once it changes.
 
 To give Jimmy a new feature, add its type to `items.py`, a `searchable.py` with a `FEATURE`, listed in `search/features.py`, and a prompt that

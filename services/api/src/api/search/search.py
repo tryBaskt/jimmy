@@ -28,8 +28,8 @@ class Found(BaseModel):
     text: str
 
 
-def search(user_id: str, question: str) -> list[Found]:
-    """Up to MOST passages, newest first. Raises titan.TitanUnavailable."""
+def search(user_id: str, question: str, types: list[Type] | None = None) -> list[Found]:
+    """Up to MOST passages, newest first, from items of these types, or of any. Raises titan.TitanUnavailable."""
     [vector] = titan.embed([question])
     with db.connect() as conn:
         # A passage's score is higher the nearer it is to the top of each list. 60 is the usual constant for this, and
@@ -39,13 +39,16 @@ def search(user_id: str, question: str) -> list[Found]:
             WITH question AS (
                 SELECT %(vector)s::vector AS vector,
                        replace(plainto_tsquery('english', %(question)s)::text, '&', '|')::tsquery AS words
+            ), searched AS (
+                SELECT p.id, p.vector, p.words FROM passages p JOIN items i ON i.id = p.item_id
+                WHERE p.user_id = %(user_id)s AND (%(types)s::text[] IS NULL OR i.type = ANY(%(types)s::text[]))
             ), by_meaning AS (
                 SELECT p.id, row_number() OVER (ORDER BY p.vector <=> q.vector) AS place
-                FROM passages p, question q WHERE p.user_id = %(user_id)s
+                FROM searched p, question q
                 ORDER BY place LIMIT %(candidates)s
             ), by_words AS (
                 SELECT p.id, row_number() OVER (ORDER BY ts_rank_cd(p.words, q.words) DESC) AS place
-                FROM passages p, question q WHERE p.user_id = %(user_id)s AND p.words @@ q.words
+                FROM searched p, question q WHERE p.words @@ q.words
                 ORDER BY place LIMIT %(candidates)s
             ), scores AS (
                 SELECT id, sum(1.0 / (60 + place)) AS score
@@ -55,7 +58,13 @@ def search(user_id: str, question: str) -> list[Found]:
             FROM scores s JOIN passages p ON p.id = s.id JOIN items i ON i.id = p.item_id
             ORDER BY s.score DESC, p.item_date DESC, p.id
             """,
-            {"vector": vector, "question": question, "user_id": user_id, "candidates": CANDIDATES},
+            {
+                "vector": vector,
+                "question": question,
+                "user_id": user_id,
+                "types": types or None,
+                "candidates": CANDIDATES,
+            },
         ).fetchall()
     best: list[Found] = []
     for row in rows:

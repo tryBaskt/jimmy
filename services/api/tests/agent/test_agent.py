@@ -194,6 +194,22 @@ def test_past_chats_can_be_searched_and_opened(ask, llm, run_queue):
     assert "Rates will fall." in opened
 
 
+def test_can_search_different_types_at_once(ask, llm, add_idea, run_queue):
+    add_idea()
+    llm.answer = reply()
+    ask()
+    run_queue(search_worker.handler, "SEARCH_ITEMS")
+    found = Toolbox("ana").run(
+        [Call("search", {"question": "copper", "types": types}) for types in (["CHAT"], ["WATCHLIST"], None, ["EMAIL"])]
+    )
+    assert [{piece["type"] for piece in json.loads(result)} for result in found[:3]] == [
+        {"CHAT"},
+        {"WATCHLIST"},
+        {"CHAT", "WATCHLIST"},
+    ]
+    assert found[3] == "That didn't work: There's no such type"
+
+
 def test_a_deleted_chat_is_hidden_but_kept(ana, ask, llm, run_queue, exchanges):
     llm.answer = reply()
     chat = ask()["id"]
