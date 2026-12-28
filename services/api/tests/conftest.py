@@ -2,6 +2,7 @@ import base64
 import io
 import json
 import os
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 
@@ -226,6 +227,51 @@ def provider(monkeypatch):
     return fake
 
 
+def stream_events(reply):
+    """A whole answer from either provider, as the events it's streamed in. Text comes in pieces of 5 characters."""
+
+    def pieces(text):
+        return [text[i : i + 5] for i in range(0, len(text), 5)]
+
+    if reply.get("object") == "response":
+        for number, item in enumerate(reply["output"]):
+            place = {"item_id": item["id"], "output_index": number, "sequence_number": 0}
+            for part in item.get("summary", []):
+                empty = {"type": "summary_text", "text": ""}
+                yield {"type": "response.reasoning_summary_part.added", "summary_index": 0, "part": empty} | place
+                for piece in pieces(part["text"]):
+                    delta = {"type": "response.reasoning_summary_text.delta", "summary_index": 0, "delta": piece}
+                    yield delta | place
+            for part in item.get("content", []):
+                for piece in pieces(part["text"]):
+                    delta = {"type": "response.output_text.delta", "content_index": 0, "delta": piece, "logprobs": []}
+                    yield delta | place
+        yield {"type": f"response.{reply['status']}", "sequence_number": 0, "response": reply}
+        return
+    yield {"type": "message_start", "message": reply | {"content": [], "stop_reason": None}}
+    for number, block in enumerate(reply["content"]):
+        kind, empty = block["type"], {"thinking": "", "signature": "", "text": "", "input": {}}
+        start = {name: empty.get(name, value) for name, value in block.items()}
+        yield {"type": "content_block_start", "index": number, "content_block": start}
+        if kind == "tool_use":
+            deltas = [{"type": "input_json_delta", "partial_json": json.dumps(block["input"])}]
+        else:
+            # Titles of what it's thinking about come whole
+            parts = block[kind].splitlines(keepends=True) if kind == "thinking" else pieces(block[kind])
+            deltas = [{"type": f"{kind}_delta", kind: part} for part in parts]
+        if kind == "thinking":
+            deltas.append({"type": "signature_delta", "signature": block["signature"]})
+        for delta in deltas:
+            yield {"type": "content_block_delta", "index": number, "delta": delta}
+        yield {"type": "content_block_stop", "index": number}
+    yield {
+        "type": "message_delta",
+        "delta": {"stop_reason": reply["stop_reason"], "stop_sequence": None},
+        "usage": reply["usage"],
+    }
+    yield {"type": "message_stop"}
+
+
 @pytest.fixture
 def llm(monkeypatch):
     """Stands in for the Claude and GPT models, as a local server that the providers' own libraries talk to.
@@ -242,6 +288,8 @@ def llm(monkeypatch):
             }
             self.status, self.error, self.stop = 200, {}, None
             self.calls = []  # (path, headers, body)
+            self.pause = 0  # seconds between the parts of a streamed answer
+            self.refuse = None  # takes a request, and gives the error for it, or None
 
         def use_tools(self, path, calls):
             if path == "/v1/messages":
@@ -274,7 +322,7 @@ def llm(monkeypatch):
                     "role": "assistant",
                     "model": "m",
                     "content": [
-                        {"type": "thinking", "thinking": "Hmm.", "signature": "s"},
+                        {"type": "thinking", "thinking": "Weighing it up.\n", "signature": "s"},
                         {"type": "text", "text": text},
                     ],
                     "stop_reason": self.stop or "end_turn",
@@ -287,7 +335,12 @@ def llm(monkeypatch):
                 "model": "m",
                 "status": self.stop or "completed",
                 "output": [
-                    {"id": "o", "type": "message", "role": "assistant", "status": "completed", "content": content}
+                    {
+                        "type": "reasoning",
+                        "id": "rs",
+                        "summary": [{"type": "summary_text", "text": "**Weighing it up**\n\nHmm."}],
+                    },
+                    {"id": "o", "type": "message", "role": "assistant", "status": "completed", "content": content},
                 ],
             }
 
@@ -297,12 +350,28 @@ def llm(monkeypatch):
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["content-length"])))
             fake.calls.append((self.path, {k.lower(): v for k, v in self.headers.items()}, body))
-            answer = json.dumps(fake.reply(self.path)).encode()
-            self.send_response(fake.status)
+            reply = fake.reply(self.path)
+            if fake.refuse and (refused := fake.refuse(body)):
+                reply, status = {"error": refused}, 400
+            else:
+                status = fake.status
+            if body.get("stream") and status == 200:
+                return self.stream(reply)
+            answer = json.dumps(reply).encode()
+            self.send_response(status)
             self.send_header("content-type", "application/json")
             self.send_header("content-length", str(len(answer)))
             self.end_headers()
             self.wfile.write(answer)
+
+        def stream(self, reply):
+            self.send_response(200)
+            self.send_header("content-type", "text/event-stream")
+            self.end_headers()
+            for event in stream_events(reply):
+                self.wfile.write(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode())
+                self.wfile.flush()
+                time.sleep(fake.pause)
 
         def log_message(self, *_):
             pass

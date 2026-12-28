@@ -72,6 +72,7 @@ FEATURE = Feature(
             "question, or after the note its questions were asked in. Use it for questions about when something was discussed.",
             parameters(start=date_parameter("Used on or after"), end=date_parameter("Started on or before")),
             list_chats,
+            "Looking at your past chats",
         ),
     ),
 )

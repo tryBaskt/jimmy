@@ -101,6 +101,7 @@ FEATURE = Feature(
                 name_contains={"type": ["string", "null"], "description": "Part of the note's name. Null for all."}
             ),
             list_notes,
+            "Looking at your notes",
         ),
     ),
 )

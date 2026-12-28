@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api import sockets
-from api.agent import main, tools, worker
+from api.agent import live, main, tools, worker
 from api.agent.tools import Toolbox
 from api.chats import requests
 from api.portfolios import profiles
@@ -173,6 +173,72 @@ def test_follow_up_questions_come_with_the_chat_so_far(ask, llm):
     messages = llm.calls[-1][2]["messages"]
     assert [m["content"] for m in messages[:2]] == ["First?", "First answer."]
     assert len(messages) == 3
+
+
+@pytest.mark.parametrize("plugin", ["anthropic", "openai"])
+def test_pages_see_the_steps_and_the_answer_while_it_works(client, provider, run_agent, llm, plugin, monkeypatch):
+    client.put(f"/plugins/{plugin}/key", json={"api_key": "sk-made-up-test-key-0000a1b2"})
+    asked = client.post("/chats", json={"question": "Hi"}).json()
+    seen = []
+
+    def post(endpoint, connection_id, data):
+        status = client.get(f"/chats/{asked['chat_id']}").json()["questions"][0]["status"]
+        seen.append((status, json.loads(data)))
+
+    monkeypatch.setattr(sockets, "_post", post)
+    monkeypatch.setattr(live, "SEND_SECONDS", 0.01)
+    with psycopg.connect() as conn:
+        conn.execute("INSERT INTO sockets (connection_id, user_id, endpoint) VALUES ('page', 'ana', 'x')")
+    llm.pause = 0.05
+    llm.answer = steps([("list_ideas", {})], reply("Copper is short, and prices are likely to rise."))
+    run_agent()
+    messages = [message for status, message in seen if status == "PENDING"]
+    assert {message["question_id"] for message in messages} == {asked["question_id"]}
+    assert (messages[0]["steps"], messages[0]["seconds"]) == (["Looking at your watchlist"], None)
+    assert all(message["seconds"] is not None for message in messages if message["answer"])
+    answers = [message["answer"] for message in messages if message["answer"]]
+    assert len(set(answers)) > 3 and all(
+        "Copper is short, and prices are likely to rise.".startswith(a) for a in answers
+    )
+    [question] = client.get(f"/chats/{asked['chat_id']}").json()["questions"]
+    assert question["steps"] == ["Looking at your watchlist", "Weighing it up"] and question["seconds"] is not None
+    assert question["answer"] == "Copper is short, and prices are likely to rise."
+
+
+def test_steps_say_what_a_search_covers(ask, llm):
+    searches = [None, ["NOTE"], ["NOTE", "CHAT"], ["NOTE", "CHAT", "WATCHLIST"]]
+    calls = [("search", {"question": "Copper", "types": types}) for types in searches]
+    llm.answer = steps([*calls, ("open_item", {"type": "NOTE", "id": "x"}), ("made_up", {})], reply())
+    assert ask()["questions"][0]["steps"] == [
+        "Searching everything you've saved",
+        "Searching your notes",
+        "Searching your notes and chats",
+        "Searching your notes, chats, and watchlist ideas",
+        "Reading a note",
+        "Weighing it up",
+    ]
+
+
+def test_an_answer_does_not_need_open_pages_to_work(ask, llm, monkeypatch):
+    def fail(user_id):
+        raise RuntimeError
+
+    monkeypatch.setattr(sockets, "find_open", fail)
+    monkeypatch.setattr(live, "SEND_SECONDS", 0.01)
+    llm.pause, llm.answer = 0.02, reply()
+    [question] = ask()["questions"]
+    assert question["answer"] == "It's short."
+
+
+@pytest.mark.parametrize("plugin", ["anthropic", "openai"])
+def test_answers_when_the_provider_refuses_to_say_what_it_thinks_about(client, provider, run_agent, llm, plugin):
+    client.put(f"/plugins/{plugin}/key", json={"api_key": "sk-made-up-test-key-0000a1b2"})
+    refused = {"message": "Not for this organization", "type": "invalid_request_error"}
+    llm.refuse = lambda body: refused if "reasoning" in body or "titles" in str(body.get("thinking")) else None
+    llm.answer = lambda body: reply()
+    chat = client.post("/chats", json={"question": "Hi"}).json()["chat_id"]
+    run_agent()
+    assert client.get(f"/chats/{chat}").json()["questions"][0]["answer"] == "It's short."
 
 
 def test_questions_in_a_chat_are_answered_in_order(ana, llm, run_agent):

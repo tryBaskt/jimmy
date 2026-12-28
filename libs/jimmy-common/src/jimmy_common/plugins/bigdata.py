@@ -87,5 +87,6 @@ TOOLS = [
             end=_DAY,
         ),
         search_news,
+        "Searching the news",
     )
 ]

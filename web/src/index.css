@@ -1161,6 +1161,13 @@ main:has(.jimmy) {
   min-height: 0;
   margin: 24px 0 16px;
   overflow-y: auto;
+  container-type: size;
+}
+
+/* Leaves room for the latest question to be at the top before its answer is there */
+.messages > ol > li:last-child {
+  align-content: start;
+  min-height: 100cqh;
 }
 
 .messages > ol {
@@ -1200,6 +1207,61 @@ main:has(.jimmy) {
 
 .answer > * {
   margin: 0 0 12px;
+}
+
+.steps {
+  margin-bottom: 14px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.steps summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: fit-content;
+  cursor: pointer;
+  list-style: none;
+}
+
+.steps summary::-webkit-details-marker {
+  display: none;
+}
+
+.steps summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  rotate: 45deg;
+}
+
+.steps[open] summary::after {
+  rotate: 135deg;
+}
+
+.messages .steps ol {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid var(--line);
+  list-style: none;
+}
+
+/* A light moves across the words while Jimmy works */
+.working {
+  color: transparent;
+  background: linear-gradient(90deg, var(--muted) 40%, var(--line) 50%, var(--muted) 60%) 100% 0 / 300% 100%;
+  background-clip: text;
+  animation: working 2s linear infinite;
+}
+
+@keyframes working {
+  to {
+    background-position: 0 0;
+  }
 }
 
 .answer :is(h1, h2, h3, h4) {
@@ -1461,6 +1523,12 @@ main:has(.jimmy) {
 @media (prefers-reduced-motion: reduce) {
   .reading-dot,
   .answering::before {
+    animation: none;
+  }
+
+  .working {
+    color: inherit;
+    background: none;
     animation: none;
   }
 }

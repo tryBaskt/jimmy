@@ -197,6 +197,20 @@ def test_jimmy_answers_a_question(ana, note, llm, connect, pages):
     assert (model, versions["answer_in_note"]) == ("claude-opus-5-6", 1)
 
 
+def test_a_note_shows_the_answer_while_it_is_written(ana, note, llm, connect, pages, monkeypatch):
+    connect()
+    llm.answer = answer(verdict(2, "REQUEST"))
+    [comment] = read(ana, note, new=(1,))
+    monkeypatch.setattr("api.agent.live.SEND_SECONDS", 0.01)
+    llm.pause = 0.03
+    llm.answer = {"answer": "Drafted the risks.", "passage": "Rates rise and growth slows.", "sources": []}
+    run_jimmy()
+    live = [message for message in pages.sent["page"] if "comment_id" in message]
+    assert {message["comment_id"] for message in live} == {comment["id"]}
+    assert any(message["answer"] and not message["passage"] for message in live)
+    assert any(message["passage"] and message["passage"] != "Rates rise and growth slows." for message in live)
+
+
 def test_jimmy_writes_a_passage_when_asked(ask, exchanges):
     reply = {"answer": "Drafted the risks.", "passage": "Rates rise.\n\n Growth slows.\n"}
     [comment] = ask("List the risks", reply, "REQUEST")

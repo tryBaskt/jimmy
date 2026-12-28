@@ -97,6 +97,8 @@ def ask_with_tools(
     text: str,
     tools: list[Tool],
     run: Callable[[list[Call]], list[str]],
+    on_step: Callable[[str], None],
+    on_text: Callable[[str], None],
     rounds: int,
     answer_format: dict,
     timeout: float = 240,
@@ -105,9 +107,23 @@ def ask_with_tools(
     """Like `ask`, but the model can first use `tools`, several at once, for up to `rounds` rounds.
 
     `run` makes the lookups, and returns the result of each. `history` has the earlier questions and answers.
+    `on_step` gets a short line for each thing the model starts to think about, if the provider gives any. `on_text` gets
+    its reply so far, each time there's more of it.
     """
     return PLUGINS[plugin_id].ask_with_tools(
-        api_key, model, instructions, history, text, tools, run, rounds, answer_format, timeout, max_tokens
+        api_key,
+        model,
+        instructions,
+        history,
+        text,
+        tools,
+        run,
+        on_step,
+        on_text,
+        rounds,
+        answer_format,
+        timeout,
+        max_tokens,
     )
 
 

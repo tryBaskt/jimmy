@@ -115,6 +115,7 @@ TOOLS = [
             end=date_parameter("Filed on or before"),
         ),
         get_filings,
+        "Looking up SEC filings",
     ),
     Tool(
         "get_financials",
@@ -127,6 +128,7 @@ TOOLS = [
             end=date_parameter("Period ends on or before"),
         ),
         get_financials,
+        "Looking up financial statements",
     ),
     Tool(
         "get_earnings",
@@ -134,5 +136,6 @@ TOOLS = [
         "estimates of its next earnings report, if known.",
         parameters(symbol=_SYMBOL),
         get_earnings,
+        "Looking up earnings",
     ),
 ]

@@ -33,6 +33,8 @@ class Question(BaseModel):
     id: UUID
     question: str
     status: Literal["PENDING", "DONE", "FAILED"]
+    steps: list[str] = []  # what Jimmy did before he answered, a short line for each
+    seconds: int | None = None  # how long that took
     answer: str | None  # in Markdown
     sources: list[Source]
     problem: str | None  # why there's no answer
@@ -120,7 +122,14 @@ def list_questions(chat_id: UUID, answered_only: bool = False, newest: int | Non
     with ThreadPoolExecutor() as pool:
         saved = list(pool.map(lambda row: exchanges.read(row["s3_key"]), rows))
     return [
-        Question(**row, question=content["question"], answer=content["answer"], sources=content.get("sources", []))
+        Question(
+            **row,
+            question=content["question"],
+            steps=content.get("steps", []),
+            seconds=content.get("seconds"),
+            answer=content["answer"],
+            sources=content.get("sources", []),
+        )
         for row, content in reversed(list(zip(rows, saved)))
     ]
 

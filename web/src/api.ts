@@ -211,9 +211,23 @@ export interface ChatSource {
   url: string | null
 }
 
+/** What Jimmy has done and written so far, sent over the socket while he's still at it. A finished answer comes without it. */
+export interface LiveAnswer {
+  steps: string[]
+  /** null until he starts to answer */
+  seconds: number | null
+  answer: string
+  /** For a question in a note */
+  passage: string | null
+}
+
 export interface ChatQuestion {
   id: string
   question: string
+  /** What Jimmy did before he answered, a short line for each */
+  steps: string[]
+  /** How long that took. null for answers from before this was kept. */
+  seconds: number | null
   status: 'PENDING' | 'DONE' | 'FAILED'
   /** In Markdown. null until it's done. */
   answer: string | null
@@ -424,7 +438,7 @@ export const listChats = async (): Promise<ChatSummary[]> => (await request('GET
 
 export const getChat = async (id: string): Promise<ChatDetails> => (await request('GET', `/chats/${id}`)).json()
 
-/** Starts a new chat without a chat ID. The socket says when there's an answer. The API answers 409 if the user has no Anthropic or OpenAI key. */
+/** Starts a new chat without a chat ID. The socket sends the answer as it's written, and says when it's done. The API answers 409 if the user has no Anthropic or OpenAI key. */
 export const askJimmy = async (question: string, chatId?: string): Promise<{ chat_id: string; question_id: string }> =>
   (await request('POST', chatId ? `/chats/${chatId}/questions` : '/chats', { question })).json()
 
