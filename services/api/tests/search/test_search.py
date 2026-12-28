@@ -89,6 +89,27 @@ def test_only_finds_the_users_own(add_idea, run_search):
     assert search("ben", "copper") == []
 
 
+def test_can_search_only_some_types(add_idea, note, save_note, run_search):
+    add_idea()
+    save_note(note, "Copper is short.")
+    run_search()
+
+    def types(*only):
+        return {found.type for found in search("ana", "copper", list(only))}
+
+    assert types() == types("NOTE", "WATCHLIST") == {"NOTE", "WATCHLIST"}
+    assert types("NOTE") == {"NOTE"}
+    assert types("CHAT") == set()
+
+
+def test_a_type_is_found_behind_many_better_matches(note, save_note, add_idea, run_search, monkeypatch):
+    monkeypatch.setattr("api.search.search.CANDIDATES", 1)
+    add_idea()
+    save_note(note, "Copper")
+    run_search()
+    assert [found.type for found in search("ana", "copper", ["WATCHLIST"])] == ["WATCHLIST"]
+
+
 def test_a_removed_idea_is_not_found(ana, add_idea, run_search):
     idea = add_idea(counts="Mine closures")
     run_search()
