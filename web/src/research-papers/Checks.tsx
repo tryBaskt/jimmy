@@ -3,7 +3,7 @@ import { listChecks, type Check, type CheckResults, type Direction, type Paper }
 import { TRAIT_NAMES } from '../portfolios/traits'
 
 /** Scores from here up are circled */
-export const HIGH_SCORE = 70
+const HIGH_SCORE = 70
 
 const DIRECTIONS: Record<Direction, string> = {
   SUPPORTS: 'Supports',

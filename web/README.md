@@ -9,7 +9,7 @@ opens a window to add or replace that company's API key, or remove the plug-in. 
 last 4 characters of a saved key ever come back. Gmail opens a window to connect accounts with Google's sign-in, choose
 how often they're scanned for research papers, and remove them. While the backend starts up, the page waits and tries again. No password reset yet.
 
-The design is marked-up research: a white page on a grey-blue desk, with a red pencil for what matters. The pencil circles the page that's open, and scores of 70% or more
+The design is marked-up research: a white page on a grey-blue desk, with a red pencil for what matters. The pencil circles the page that's open, and a paper's scores of 70% or more
 (`HIGH_SCORE` in `Checks.tsx`). Dates, scores, evidence, and sources go in the margin at the right, or below on narrow screens. All of the styles are in `src/index.css`, with the
 colors at the top. Literata is for titles and reading, and Public Sans is for everything else. The logo, the circled j, and the favicon are `public/logo.svg`, `mark.svg`, and `favicon.svg`.
 
@@ -25,7 +25,7 @@ can use, and those fill the dropdown for a new idea. The rest of the page doesn'
 LLM keys, the button says "Add LLM keys", or "Saved Keys are Invalid" if none of them work, and leads to Plug-ins. The API checks
 and names each new idea: if it's refused, the reason shows under it, and if not, its name writes itself out on the page.
 
-Research papers (`src/research-papers/`) is a list of the papers a user has uploaded, each with the portfolios it fits, and the watchlist ideas it matches by at least 50%. Picking a PDF (up to 25 MB) sends it straight to S3, and then the API checks
+Research papers (`src/research-papers/`) is a list of the papers a user has uploaded, each with the portfolios it fits, and the watchlist ideas it matches by at least 50%, with the percentages, in red under its name. Picking a PDF (up to 25 MB) sends it straight to S3, and then the API checks
 that it's a research paper: if not, the page says why and nothing is saved. Clicking a paper opens a window (`ResearchPaperDetail`) that shows how well
 it fits each portfolio and matches each watchlist idea, with quotes. At its top right is a link to the email the paper came from, or to download the PDF if it was uploaded. Users with a connected email account also have a Scan email button, which looks for new papers right away. While checks are running, the page asks for new results every 3 seconds.
 

@@ -52,7 +52,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `DELETE /watchlist/{id}` | Marks the idea `INACTIVE`, and its checks `WATCHLIST_DELETED` |
 | `POST /research-papers/upload-link` | Gives the browser a link that sends one PDF (up to 25 MB) straight to S3. It works for 10 minutes. |
 | `POST /research-papers` | Checks that the uploaded file is a research paper, then saves it. Answers 400 with a reason if it isn't one or can't be read, 404 if nothing was uploaded, 409 if the user already has it, and 502 if it can't be checked; nothing is saved in any of those cases. |
-| `GET /research-papers` | Lists the user's papers, newest first, each with the ideas it matches by at least 50%, and the portfolios it scores at least 70 for |
+| `GET /research-papers` | Lists the user's papers, newest first, each with the ideas it matches by at least 50%, and the portfolios it scores at least 70 for, with the scores |
 | `GET /research-papers/{id}/checks` | How well the paper fits each portfolio and matches each idea, best first |
 | `GET /research-papers/{id}/source` | A link to the email the paper came from, in Gmail, or one that downloads the PDF if the user uploaded it. The download link works for an hour. |
 | `GET /portfolios` | Lists the user's portfolios, each with the latest month it has a statement for |

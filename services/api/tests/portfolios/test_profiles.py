@@ -449,7 +449,7 @@ def test_a_new_profile_is_checked_against_recent_papers(ana, model, add_paper, a
     run_reports()
     model.interest = lambda data, _: {"traits": ["style"], "explanation": "Oil.", "score": 90, "evidence": []}
     assert run_checks() == 1
-    assert ana.get("/research-papers").json()[0]["portfolios"] == ["Long-term"]
+    assert ana.get("/research-papers").json()[0]["portfolios"] == [{"portfolio_name": "Long-term", "score": 90}]
     [check] = ana.get(f"/research-papers/{paper['id']}/checks").json()["portfolios"]
     assert (check["status"], check["score"]) == ("DONE", 90)
 

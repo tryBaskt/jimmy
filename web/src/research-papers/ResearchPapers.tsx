@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { listPapers, type Paper } from '../api'
-import { HIGH_SCORE } from './Checks'
 import { ResearchPaperDetail } from './ResearchPaperDetail'
 import { ScanEmail } from './ScanEmail'
 import { Upload } from './Upload'
@@ -70,23 +69,22 @@ export function ResearchPapers() {
           <li key={paper.id}>
             <button className="paper" aria-haspopup="dialog" onClick={() => setOpenId(paper.id)}>
               <span className="paper-name">{shorten(paper.file_name)}</span>
-              {paper.portfolios.length > 0 && (
-                <span className="paper-portfolios">
-                  {paper.portfolios.map((name) => (
-                    <span key={name}>Fits {name}</span>
+              {paper.portfolios.length + paper.matches.length > 0 && (
+                <span className="paper-fits">
+                  {paper.portfolios.map((fit) => (
+                    <span key={fit.portfolio_name}>
+                      Fits {fit.portfolio_name} {fit.score}%
+                    </span>
+                  ))}
+                  {paper.matches.map((match) => (
+                    <span key={match.idea_name}>
+                      Matches {match.idea_name} {match.match_pct}%
+                    </span>
                   ))}
                 </span>
               )}
-              <span className="paper-margin">
-                <span className="paper-date">
-                  {new Date(paper.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
-                </span>
-                {paper.matches.map((match) => (
-                  <span key={match.idea_name} className="paper-match">
-                    <span>{match.idea_name}</span>{' '}
-                    <b className={match.match_pct >= HIGH_SCORE ? 'circled' : undefined}>{match.match_pct}%</b>
-                  </span>
-                ))}
+              <span className="paper-date">
+                {new Date(paper.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
               </span>
             </button>
           </li>
