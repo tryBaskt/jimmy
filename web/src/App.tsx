@@ -1,6 +1,6 @@
 import { fetchAuthSession, signOut } from 'aws-amplify/auth'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Login } from './account/Login'
 import { SignUp } from './account/SignUp'
 import { saveUser } from './api'
@@ -44,15 +44,23 @@ export function App() {
   if (signedIn === null) return null
   if (!signedIn)
     return (
-      <Routes>
-        <Route path="/sign-up" element={<SignUp onSignedIn={() => setSignedIn(true)} />} />
-        <Route path="*" element={<Login onSignedIn={() => setSignedIn(true)} />} />
-      </Routes>
+      <div className="signed-out">
+        <div className="signed-out-mark">
+          <img src="/mark.svg" alt="" />
+        </div>
+        <Routes>
+          <Route path="/sign-up" element={<SignUp onSignedIn={() => setSignedIn(true)} />} />
+          <Route path="*" element={<Login onSignedIn={() => setSignedIn(true)} />} />
+        </Routes>
+      </div>
     )
 
   return (
     <div className="layout">
       <nav>
+        <Link className="wordmark" to="/">
+          <img src="/logo.svg" alt="Jimmy" />
+        </Link>
         <NavLink to="/" className={({ isActive }) => (isActive || withJimmy ? 'active' : '')}>
           Jimmy
         </NavLink>

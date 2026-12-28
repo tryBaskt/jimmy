@@ -5,6 +5,14 @@ import { monthAndYear } from './months'
 const percent = (weight: number) => `${weight > 0 && weight < 1 ? weight.toFixed(1) : Math.round(weight)}%`
 
 export function Decisions({ months }: { months: PortfolioDetails['decisions'] }) {
+  // The longest bar
+  const most = Math.max(
+    ...months.flatMap(({ decisions }) =>
+      decisions.flatMap(({ changes }) => changes.flatMap((change) => [change.before_pct, change.after_pct])),
+    ),
+  )
+  const barWidth = (weight: number) => `${Math.max(0, (weight / most) * 100)}%`
+
   return months.map(({ month, decisions }) => (
     <section key={month} className="decision-month">
       <h2>{monthAndYear(month)}</h2>
@@ -17,12 +25,13 @@ export function Decisions({ months }: { months: PortfolioDetails['decisions'] })
               {decision.changes.map((change) => (
                 <li key={change.symbol}>
                   <span>{change.name || change.symbol}</span>
-                  <span className="muted">{percent(change.before_pct)}</span>
-                  <span className="muted">
-                    <span aria-hidden="true">→</span>
-                    <span className="visually-hidden">to</span>
+                  <span>
+                    <span className="muted">{percent(change.before_pct)}</span> to <b>{percent(change.after_pct)}</b>
                   </span>
-                  <b>{percent(change.after_pct)}</b>
+                  <span className="bars" aria-hidden="true">
+                    <span style={{ width: barWidth(change.before_pct) }} />
+                    <span style={{ width: barWidth(change.after_pct) }} />
+                  </span>
                 </li>
               ))}
             </ul>

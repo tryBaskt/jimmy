@@ -38,7 +38,7 @@ export function WhatJimmyKnows() {
         </div>
       )}
       {findings?.length === 0 && <p className="status">Nothing yet.</p>}
-      <ul className="watchlist">
+      <ul className="watchlist findings">
         {findings?.map(({ id, finding, seen_in }) => (
           <li key={id}>
             <div className="idea-header">

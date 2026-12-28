@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { listChecks, type Check, type CheckResults, type Direction, type Paper } from '../api'
 import { TRAIT_NAMES } from '../portfolios/traits'
 
+/** Scores from here up are circled */
+export const HIGH_SCORE = 70
+
 const DIRECTIONS: Record<Direction, string> = {
   SUPPORTS: 'Supports',
   CONTRADICTS: 'Contradicts',
@@ -83,7 +86,9 @@ interface ResultProps extends Pick<Check, 'status' | 'explanation' | 'evidence' 
 function Result({ name, percent, label, status, explanation, evidence, error }: ResultProps) {
   return (
     <li>
-      <p className="match">{status === 'DONE' ? `${percent}%` : '–'}</p>
+      <p className="match">
+        {status === 'DONE' ? <span className={percent! >= HIGH_SCORE ? 'circled' : undefined}>{percent}%</span> : '–'}
+      </p>
       <div>
         <h4>{name}</h4>
         {status === 'PENDING' && <p className="muted">Checking…</p>}

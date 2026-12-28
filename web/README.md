@@ -4,14 +4,18 @@ Jimmy's frontend: React and TypeScript, built with Vite. Users create an account
 `/sign-up`, enter the code Cognito emails them, and are signed in (Cognito user pool `jimmy-dev2-users`; the pages are in
 `src/account/`). Then they see Jimmy's page (`/`), which is the home page, a Portfolios page (`/portfolios`), a Watchlist page (`/watchlist`), a Research papers page (`/research-papers`), a Notes page (`/notes`),
 and a Plug-ins page (`/plug-ins`),
-with the nav bar on the left, and Log out at the bottom of it. Plug-ins is a grid of company logos; clicking one
+with the nav bar at the top, and Log out at the right of it. Plug-ins is a list of companies; clicking one
 opens a window to add or replace that company's API key, or remove the plug-in. The list comes from the API, and only the
 last 4 characters of a saved key ever come back. Gmail opens a window to connect accounts with Google's sign-in, choose
 how often they're scanned for research papers, and remove them. While the backend starts up, the page waits and tries again. No password reset yet.
 
+The design is marked-up research: a white page on a grey-blue desk, with a red pencil for what matters. The pencil circles the page that's open, and scores of 70% or more
+(`HIGH_SCORE` in `Checks.tsx`). Dates, scores, evidence, and sources go in the margin at the right, or below on narrow screens. All of the styles are in `src/index.css`, with the
+colors at the top. Literata is for titles and reading, and Public Sans is for everything else. The logo, the circled j, and the favicon are `public/logo.svg`, `mark.svg`, and `favicon.svg`.
+
 Jimmy (`src/jimmy/`) is where users ask Jimmy, the agent, about anything they have in the app. Their chats are listed on the left, last used first, and each has its own
-address (`/chats/<id>`). A question shows right away, with a blue dot until its answer is ready. A WebSocket says when it is, and the page
-also looks every 15 seconds in case it missed that. It only connects while it's waiting. Under an answer are its sources, and clicking one opens that paper,
+address (`/chats/<id>`). A question shows right away, with a red dot until its answer is ready. A WebSocket says when it is, and the page
+also looks every 15 seconds in case it missed that. It only connects while it's waiting. Next to an answer are its sources, and clicking one opens that paper,
 note, idea, portfolio, chat, or news article. Answers are Markdown (`react-markdown`), without links or pictures, because text in a paper could trick the
 model into writing one that sends the user's data somewhere. Opening the page also starts the agent, which takes about a minute if it was off.
 What Jimmy knows (`/what-jimmy-knows`), from the button at the top, lists what it has learned about the user, where it was seen, and a Remove button for each.
@@ -21,23 +25,23 @@ can use, and those fill the dropdown for a new idea. The rest of the page doesn'
 LLM keys, the button says "Add LLM keys", or "Saved Keys are Invalid" if none of them work, and leads to Plug-ins. The API checks
 and names each new idea: if it's refused, the reason shows under it, and if not, its name writes itself out on the page.
 
-Research papers (`src/research-papers/`) is a grid of the papers a user has uploaded, each with the portfolios it fits, and the watchlist ideas it matches by at least 50%. Picking a PDF (up to 25 MB) sends it straight to S3, and then the API checks
+Research papers (`src/research-papers/`) is a list of the papers a user has uploaded, each with the portfolios it fits, and the watchlist ideas it matches by at least 50%. Picking a PDF (up to 25 MB) sends it straight to S3, and then the API checks
 that it's a research paper: if not, the page says why and nothing is saved. Clicking a paper opens a window (`ResearchPaperDetail`) that shows how well
 it fits each portfolio and matches each watchlist idea, with quotes. At its top right is a link to the email the paper came from, or to download the PDF if it was uploaded. Users with a connected email account also have a Scan email button, which looks for new papers right away. While checks are running, the page asks for new results every 3 seconds.
 
-Portfolios (`src/portfolios/`) is a grid of the user's portfolios. Clicking one opens its page (`/portfolios/<id>`), with three tabs: Profile
-says how the user invests, with the evidence for each finding, Decisions explains each month's meaningful changes, and
+Portfolios (`src/portfolios/`) is a list of the user's portfolios. Clicking one opens its page (`/portfolios/<id>`), with three tabs: Profile
+says how the user invests, with the evidence for each finding, Decisions explains each month's meaningful changes, with bars for the weights before and after, and
 Statements lists the PDFs and whether they've been read. Several statements can be uploaded at once, and lead to one new profile when all of them have been read. Until then,
 the page asks for new results every 3 seconds.
 
-Notes (`src/notes/`) is a grid of the user's notes, which are real Word files. They can start a new one or import a .docx, and download it again.
+Notes (`src/notes/`) is a list of the user's notes, which are real Word files. They can start a new one or import a .docx, and download it again.
 A note (`Note.tsx`) opens in [docx-editor](https://github.com/eigenpal/docx-editor), which only loads then, because it's big. Its
 packages are Apache 2.0, with open font licenses, except `@docx-editor.dev/pro`, `editor-api`, `docx-to-pdf`, and `telemetry`, which are paid, so
 don't add those. Word's own comments and tracked changes need them: here they stay in the file, but aren't shown.
 
 3 seconds after the user stops typing, the page saves the note's name if it changed, saves the file straight to S3, and sends the API the paragraphs that are new. While
-the agent reads, a blue dot pulses to the left of the page, next to each of those paragraphs in turn (`ReadingDot.tsx`). Its
-comments show in the grey margin to the right of the page, level with the words they're about, which are highlighted (`Comments.tsx`). Pressing one goes to its paragraph, pressing a highlight makes its comment glow, and the x dismisses it. Accept makes the change they suggest (`edits.ts`), and nothing changes without it. Jimmy answers
+the agent reads, a red dot pulses to the left of the page, next to each of those paragraphs in turn (`ReadingDot.tsx`). Its
+comments show in red in the margin to the right of the page, level with the words they're about, which are highlighted (`Comments.tsx`). Pressing one goes to its paragraph, pressing a highlight makes its comment glow, and the x dismisses it. Accept makes the change they suggest (`edits.ts`), and nothing changes without it. Jimmy answers
 questions and requests: their comment shows a pulsing dot until then, or why there's no answer. A comment goes away when the
 words it's about change. What was already in a note when it's opened isn't sent, and neither is what the agent wrote. Without an
 Anthropic or OpenAI key, notes work, but the agent is off. A WebSocket says when new comments or Jimmy's answers are ready. The page only connects when it's

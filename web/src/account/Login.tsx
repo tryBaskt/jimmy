@@ -33,7 +33,9 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <form className="login" onSubmit={submit}>
-      <h1>Jimmy</h1>
+      <h1>
+        <img src="/logo.svg" alt="Jimmy" />
+      </h1>
       <label>
         Email
         <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
