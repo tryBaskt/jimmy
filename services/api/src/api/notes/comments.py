@@ -1,52 +1,39 @@
-"""The note_comments table: what the agent says in the margin."""
+"""The note_comments table: what Jimmy says in the margin."""
 
-from typing import Literal
 from uuid import UUID
 
 import psycopg
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel
 
 from api import exchanges
+from api.notes.edits import Edit, follow
 from api.prompts.store import Versions
 from jimmy_common import db
 
-Kind = Literal["QUESTION", "MISTAKE", "CHANGE", "REQUEST"]
-# Jimmy answers these. The comment is there from the start, and empty until then.
-FOR_JIMMY = ("QUESTION", "REQUEST")
 
+class Thought(BaseModel):
+    """What the user wrote that Jimmy responds to."""
 
-class Edit(BaseModel):
-    paragraph: str
-    old_text: str  # the words in it to replace, or all of it
-    new_text: str  # empty to remove them
-
-    @model_validator(mode="before")
-    @classmethod
-    def _add_paragraph(cls, data):
-        """Edits used to be of whole paragraphs only."""
-        return {"paragraph": data["old_text"]} | data if isinstance(data, dict) else data
-
-
-class NewComment(BaseModel):
     paragraph: str
     quote: str  # the words in it that this is about, or all of it
-    kind: Kind
-    comment: str
-    edits: list[Edit]
 
 
-class Comment(NewComment):
+class Comment(Thought):
+    """It's there from the start, and empty until Jimmy responds."""
+
     id: UUID
+    comment: str = ""
+    edits: list[Edit] = []
     passage: str | None = None  # what Jimmy wrote, to go after the paragraph
-    answering: bool = False  # Jimmy hasn't answered yet
-    problem: str | None = None  # why Jimmy didn't answer
+    answering: bool = False  # Jimmy hasn't responded yet
+    problem: str | None = None  # why Jimmy didn't respond
 
 
 def list_open(conn: psycopg.Connection, note_id: UUID) -> list[Comment]:
     rows = conn.execute(
         """
-        SELECT c.id, c.paragraph, COALESCE(c.quote, c.paragraph) AS quote, c.kind, c.comment, c.edits, c.passage,
+        SELECT c.id, c.paragraph, COALESCE(c.quote, c.paragraph) AS quote, c.comment, c.edits, c.passage,
             COALESCE(e.status = 'PENDING', false) AS answering, e.problem
         FROM note_comments c LEFT JOIN exchanges e ON e.id = c.exchange_id
         WHERE c.note_id = %s AND c.status = 'OPEN' ORDER BY c.created_at, c.id
@@ -60,55 +47,45 @@ def replace(
     conn: psycopg.Connection,
     note_id: UUID,
     judged: list[str],
-    new: list[NewComment],
+    thoughts: list[Thought],
     llm_model: str,
     exchange: exchanges.Exchange,
 ) -> list[Comment]:
-    """Save the comments on the paragraphs that were just judged, in place of the ones they had. Returns the ones to give
-    to Jimmy. A question he already has keeps its comment, so it isn't asked again when more is written after it."""
-    spotted = {(comment.paragraph, comment.quote) for comment in new if comment.kind in FOR_JIMMY}
+    """Save an empty comment for each thought, in place of the comments on the paragraphs that were just judged. Returns
+    the ones to give to Jimmy. A thought he already has keeps its comment, and one he had nothing to say about stays
+    without one, so he isn't asked again when more is written after it."""
+    spotted = {(thought.paragraph, thought.quote) for thought in thoughts}
     has_already, for_jimmy = set(), []
     for comment in list_open(conn, note_id):
         words = (comment.paragraph, comment.quote)
-        if comment.kind in FOR_JIMMY and words in spotted and not comment.problem:
+        if words in spotted and not comment.problem:
             has_already.add(words)
         elif comment.paragraph in judged:
             conn.execute("DELETE FROM note_comments WHERE id = %s", (comment.id,))
-    for comment in new:
-        if comment.kind in FOR_JIMMY:
-            if (comment.paragraph, comment.quote) in has_already:
-                continue
-            has_already.add((comment.paragraph, comment.quote))
+    rows = conn.execute("SELECT quote FROM note_comments WHERE note_id = %s AND status = 'QUIET'", (note_id,))
+    quiet = {row["quote"] for row in rows}
+    for thought in thoughts:
+        if (thought.paragraph, thought.quote) in has_already or thought.quote in quiet:
+            continue
+        has_already.add((thought.paragraph, thought.quote))
         saved = conn.execute(
             """
-            INSERT INTO note_comments
-                (note_id, paragraph, quote, kind, comment, edits, llm_model, prompt_versions, exchange_id)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id
+            INSERT INTO note_comments (note_id, paragraph, quote, comment, llm_model, prompt_versions, exchange_id)
+            VALUES (%s, %s, %s, '', %s, %s, %s) RETURNING id
             """,
-            (
-                note_id,
-                comment.paragraph,
-                comment.quote,
-                comment.kind,
-                comment.comment,
-                Jsonb([edit.model_dump() for edit in comment.edits]),
-                llm_model,
-                Jsonb(exchange.prompt_versions),
-                exchange.id,
-            ),
+            (note_id, thought.paragraph, thought.quote, llm_model, Jsonb(exchange.prompt_versions), exchange.id),
         ).fetchone()
-        if comment.kind in FOR_JIMMY:
-            for_jimmy.append(Comment(id=saved["id"], **comment.model_dump()))
+        for_jimmy.append(Comment(id=saved["id"], **thought.model_dump()))
     return for_jimmy
 
 
 def set_exchange(conn: psycopg.Connection, comment_id: UUID, exchange_id: UUID) -> None:
-    """The one Jimmy answers it in."""
+    """The one Jimmy responds in."""
     conn.execute("UPDATE note_comments SET exchange_id = %s WHERE id = %s", (exchange_id, comment_id))
 
 
 def find_open(exchange_id: UUID) -> UUID | None:
-    """The comment for this question. None if the user dismissed it, or took the question out of the note."""
+    """The comment for this thought. None if the user dismissed it, or took the thought out of the note."""
     with db.connect() as conn:
         found = conn.execute(
             "SELECT id FROM note_comments WHERE exchange_id = %s AND status = 'OPEN'", (exchange_id,)
@@ -121,31 +98,60 @@ def save_answer(
     exchange_id: UUID,
     comment: str,
     passage: str | None,
+    edits: list[Edit],
+    written_in: str,
     llm_model: str,
     prompt_versions: Versions,
 ) -> None:
+    """`written_in` is the paragraph as Jimmy saw it. The user may have written more in it since."""
+    found = conn.execute(
+        "SELECT id, paragraph FROM note_comments WHERE exchange_id = %s AND status = 'OPEN'", (exchange_id,)
+    ).fetchone()
+    if not found:
+        return
+    edits = follow(edits, written_in, found["paragraph"])
     conn.execute(
         """
         UPDATE note_comments
-        SET comment = %s, passage = %s, llm_model = %s, prompt_versions = %s, updated_at = now()
-        WHERE exchange_id = %s AND status = 'OPEN'
+        SET comment = %s, passage = %s, edits = %s, llm_model = %s, prompt_versions = %s, updated_at = now()
+        WHERE id = %s
         """,
-        (comment, passage, llm_model, Jsonb(prompt_versions), exchange_id),
+        (
+            comment,
+            passage,
+            Jsonb([edit.model_dump() for edit in edits]),
+            llm_model,
+            Jsonb(prompt_versions),
+            found["id"],
+        ),
+    )
+
+
+def stay_quiet(conn: psycopg.Connection, exchange_id: UUID) -> None:
+    """Jimmy had nothing to say."""
+    conn.execute(
+        "UPDATE note_comments SET status = 'QUIET', updated_at = now() WHERE exchange_id = %s AND status = 'OPEN'",
+        (exchange_id,),
     )
 
 
 def remove_outdated(conn: psycopg.Connection, note_id: UUID, paragraphs: list[str]) -> None:
-    """Remove the open comments on paragraphs, or about to change ones, that aren't in the note anymore. One that Jimmy
-    answers stays as long as the question is there, even if the rest of its paragraph changes."""
+    """Remove the open comments on words, or about to change ones, that aren't in the note anymore. A comment stays as
+    long as its words are there, even if the rest of their paragraph changes."""
     there = set(paragraphs)
     for comment in list_open(conn, note_id):
-        now = next((paragraph for paragraph in paragraphs if comment.quote in paragraph), None)
-        if comment.kind in FOR_JIMMY and comment.paragraph not in there and now:
-            conn.execute(
-                "UPDATE note_comments SET paragraph = %s, quote = %s WHERE id = %s", (now, comment.quote, comment.id)
-            )
-        elif comment.paragraph not in there or any(edit.paragraph not in there for edit in comment.edits):
+        if comment.paragraph in there:
+            now, edits = comment.paragraph, comment.edits
+        else:
+            now = next((paragraph for paragraph in paragraphs if comment.quote in paragraph), None)
+            edits = follow(comment.edits, comment.paragraph, now) if now else []
+        if not now or any(edit.paragraph not in there for edit in edits):
             conn.execute("DELETE FROM note_comments WHERE id = %s", (comment.id,))
+        elif now != comment.paragraph:
+            conn.execute(
+                "UPDATE note_comments SET paragraph = %s, quote = %s, edits = %s WHERE id = %s",
+                (now, comment.quote, Jsonb([edit.model_dump() for edit in edits]), comment.id),
+            )
 
 
 def answer(conn: psycopg.Connection, note_id: UUID, comment_id: UUID, status: str) -> dict | None:

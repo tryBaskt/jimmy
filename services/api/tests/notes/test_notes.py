@@ -16,17 +16,21 @@ from api.notes import agent, storage
 NOTE = ["Rates", "What is free cash flow?", "Q3 has 90 days.", ""]
 
 
-def verdict(paragraph, kind="NONE", **changes):
-    empty = {"reason": "Because.", "finished": True, "quote": "", "comment": "", "edits": []}
-    return {"paragraph": paragraph, "kind": kind} | empty | changes
+def thought(paragraph, quote="", **changes):
+    yes = {"reason": "Because.", "finished": True, "could_use_a_response": True}
+    return {"paragraph": paragraph, "quote": quote} | yes | changes
 
 
 def edit(paragraph, old_text, new_text):
     return {"paragraph": paragraph, "old_text": old_text, "new_text": new_text}
 
 
-def answer(*verdicts, papers=()):
-    return {"papers_to_read": list(papers), "verdicts": list(verdicts)}
+def found(*thoughts):
+    return {"thoughts": list(thoughts)}
+
+
+def response(comment="Cash.", passage="", edits=()):
+    return {"answer": comment, "passage": passage, "edits": list(edits), "sources": []}
 
 
 @pytest.fixture
@@ -71,12 +75,12 @@ def read(client, note, paragraphs=NOTE, new=(0, 1, 2)):
 
 @pytest.fixture
 def ask(ana, note, llm):
-    """Has Haiku spot these words in a paragraph, and Jimmy answer. Gives the note's comments."""
+    """Has Haiku pick these words in the first paragraph, and Jimmy respond. Gives the note's comments."""
 
-    def ask(quote, reply=None, kind="QUESTION", paragraph=None):
-        llm.answer = answer(verdict(1, kind, quote=quote))
-        read(ana, note, [paragraph or quote], [0])
-        llm.answer = {"answer": "Cash.", "passage": "", "sources": []} | (reply or {})
+    def ask(quote, reply=None, paragraphs=None):
+        llm.answer = found(thought(1, quote))
+        read(ana, note, paragraphs or [quote], [0])
+        llm.answer = reply or response()
         run_jimmy()
         return ana.get(f"/notes/{note}").json()["comments"]
 
@@ -126,18 +130,14 @@ def test_notes_are_private(ana, note):
         assert ana.request(method, f"/notes/{note}{path}", json=body, headers=ben).status_code == 404
 
 
-def test_comments_on_what_is_new(ana, note, llm, connect, pages):
+def test_hands_what_is_new_to_jimmy(ana, note, llm, connect, pages):
     connect()
-    llm.answer = answer(
-        verdict(1),
-        verdict(2, "QUESTION"),
-        verdict(3, "MISTAKE", comment="Q3 has 92 days.", edits=[edit(3, "90", "92")]),
-    )
+    llm.answer = found(thought(2), thought(3, "Q3 has 90 days."))
     question, mistake = read(ana, note)
-    assert (question["paragraph"], question["kind"]) == ("What is free cash flow?", "QUESTION")
-    assert (question["edits"], question["passage"], question["answering"]) == ([], None, True)
-    assert mistake["answering"] is False
-    assert mistake["edits"] == [{"paragraph": "Q3 has 90 days.", "old_text": "90", "new_text": "92"}]
+    assert (question["paragraph"], question["quote"]) == ("What is free cash flow?", "What is free cash flow?")
+    for comment in (question, mistake):
+        assert (comment["comment"], comment["edits"], comment["passage"]) == ("", [], None)
+        assert (comment["answering"], comment["problem"]) == (True, None)
 
     [(_, headers, body)] = llm.calls
     assert body["model"] == "claude-haiku-5-5"
@@ -146,43 +146,30 @@ def test_comments_on_what_is_new(ana, note, llm, connect, pages):
     assert pages.sent["page"] == [{"note_id": note, "problem": None}]
     with psycopg.connect() as conn:
         [versions] = conn.execute("SELECT prompt_versions FROM note_comments LIMIT 1").fetchone()
-    assert versions == {"comment_on_new_paragraphs": 1}
+    assert versions == {"find_thoughts_in_note": 1}
 
 
-def test_ignores_what_it_should_not_say(ana, note, llm):
-    llm.answer = answer(
-        verdict(1, "MISTAKE", comment="Not a new paragraph."),
-        verdict(2, "QUESTION", comment="Unfinished.", finished=False),
-        verdict(3, "QUESTION", comment="Jimmy answers these.", edits=[edit(3, "", "x")]),
-        verdict(9, "QUESTION", comment="No such paragraph."),
+def test_only_hands_over_finished_thoughts_that_could_use_a_response(ana, note, llm):
+    llm.answer = found(
+        thought(1),  # not a new paragraph
+        thought(2, finished=False),
+        thought(3, "90 days", could_use_a_response=False),
+        thought(3, "Q3"),
+        thought(9),  # no such paragraph
     )
-    [comment] = read(ana, note, new=(1, 2))
-    assert (comment["comment"], comment["edits"], comment["passage"]) == ("", [], None)
+    assert [c["quote"] for c in read(ana, note, new=(1, 2))] == ["Q3"]
+    assert run_jimmy() == 1
 
 
-def test_edits_must_change_a_paragraph_that_is_there(ana, note, llm):
-    edits = [
-        edit(1, "", ""),
-        edit(3, "90", "90"),
-        edit(3, "91", "92"),
-        edit(4, "", "It was empty."),
-        edit(9, "", "x"),
-    ]
-    llm.answer = answer(verdict(2, "CHANGE", comment="Removes the heading.", edits=edits))
-    [comment] = read(ana, note, new=(1,))
-    assert comment["edits"] == [{"paragraph": "Rates", "old_text": "Rates", "new_text": ""}]
-
-
-def test_jimmy_answers_a_question(ana, note, llm, connect, pages):
+def test_jimmy_responds(ana, note, llm, connect, pages):
     connect()
-    llm.answer = answer(verdict(2, "QUESTION"))
+    llm.answer = found(thought(2))
     [waiting] = read(ana, note, new=(1,))
-    assert (waiting["comment"], waiting["answering"], waiting["problem"]) == ("", True, None)
-    llm.answer = {"answer": "Cash left after investing.", "passage": "", "sources": []}
+    llm.answer = response("Cash left after investing.")
     assert run_jimmy() == 1
     [answered] = ana.get(f"/notes/{note}").json()["comments"]
     assert (answered["id"], answered["comment"]) == (waiting["id"], "Cash left after investing.")
-    assert (answered["passage"], answered["answering"]) == (None, False)
+    assert (answered["passage"], answered["edits"], answered["answering"]) == (None, [], False)
     assert pages.sent["page"][0] == {"note_id": note, "problem": None}
     assert pages.sent["page"][1]["note_id"] == note and "problem" not in pages.sent["page"][1]
 
@@ -191,19 +178,65 @@ def test_jimmy_answers_a_question(ana, note, llm, connect, pages):
     assert "comment of at most 60 words" in body["system"][0]["text"]
     sent = json.loads(body["messages"][-1]["content"])
     assert (sent["question"], sent["about_the_user"]["asked_from"]) == ("What is free cash flow?", "A note")
-    assert sent["note"] == {"name": "Ideas", "text": "\n\n".join(NOTE[:3]), "asked_in": "What is free cash flow?"}
+    paragraphs = [{"paragraph": n, "text": text} for n, text in enumerate(NOTE[:3], 1)]
+    assert sent["note"] == {"name": "Ideas", "paragraphs": paragraphs, "written_in": 2}
     with psycopg.connect() as conn:
         [model, versions] = conn.execute("SELECT llm_model, prompt_versions FROM note_comments").fetchone()
-    assert (model, versions["answer_in_note"]) == ("claude-opus-5-6", 1)
+    assert (model, versions["respond_in_note"]) == ("claude-opus-5-6", 1)
+
+
+def test_jimmy_suggests_edits(ask, exchanges):
+    [comment] = ask("Q3 has 90 days.", response("Q3 has 92 days.", edits=[edit(1, "90", "92")]))
+    assert comment["edits"] == [{"paragraph": "Q3 has 90 days.", "old_text": "90", "new_text": "92"}]
+    assert exchanges()[-1]["answer"] == 'Q3 has 92 days.\n\nI suggested changing "90" to "92".'
+
+
+def test_edits_must_change_a_paragraph_that_is_there(ask):
+    edits = [
+        edit(1, "", ""),
+        edit(3, "90", "90"),
+        edit(3, "91", "92"),
+        edit(4, "", "It was empty."),
+        edit(9, "", "x"),
+    ]
+    [comment] = ask("Rates", response("Removes the heading.", edits=edits), NOTE)
+    assert comment["edits"] == [{"paragraph": "Rates", "old_text": "Rates", "new_text": ""}]
+
+
+def test_edits_stay_when_more_is_written_in_their_paragraph(ana, note, llm):
+    llm.answer = found(thought(1, "Q3 has 90 days."))
+    read(ana, note, ["Q3 has 90 days."], [0])
+    llm.answer = found(thought(1, "Q3 has 90 days."))
+    longer = "Q3 has 90 days. I think"
+    read(ana, note, [longer], [0])  # while Jimmy works on it
+    llm.answer = response("It has 92.", edits=[edit(1, "90", "92")])
+    assert run_jimmy() == 1
+    longest = f"{longer} it falls."
+    for text in (longer, longest):
+        [comment] = read(ana, note, [text], [])
+        assert comment["edits"] == [{"paragraph": text, "old_text": "90", "new_text": "92"}]
+    assert read(ana, note, ["Q3 has 92 days."], []) == []
+
+
+def test_jimmy_can_say_nothing(ana, note, ask, llm, exchanges):
+    assert ask("Q3 has 92 days.", response("")) == []
+    assert exchanges()[-1]["status"] == "FAILED"
+    # Writing more doesn't ask again
+    llm.answer = found(thought(1, "Q3 has 92 days."))
+    assert read(ana, note, ["Q3 has 92 days. It ends in September."], [0]) == []
+    assert run_jimmy() == 0
+    # It's not in the chat
+    ask("What is ROIC?")
+    assert len(llm.calls[-1][2]["messages"]) == 1
 
 
 def test_a_note_shows_the_answer_while_it_is_written(ana, note, llm, connect, pages, monkeypatch):
     connect()
-    llm.answer = answer(verdict(2, "REQUEST"))
+    llm.answer = found(thought(2))
     [comment] = read(ana, note, new=(1,))
     monkeypatch.setattr("api.agent.live.SEND_SECONDS", 0.01)
     llm.pause = 0.03
-    llm.answer = {"answer": "Drafted the risks.", "passage": "Rates rise and growth slows.", "sources": []}
+    llm.answer = response("Drafted the risks.", "Rates rise and growth slows.")
     run_jimmy()
     live = [message for message in pages.sent["page"] if "comment_id" in message]
     assert {message["comment_id"] for message in live} == {comment["id"]}
@@ -212,8 +245,7 @@ def test_a_note_shows_the_answer_while_it_is_written(ana, note, llm, connect, pa
 
 
 def test_jimmy_writes_a_passage_when_asked(ask, exchanges):
-    reply = {"answer": "Drafted the risks.", "passage": "Rates rise.\n\n Growth slows.\n"}
-    [comment] = ask("List the risks", reply, "REQUEST")
+    [comment] = ask("List the risks", response("Drafted the risks.", "Rates rise.\n\n Growth slows.\n"))
     assert (comment["comment"], comment["passage"]) == ("Drafted the risks.", "Rates rise.\nGrowth slows.")
     assert exchanges()[-1]["answer"] == "Drafted the risks.\n\nRates rise.\nGrowth slows."
 
@@ -234,7 +266,7 @@ def test_questions_in_a_note_are_a_chat_that_is_not_listed(ana, note, ask, llm):
 def test_more_words_in_a_paragraph_do_not_ask_again(ana, note, ask, llm):
     [first] = ask("What is FCF?")
     longer = "What is FCF? I think it falls."
-    llm.answer = answer(verdict(1, "QUESTION", quote="What is FCF?"))
+    llm.answer = found(thought(1, "What is FCF?"))
     [same] = read(ana, note, [longer], [0])
     assert (same["id"], same["paragraph"], same["comment"]) == (first["id"], longer, "Cash.")
     assert run_jimmy() == 0
@@ -244,7 +276,7 @@ def test_more_words_in_a_paragraph_do_not_ask_again(ana, note, ask, llm):
 
 @pytest.mark.parametrize("dismiss", [True, False])
 def test_a_question_that_is_gone_is_not_answered(ana, note, llm, dismiss, exchanges):
-    llm.answer = answer(verdict(2, "QUESTION"))
+    llm.answer = found(thought(2))
     [comment] = read(ana, note, new=(1,))
     if dismiss:
         ana.put(f"/notes/{note}/comments/{comment['id']}", json={"status": "DISMISSED"})
@@ -258,7 +290,7 @@ def test_a_question_that_is_gone_is_not_answered(ana, note, llm, dismiss, exchan
 
 def test_says_why_jimmy_did_not_answer_and_asks_again_with_the_next_change(ana, note, llm, connect, pages):
     connect()
-    llm.answer = answer(verdict(1, "QUESTION", quote="Why?"))
+    llm.answer = found(thought(1, "Why?"))
     read(ana, note, ["Why?"], [0])
     llm.status, llm.error = 401, {"type": "authentication_error", "message": ""}
     run_jimmy()
@@ -270,70 +302,70 @@ def test_says_why_jimmy_did_not_answer_and_asks_again_with_the_next_change(ana, 
     assert (again["answering"], again["problem"]) == (True, None)
 
 
-def test_knows_the_portfolios_and_watchlist_and_opens_papers(ana, note, llm, add_idea, add_paper):
+def test_knows_the_portfolios_watchlist_and_paper_names(ana, note, llm, add_idea, add_paper):
     add_idea()
     add_paper()
     ana.post("/portfolios", json={"name": "Long-term"})
-    llm.calls.clear()
-    llm.answer = lambda body: (
-        answer(verdict(1, "MISTAKE", comment="It sees a deficit."))
-        if '"papers_read"' not in body["messages"][0]["content"] and "refined" in str(body["messages"])
-        else answer(papers=[1, 7])
-    )
+    llm.answer = found()
     read(ana, note, ["The copper paper sees a surplus."], [0])
-    first, second = asked(llm, 0), asked(llm, 1)
-    assert first["portfolios"] == [{"name": "Long-term"}]
-    assert first["watchlist"][0]["name"] == "Copper shortage"
-    assert first["papers_read"] == []
-    [paper] = second["papers_read"]
-    assert paper["name"] == first["papers"][0]["name"]
-    assert paper["text"]
+    known = asked(llm)
+    assert known["portfolios"] == [{"name": "Long-term"}]
+    assert known["watchlist"][0]["name"] == "Copper shortage"
+    assert known["papers"] == ["Copper.pdf"]
 
 
 def test_comments_go_when_their_paragraph_does(ana, note, llm):
-    llm.answer = answer(verdict(2, "QUESTION"))
+    llm.answer = found(thought(2))
     assert len(read(ana, note, new=(1,))) == 1
     llm.calls.clear()
     assert read(ana, note, ["Rates"], []) == []
     assert llm.calls == []
 
 
-def test_judging_a_paragraph_again_replaces_its_comment(ana, note, llm):
-    llm.answer = answer(verdict(2, "MISTAKE", comment="First."))
-    read(ana, note, new=(1,))
-    llm.answer = answer(verdict(2, "MISTAKE", comment="Second."))
-    assert [c["comment"] for c in read(ana, note, new=(1,))] == ["Second."]
-    llm.answer = answer(verdict(2))
-    assert read(ana, note, new=(1,)) == []
+def test_a_thought_that_no_longer_needs_a_response_loses_its_comment(ana, note, ask, llm):
+    ask("What is FCF?")
+    llm.answer = found()
+    assert read(ana, note, ["What is FCF? It's cash after investing."], [0]) == []
 
 
 MIXED = "Is SaaS in my papers? Q3 has 90 days. It ends in October. I think it falls."
 
 
-def comment_on_mixed(client, note, llm):
-    llm.answer = answer(
-        verdict(1, "QUESTION", quote="Is SaaS in my papers?"),
-        verdict(1, "MISTAKE", quote="90 days", comment="It has 92.", edits=[edit(1, "90 days", "92 days")]),
-        verdict(
-            1, "MISTAKE", quote="October", comment="It ends in September.", edits=[edit(1, "October", "September")]
-        ),
-    )
-    return read(client, note, [MIXED], [0])
+@pytest.fixture
+def comment_on_mixed(ana, note, llm):
+    """Gives each of these a comment, in order: the words it's about, and an edit."""
+
+    def comment(*about):
+        llm.answer = found(*(thought(1, quote) for quote, _ in about))
+        read(ana, note, [MIXED], [0])
+        edits = {quote: edits for quote, edits in about}
+        llm.answer = lambda body: response("Yes.", edits=edits[json.loads(body["messages"][-1]["content"])["question"]])
+        assert run_jimmy() == len(about)
+        return ana.get(f"/notes/{note}").json()["comments"]
+
+    return comment
 
 
-def test_several_comments_on_one_paragraph(ana, note, llm):
-    comments = comment_on_mixed(ana, note, llm)
-    assert [c["quote"] for c in comments] == ["Is SaaS in my papers?", "90 days", "October"]
+SEVERAL = [
+    ("Is SaaS in my papers?", []),
+    ("Q3 has 90 days.", [edit(1, "90 days", "92 days")]),
+    ("It ends in October.", [edit(1, "October", "September")]),
+]
+
+
+def test_several_comments_on_one_paragraph(comment_on_mixed):
+    comments = comment_on_mixed(*SEVERAL)
+    assert [c["quote"] for c in comments] == [quote for quote, _ in SEVERAL]
     assert {c["paragraph"] for c in comments} == {MIXED}
 
 
 def test_a_quote_that_is_not_there_means_the_whole_paragraph(ana, note, llm):
-    llm.answer = answer(verdict(3, "QUESTION", quote="ninety days"))
+    llm.answer = found(thought(3, "ninety days"))
     assert [c["quote"] for c in read(ana, note, new=(2,))] == ["Q3 has 90 days."]
 
 
-def test_accepting_one_keeps_the_others_on_that_paragraph(ana, note, llm):
-    _, days, _ = comment_on_mixed(ana, note, llm)
+def test_accepting_one_keeps_the_others_on_that_paragraph(ana, note, comment_on_mixed):
+    _, days, _ = comment_on_mixed(*SEVERAL)
     ana.put(f"/notes/{note}/comments/{days['id']}", json={"status": "ACCEPTED"})
     now = MIXED.replace("90 days", "92 days")
     question, month = read(ana, note, [now], [])
@@ -341,12 +373,8 @@ def test_accepting_one_keeps_the_others_on_that_paragraph(ana, note, llm):
     assert month["edits"] == [{"paragraph": now, "old_text": "October", "new_text": "September"}]
 
 
-def test_accepting_one_removes_those_about_words_that_are_gone(ana, note, llm):
-    llm.answer = answer(
-        verdict(1, "MISTAKE", quote="90 days", comment="It has 92.", edits=[edit(1, "90 days", "92 days")]),
-        verdict(1, "CHANGE", quote="I think it falls.", comment="Shortened.", edits=[edit(1, "Q3 has 90 days.", "")]),
-    )
-    _, shorter = read(ana, note, [MIXED], [0])
+def test_accepting_one_removes_those_about_words_that_are_gone(ana, note, comment_on_mixed):
+    _, shorter = comment_on_mixed(SEVERAL[1], ("I think it falls.", [edit(1, "Q3 has 90 days.", "")]))
     assert shorter["edits"][0]["old_text"] == "Q3 has 90 days. "  # so that no double space stays
     ana.put(f"/notes/{note}/comments/{shorter['id']}", json={"status": "ACCEPTED"})
     assert ana.get(f"/notes/{note}").json()["comments"] == []
@@ -394,13 +422,11 @@ def test_runs_on_gpt_with_only_an_openai_key(client, provider, llm):
     client.put("/plugins/openai/key", json={"api_key": "sk-made-up-test-key-0000a1b2"})
     note = client.post("/notes", json={"name": "Ideas"}).json()["id"]
     assert client.get(f"/notes/{note}").json()["agent_available"] is True
-    llm.answer = answer(
-        verdict(3, "MISTAKE", comment="It has 92.", edits=[edit(3, "90", "92")]), verdict(2, "QUESTION")
-    )
+    llm.answer = found(thought(3), thought(2))
     assert len(read(client, note)) == 2
     assert llm.calls[-1][2]["model"] == "gpt-6-luna"
-    llm.answer = {"answer": "Cash.", "passage": "", "sources": []}
-    assert run_jimmy() == 1
+    llm.answer = response()
+    assert run_jimmy() == 2
     assert llm.calls[-1][2]["model"] == "gpt-6.2-sol"
 
 
@@ -413,7 +439,7 @@ def test_without_a_key_the_agent_is_off(client, llm):
 
 def test_long_notes_are_cut_to_what_is_near(ana, note, llm, monkeypatch):
     monkeypatch.setattr("api.notes.judge.MAX_NOTE_CHARS", 25)
-    llm.answer = answer()
+    llm.answer = found()
     read(ana, note, [f"Paragraph {n}" for n in range(9)], [4])
     assert [p["paragraph"] for p in asked(llm)["document"]] == [4, 5]
 

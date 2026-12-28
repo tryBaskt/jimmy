@@ -165,22 +165,21 @@ export interface NoteSummary {
   updated_at: string
 }
 
-/** What the agent says about one paragraph */
+/** What Jimmy says about a thought in the note */
 export interface NoteComment {
   id: string
   /** Its whole text, since paragraphs have no lasting ID in a Word file */
   paragraph: string
   /** The words in it that the comment is about, or all of it */
   quote: string
-  kind: 'QUESTION' | 'MISTAKE' | 'CHANGE' | 'REQUEST'
   comment: string
   /** What accepting it changes, in order. old_text is some words in the paragraph, or all of it, and an empty new_text removes them. */
   edits: { paragraph: string; old_text: string; new_text: string }[]
   /** What accepting it adds after the paragraph */
   passage: string | null
-  /** Jimmy, who answers questions and requests, hasn't yet. The comment is empty until then. */
+  /** Jimmy hasn't responded yet. The comment is empty until then. */
   answering: boolean
-  /** Why Jimmy didn't answer */
+  /** Why Jimmy didn't respond */
   problem: string | null
 }
 

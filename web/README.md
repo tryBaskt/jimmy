@@ -40,11 +40,11 @@ packages are Apache 2.0, with open font licenses, except `@docx-editor.dev/pro`,
 don't add those. Word's own comments and tracked changes need them: here they stay in the file, but aren't shown.
 
 3 seconds after the user stops typing, the page saves the note's name if it changed, saves the file straight to S3, and sends the API the paragraphs that are new. While
-the agent reads, a red dot pulses to the left of the page, next to each of those paragraphs in turn (`ReadingDot.tsx`). Its
-comments show in red in the margin to the right of the page, level with the words they're about, which are highlighted (`Comments.tsx`). Pressing one goes to its paragraph, pressing a highlight makes its comment glow, and the x dismisses it. Accept makes the change they suggest (`edits.ts`), and nothing changes without it. Jimmy answers
-questions and requests: their comment shows a pulsing dot until he starts writing, then the text as he writes it, or why there's no answer. His steps aren't shown here. A comment goes away when the
-words it's about change. What was already in a note when it's opened isn't sent, and neither is what the agent wrote. Without an
-Anthropic or OpenAI key, notes work, but the agent is off. A WebSocket says when new comments or Jimmy's answers are ready. The page only connects when it's
+the agent reads, a red dot pulses to the left of the page, next to each of those paragraphs in turn (`ReadingDot.tsx`). Jimmy's
+comments show in red in the margin to the right of the page, level with the words they're about, which are highlighted (`Comments.tsx`). Pressing one goes to its paragraph, pressing a highlight makes its comment glow, and the x dismisses it. Accept makes the change they suggest (`edits.ts`), and nothing changes without it. A comment
+shows a pulsing dot until Jimmy starts writing, then the text as he writes it, or why there's no answer. If he has nothing to say, it goes away. His steps aren't shown here. A comment also goes away when the
+words it's about change. What was already in a note when it's opened isn't sent, and neither is what Jimmy wrote. Without an
+Anthropic or OpenAI key, notes work, but the agent is off. A WebSocket says when the agent is done reading, and when Jimmy has responded. The page only connects when it's
 waiting for some, so an open note doesn't keep the backend on.
 
 To run it, start the API first (see [services/README.md](../services/README.md)). Locally, everyone who signs in is the

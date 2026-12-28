@@ -33,10 +33,11 @@ HIDDEN_SECONDS = 120
 SAY_SO_SECONDS = 40
 
 WENT_WRONG = "Something went wrong."
+NOTHING_TO_SAY = "There was nothing to say."
 
 
 class _TakenOut(Exception):
-    """The question isn't in the note anymore, or the user dismissed it."""
+    """The thought isn't in the note anymore, or the user dismissed it."""
 
 
 def start() -> None:
@@ -121,8 +122,10 @@ def handle(exchange_id: UUID, tries: int = 1) -> None:
             with LiveAnswer(user_id, which) as live:
                 answered = answer(model, question, history, live, note)
             _save_answer(exchange["s3_key"], question, answered, live)
+            if note and answered.is_empty:  # not an answer, so that it's not in the chat, in searches, or learned from
+                problem = NOTHING_TO_SAY
         except _TakenOut:
-            problem = "The question isn't in the note anymore."
+            problem = "The words aren't in the note anymore."
         except llm_access.NoKey:
             problem = "You don't have an Anthropic or OpenAI key saved."
         except tuple(llm_access.ERRORS) as error:
@@ -134,9 +137,19 @@ def handle(exchange_id: UUID, tries: int = 1) -> None:
         chats.finish(conn, exchange_id, model_name, answered.prompt_versions if answered else {}, problem)
         if not problem:
             items.save(conn, user_id, "CHAT", chat_id)
-        if answered and note:
+        if problem == NOTHING_TO_SAY:
+            comments.stay_quiet(conn, exchange_id)
+        elif answered and note:
+            written_in = next(p["text"] for p in note["paragraphs"] if p["paragraph"] == note["written_in"])
             comments.save_answer(
-                conn, exchange_id, answered.text, answered.passage, model_name, answered.prompt_versions
+                conn,
+                exchange_id,
+                answered.text,
+                answered.passage,
+                answered.edits,
+                written_in,
+                model_name,
+                answered.prompt_versions,
             )
     if not problem:
         search.send_waiting()
@@ -149,7 +162,13 @@ def _save_answer(s3_key: str, question: str, answered, live: LiveAnswer) -> None
     steps_key = s3_key.removesuffix(".json") + "-steps.json"
     exchanges.write(steps_key, answered.steps)
     sources = [source.model_dump(mode="json") for source in answered.sources]
-    text = "\n\n".join(filter(None, [answered.text, answered.passage]))
+    edits = [
+        f'I suggested changing "{edit.old_text}" to "{edit.new_text}".'
+        if edit.new_text
+        else f'I suggested removing "{edit.old_text}".'
+        for edit in answered.edits
+    ]
+    text = "\n\n".join(filter(None, [answered.text, answered.passage, *edits]))
     content = {"question": question, "answer": text, "sources": sources, "steps": live.steps, "seconds": live.seconds}
     exchanges.write(s3_key, content | {"steps_key": steps_key})
 
