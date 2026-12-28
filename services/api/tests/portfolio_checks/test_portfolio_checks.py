@@ -70,7 +70,8 @@ def test_a_new_paper_is_checked_against_every_portfolio_with_a_profile(ana, add_
 
     assert run_checks() == 1
     [listed] = ana.get("/research-papers").json()
-    assert (listed["checks"], listed["portfolios"]) == ({"pending": 0, "done": 1, "failed": 0}, ["Long-term"])
+    assert listed["checks"] == {"pending": 0, "done": 1, "failed": 0}
+    assert listed["portfolios"] == [{"portfolio_name": "Long-term", "score": 88}]
     [check] = results(ana, paper)
     assert check | {"id": ""} == {
         "id": "",
@@ -123,7 +124,7 @@ def test_only_scores_of_at_least_70_are_highlighted_beside_the_ideas(
             )
     [listed] = ana.get("/research-papers").json()
     assert listed["checks"] == {"pending": 0, "done": 5, "failed": 0}
-    assert listed["portfolios"] == ["High", "Seventy"]
+    assert [fit["portfolio_name"] for fit in listed["portfolios"]] == ["High", "Seventy"]
     assert [match["idea_name"] for match in listed["matches"]] == ["One", "Two"]
     assert [check["portfolio_name"] for check in results(ana, paper)] == ["High", "Seventy", "Low"]
 

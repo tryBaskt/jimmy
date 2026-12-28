@@ -59,8 +59,8 @@ export interface Paper {
   created_at: string
   /** How many of its checks, against portfolios and watchlist ideas, are in each state */
   checks: { pending: number; done: number; failed: number }
-  /** The names of the portfolios it would interest, best fit first */
-  portfolios: string[]
+  /** The portfolios it would interest, best fit first */
+  portfolios: { portfolio_name: string; score: number }[]
   /** The ideas it matches by at least 50%, best match first */
   matches: { idea_name: string; match_pct: number }[]
 }

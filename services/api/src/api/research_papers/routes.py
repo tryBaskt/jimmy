@@ -45,6 +45,11 @@ class CheckCounts(BaseModel):
     failed: int
 
 
+class Fit(BaseModel):
+    portfolio_name: str
+    score: int
+
+
 class Match(BaseModel):
     idea_name: str
     match_pct: int
@@ -55,7 +60,7 @@ class Paper(BaseModel):
     file_name: str
     created_at: datetime
     checks: CheckCounts
-    portfolios: list[str]  # the names of the ones it would interest, best fit first
+    portfolios: list[Fit]  # the ones it would interest, best fit first
     matches: list[Match]  # best first
 
 
@@ -146,7 +151,8 @@ def _papers(user_id: str, paper_id: UUID | None = None) -> list[Paper]:
                        'failed', count(*) FILTER (WHERE c.status = 'FAILED')
                    ) AS checks,
                    (
-                       SELECT coalesce(json_agg(f.name ORDER BY pc.score DESC, f.name), '[]')
+                       SELECT coalesce(json_agg(json_build_object('portfolio_name', f.name, 'score', pc.score)
+                                                ORDER BY pc.score DESC, f.name), '[]')
                        FROM portfolio_checks pc JOIN portfolios f ON f.id = pc.portfolio_id
                        WHERE pc.research_paper_id = p.id AND pc.score >= %(highlight)s
                    ) AS portfolios,
