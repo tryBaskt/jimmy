@@ -18,6 +18,7 @@ class Result(BaseModel):
     direction: Direction | None
     explanation: str
     evidence: list[Quote]
+    llm_model: str
     prompt_versions: Versions
 
 
@@ -46,8 +47,8 @@ def lock_user(conn: psycopg.Connection, user_id: str) -> None:
 def add_for_paper(conn: psycopg.Connection, user_id: str, paper_id: UUID) -> None:
     conn.execute(
         """
-        INSERT INTO watchlist_check (research_paper_id, watchlist_id, llm_model)
-        SELECT %s, id, llm_model FROM research_watchlist WHERE user_id = %s AND status = 'ACTIVE'
+        INSERT INTO watchlist_check (research_paper_id, watchlist_id)
+        SELECT %s, id FROM research_watchlist WHERE user_id = %s AND status = 'ACTIVE'
         """,
         (paper_id, user_id),
     )
@@ -56,8 +57,8 @@ def add_for_paper(conn: psycopg.Connection, user_id: str, paper_id: UUID) -> Non
 def add_for_idea(conn: psycopg.Connection, user_id: str, idea_id: UUID) -> None:
     conn.execute(
         """
-        INSERT INTO watchlist_check (research_paper_id, watchlist_id, llm_model)
-        SELECT p.id, w.id, w.llm_model
+        INSERT INTO watchlist_check (research_paper_id, watchlist_id)
+        SELECT p.id, w.id
         FROM research_watchlist w JOIN research_papers p ON p.user_id = w.user_id
         WHERE w.id = %s AND w.user_id = %s
         """,
@@ -111,7 +112,7 @@ def claim(conn: psycopg.Connection, check_id: UUID) -> dict | None:
         FROM research_papers p, research_watchlist w
         WHERE c.id = %s AND c.status = 'PENDING' AND p.id = c.research_paper_id AND w.id = c.watchlist_id
           AND (c.claimed_at IS NULL OR c.claimed_at < now() - interval '15 minutes')
-        RETURNING c.llm_model, p.user_id, p.s3_key, w.description, w.counts, w.does_not_count
+        RETURNING p.user_id, p.s3_key, w.description, w.counts, w.does_not_count
         """,
         (check_id,),
     ).fetchone()
@@ -130,7 +131,7 @@ def save_result(conn: psycopg.Connection, check_id: UUID, result: Result) -> Non
         """
         UPDATE watchlist_check
         SET status = 'DONE', match_pct = %s, direction = %s, explanation = %s, evidence = %s,
-            prompt_versions = %s, updated_at = now()
+            llm_model = %s, prompt_versions = %s, updated_at = now()
         WHERE id = %s AND status = 'PENDING'
         """,
         (
@@ -138,6 +139,7 @@ def save_result(conn: psycopg.Connection, check_id: UUID, result: Result) -> Non
             result.direction,
             result.explanation,
             Jsonb([quote.model_dump() for quote in result.evidence]),
+            result.llm_model,
             Jsonb(result.prompt_versions),
             check_id,
         ),

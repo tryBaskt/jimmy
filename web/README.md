@@ -21,7 +21,7 @@ model into writing one that sends the user's data somewhere. Opening the page al
 What Jimmy knows (`/what-jimmy-knows`), from the button at the top, lists what it has learned about the user, where it was seen, and a Remove button for each.
 
 Watchlist lists the ideas a user wants to watch for in research. When the page opens, it asks the API which LLMs the user's keys
-can use, and those fill the dropdown for a new idea. The rest of the page doesn't wait for them, but the Add button does. With no
+can use, to see if any key works. The rest of the page doesn't wait for that, but the Add button does. With no
 LLM keys, the button says "Add LLM keys", or "Saved Keys are Invalid" if none of them work, and leads to Plug-ins. The API checks
 and names each new idea: if it's refused, the reason shows under it, and if not, its name writes itself out on the page.
 

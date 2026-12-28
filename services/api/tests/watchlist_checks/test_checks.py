@@ -52,14 +52,14 @@ def test_a_new_paper_is_checked_against_every_idea(ana, add_idea, add_paper, llm
     assert pdf.read_pages(base64.b64decode(source["data"]))[1] == "The refined market moves into a deficit in 2027."
 
 
-def test_gpt_models_get_the_pdf_too(ana, add_idea, add_paper, llm, run_checks):
+def test_people_with_only_an_openai_key_get_gpt_which_reads_the_pdf_too(ana, add_idea, add_paper, llm, run_checks):
     add_idea()
     add_paper()
     ana.put("/plugins/openai/key", json={"api_key": "sk-made-up-test-key-0000a1b2"})
-    with psycopg.connect() as conn:
-        conn.execute("UPDATE watchlist_check SET llm_model = 'gpt-6.2-sol'")
+    ana.delete("/plugins/anthropic/key")
     run_checks()
-    assert statuses() == ["DONE"]
+    with psycopg.connect() as conn:
+        assert conn.execute("SELECT status, llm_model FROM watchlist_check").fetchall() == [("DONE", "gpt-6.2-sol")]
     [file, _] = llm.calls[-1][2]["input"][0]["content"]
     kind, data = file["file_data"].split(",")
     assert (file["type"], kind) == ("input_file", "data:application/pdf;base64")
@@ -150,7 +150,7 @@ def test_a_removed_key_and_an_unexpected_error_fail_only_their_own_checks(
     paper = add_paper().json()
     ana.delete("/plugins/anthropic/key")
     run_checks()
-    assert results(ana, paper)[0]["error"] == "Your key for this idea's model was removed."
+    assert results(ana, paper)[0]["error"] == "You don't have an Anthropic or OpenAI key saved."
     assert llm.calls == []
 
     ana.put("/plugins/anthropic/key", json={"api_key": "sk-ant-made-up-test-key-0000a1b2"})

@@ -1,8 +1,7 @@
 """Which model each workflow uses, in the workflow_models table. Run it to see them, or to switch one: services/README.md
 says how. The code reads the table on each call, so a switch needs no deploy.
 
-Watchlist checks aren't in it, since users pick a model for each idea. Neither is Titan, which makes the vectors for search:
-another model's can't be compared with the ones already saved.
+Titan, which makes the vectors for search, isn't in it: another model's can't be compared with the ones already saved.
 """
 
 import argparse
@@ -20,6 +19,7 @@ Workflow = Literal[
     "PAPER_DUPLICATES",
     "PORTFOLIO_PROFILES",
     "PORTFOLIO_CHECKS",
+    "WATCHLIST_CHECKS",
     "IDEA_CHECK",
     "PAPER_CHECK",
     "LEARNING",
