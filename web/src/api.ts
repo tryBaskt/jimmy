@@ -44,8 +44,6 @@ export interface NewIdea {
   description: string
   counts: string | null
   does_not_count: string | null
-  /** Checks research for this idea */
-  llm_model: string
 }
 
 export interface Idea extends NewIdea {

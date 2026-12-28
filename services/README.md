@@ -48,7 +48,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `PUT /email-accounts/scan-frequency` | Sets how often all of the user's Gmail accounts are scanned |
 | `POST /email-accounts/scan` | Scans all of the user's email accounts now. Answers 409 if there's no account, no LLM key, or the sign-in expired. |
 | `GET /watchlist` | Lists the user's ideas, newest first |
-| `POST /watchlist` | Checks the idea and names it (at most 20 characters), then saves it. Answers 400 with a reason if it isn't a research idea, 409 if the user's keys can't use the chosen model, and 502 if either can't be checked; nothing is saved in any of those cases. |
+| `POST /watchlist` | Checks the idea and names it (at most 20 characters), then saves it. Answers 400 with a reason if it isn't a research idea, 409 if the user has no LLM key, and 502 if the idea can't be checked; nothing is saved in any of those cases. |
 | `DELETE /watchlist/{id}` | Marks the idea `INACTIVE`, and its checks `WATCHLIST_DELETED` |
 | `POST /research-papers/upload-link` | Gives the browser a link that sends one PDF (up to 25 MB) straight to S3. It works for 10 minutes. |
 | `POST /research-papers` | Checks that the uploaded file is a research paper, then saves it. Answers 400 with a reason if it isn't one or can't be read, 404 if nothing was uploaded, 409 if the user already has it, and 502 if it can't be checked; nothing is saved in any of those cases. |
@@ -145,7 +145,7 @@ says what it holds.
 **WebSockets** (`sockets.py`) only carry messages to the browser. API Gateway holds the connections, and the gateway Lambda passes each new
 one on to the API with its pass, since API Gateway can't check Cognito logins on a WebSocket. A page that misses a message catches up when it reconnects, and each message about an unfinished answer has all of its text so far.
 
-**Watchlist checks** compare each paper with each idea, using the idea's own model and the user's key. Adding a paper or an idea adds
+**Watchlist checks** compare each paper with each idea, using the user's own model (Claude Sonnet 5.6, or GPT-6.2 Sol without an Anthropic key). Adding a paper or an idea adds
 a `PENDING` row to `watchlist_check` for each pair and a message to an SQS queue, and a Lambda runs up to 5 at a time. If the queue
 can't be reached, the messages are sent when the service next starts. The model gets the PDF itself, up to its first 100 pages,
 so it sees charts and images as well as the text. With Claude, that takes up to about twice as many
@@ -226,7 +226,7 @@ AWS_PROFILE=siby_baskt AWS_DEFAULT_REGION=us-east-1 .venv/bin/python -m api.work
 
 It checks that the model belongs to the provider, but not that it exists, so check its name first. A Bedrock model other than Kimi K3 also needs
 a permission in `infra/stacks/api/main.tf`. Each exchange is saved with the model it used, to compare before and after. A new
-workflow needs a name in `workflow_models.py`, and its rows in a migration. Watchlist checks use the model the user picked for the idea.
+workflow needs a name in `workflow_models.py`, and its rows in a migration.
 
 **To add a plug-in:**
 

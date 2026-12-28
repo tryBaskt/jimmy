@@ -444,7 +444,7 @@ def ana(client, provider):
 def add_idea(ana, kimi):
     def add(name="Copper shortage", **changes):
         kimi.answer = {"valid": True, "reason": "", "name": name}
-        body = {"description": f"{name} is coming", "llm_model": "claude-sonnet-5-6", **changes}
+        body = {"description": f"{name} is coming", **changes}
         added = ana.post("/watchlist", json=body)
         assert added.status_code == 201
         return added.json()

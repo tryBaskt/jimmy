@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { addIdea, ApiError, listIdeas, listModels, removeIdea, type Idea, type LlmAccess, type Model } from './api'
+import { addIdea, ApiError, listIdeas, listModels, removeIdea, type Idea, type LlmAccess } from './api'
 
 export function Watchlist() {
   const [ideas, setIdeas] = useState<Idea[]>([])
@@ -31,8 +31,6 @@ export function Watchlist() {
   useEffect(() => {
     document.getElementById(hash.slice(1))?.scrollIntoView()
   }, [hash, ideas.length > 0])
-
-  const models = access && access !== 'failed' ? access.models : []
 
   const remove = async (id: string) => {
     setRemoving(id)
@@ -73,14 +71,12 @@ export function Watchlist() {
               </button>
             </div>
             <p>{idea.description}</p>
-            <dl>
-              {idea.counts && <Detail label="Counts" value={idea.counts} />}
-              {idea.does_not_count && <Detail label="Doesn't count" value={idea.does_not_count} />}
-              <Detail
-                label="Model"
-                value={access ? (models.find((model) => model.id === idea.llm_model)?.name ?? idea.llm_model) : '…'}
-              />
-            </dl>
+            {(idea.counts || idea.does_not_count) && (
+              <dl>
+                {idea.counts && <Detail label="Counts" value={idea.counts} />}
+                {idea.does_not_count && <Detail label="Doesn't count" value={idea.does_not_count} />}
+              </dl>
+            )}
             {removeFailed === idea.id && (
               <p className="error" role="alert">
                 This wasn't removed. Try again.
@@ -91,7 +87,6 @@ export function Watchlist() {
       </ul>
       {adding && (
         <AddDialog
-          models={models}
           onAdded={(idea) => {
             setNewId(idea.id)
             setIdeas((current) => [idea, ...current])
@@ -151,17 +146,15 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 interface DialogProps {
-  models: Model[]
   onAdded: (idea: Idea) => void
   onClosed: () => void
 }
 
-function AddDialog({ models, onAdded, onClosed }: DialogProps) {
+function AddDialog({ onAdded, onClosed }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [description, setDescription] = useState('')
   const [counts, setCounts] = useState('')
   const [doesNotCount, setDoesNotCount] = useState('')
-  const [model, setModel] = useState('')
   // Why the idea was refused
   const [refusal, setRefusal] = useState('')
   const [problem, setProblem] = useState('')
@@ -183,21 +176,18 @@ function AddDialog({ models, onAdded, onClosed }: DialogProps) {
           description: description.trim(),
           counts: counts.trim() || null,
           does_not_count: doesNotCount.trim() || null,
-          llm_model: model,
         }),
       )
       close()
     } catch (e) {
       const status = e instanceof ApiError ? e.status : undefined
       if (e instanceof ApiError && status === 400) setRefusal(String(e.detail))
-      else if (status === 409) setProblem("Your keys can't use this model right now. Choose another one.")
+      else if (status === 409) setProblem("You don't have an Anthropic or OpenAI key saved.")
       else if (status === 502) setProblem("We couldn't check your idea, so it wasn't added. Try again.")
       else setProblem('Something went wrong. Reload the page to see if your idea was added.')
       setBusy(false)
     }
   }
-
-  const providers = [...new Set(models.map((m) => m.provider))]
 
   return (
     <dialog ref={dialog} className="wide" aria-labelledby="add-title" onClose={onClosed}>
@@ -236,30 +226,13 @@ function AddDialog({ models, onAdded, onClosed }: DialogProps) {
           value={doesNotCount}
           onChange={(e) => setDoesNotCount(e.target.value)}
         />
-        <label htmlFor="model">Model that checks research for this</label>
-        <select id="model" value={model} onChange={(e) => setModel(e.target.value)}>
-          <option value="" disabled>
-            Choose a model
-          </option>
-          {providers.map((provider) => (
-            <optgroup key={provider} label={provider}>
-              {models
-                .filter((m) => m.provider === provider)
-                .map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
         {problem && (
           <p className="error" role="alert">
             {problem}
           </p>
         )}
         <div className="dialog-actions">
-          <button disabled={busy || !description.trim() || !model}>{busy ? 'Checking idea…' : 'Add'}</button>
+          <button disabled={busy || !description.trim()}>{busy ? 'Checking idea…' : 'Add'}</button>
           <button type="button" className="secondary" onClick={close}>
             Cancel
           </button>

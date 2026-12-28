@@ -84,8 +84,7 @@ def test_the_last_one_loaded_is_used_while_dynamodb_is_down(client, dynamodb_dow
 
 def test_nothing_is_added_without_its_prompt(ana, add_paper, dynamodb_down):
     dynamodb_down()
-    idea = {"description": "Copper", "llm_model": "claude-sonnet-5-6"}
-    assert ana.post("/watchlist", json=idea).status_code == 502
+    assert ana.post("/watchlist", json={"description": "Copper"}).status_code == 502
     assert add_paper().status_code == 502
     assert (versions("research_watchlist"), versions("research_papers")) == ([], [])
 

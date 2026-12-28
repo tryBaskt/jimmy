@@ -1,4 +1,4 @@
-"""Asks the user's chosen model how well a research paper matches one of their watchlist ideas."""
+"""Asks the user's model how well a research paper matches one of their watchlist ideas."""
 
 import json
 from typing import Literal
@@ -63,5 +63,6 @@ def compare(
         direction=None if match_pct == 0 or answer.direction == "NONE" else answer.direction,
         explanation=answer.explanation.strip(),
         evidence=keep_real(answer.evidence, pages) if match_pct else [],
+        llm_model=model.model,
         prompt_versions=store.versions(prompt),
     )
