@@ -1,13 +1,11 @@
-"""Asks the user's model which new paragraphs need a comment in the margin. It writes the ones about mistakes and changes,
-and only spots the questions and requests, which Jimmy answers."""
-
-from typing import Literal
+"""Asks the user's model which thoughts in the new paragraphs are finished, and could use a response. Jimmy responds to
+those."""
 
 from pydantic import BaseModel
 
 from api.exchanges import Exchange
-from api.notes.background import MAX_PAPERS, Background
-from api.notes.comments import FOR_JIMMY, Edit, NewComment
+from api.notes.background import Background
+from api.notes.comments import Thought
 from api.plugins import llm_access
 from api.portfolios.answers import ask
 from api.prompts import store
@@ -16,86 +14,41 @@ from api.prompts import store
 MAX_NOTE_CHARS = 60_000
 
 
-class _Edit(BaseModel):
-    paragraph: int
-    old_text: str
-    new_text: str
-
-
-class _Verdict(BaseModel):
+class _Thought(BaseModel):
     paragraph: int
     quote: str
-    reason: str  # before the kind, so that the model thinks first
+    reason: str  # before the rest, so that the model thinks first
     finished: bool
-    kind: Literal["REQUEST", "QUESTION", "CHANGE", "MISTAKE", "NONE"]
-    comment: str
-    edits: list[_Edit]
+    could_use_a_response: bool
 
 
 class _Answer(BaseModel):
-    papers_to_read: list[int]
-    verdicts: list[_Verdict]
+    thoughts: list[_Thought]
 
 
 class Judgement(BaseModel):
-    comments: list[NewComment]
+    thoughts: list[Thought]
     exchange: Exchange  # the one they came from
 
 
 def judge(model: llm_access.ResearchModel, paragraphs: list[str], new: set[int], background: Background) -> Judgement:
     """`new` has the positions of the paragraphs to judge. Raises any of the errors in llm_access.ERRORS."""
-    prompt = store.load("comment_on_new_paragraphs")
-    instructions = prompt.fill(max_papers=MAX_PAPERS)
+    prompt = store.load("find_thoughts_in_note")
     data = {
         "portfolios": background.portfolios,
         "watchlist": background.watchlist,
-        "papers": [{"paper": number, "name": paper.name} for number, paper in enumerate(background.papers, 1)],
-        "papers_read": [],
+        "papers": background.papers,
         "document": [{"paragraph": i + 1, "text": paragraphs[i], "new": i in new} for i in nearest(paragraphs, new)],
     }
     exchange = Exchange("NOTES", store.versions(prompt))
-    answer = ask(model, instructions, data, _Answer, exchange)
-    if wanted := background.read(answer.papers_to_read):
-        exchange = Exchange("NOTES", store.versions(prompt))
-        answer = ask(model, instructions, data | {"papers_read": wanted}, _Answer, exchange)
-    verdicts = [verdict for verdict in answer.verdicts if verdict.paragraph - 1 in new]
-    comments = [comment for verdict in verdicts if (comment := _comment(verdict, paragraphs))]
-    return Judgement(comments=comments, exchange=exchange)
-
-
-def _comment(verdict: _Verdict, paragraphs: list[str]) -> NewComment | None:
-    if not verdict.finished or verdict.kind == "NONE":
-        return None
-    edits = _edits(verdict.edits, paragraphs) if verdict.kind in ("MISTAKE", "CHANGE") else []
-    text = "" if verdict.kind in FOR_JIMMY else verdict.comment.strip()
-    if not (text or edits or verdict.kind in FOR_JIMMY):
-        return None
-    paragraph, quote = paragraphs[verdict.paragraph - 1], verdict.quote.strip()
-    return NewComment(
-        paragraph=paragraph,
-        quote=quote if quote and quote in paragraph else paragraph,
-        kind=verdict.kind,
-        comment=text,
-        edits=edits,
-    )
-
-
-def _edits(suggested: list[_Edit], paragraphs: list[str]) -> list[Edit]:
-    """The ones that can be made, one after the other."""
-    edits, now = [], {}
-    for edit in suggested:
-        if not 1 <= edit.paragraph <= len(paragraphs):
+    answer = ask(model, prompt.text, data, _Answer, exchange)
+    thoughts = []
+    for found in answer.thoughts:
+        if found.paragraph - 1 not in new or not (found.finished and found.could_use_a_response):
             continue
-        paragraph = paragraphs[edit.paragraph - 1]
-        text = now.get(paragraph, paragraph)
-        old, new = edit.old_text.strip() or text, " ".join(edit.new_text.split())
-        if not text.strip() or old not in text or old == new:
-            continue
-        if not new and old != text:  # along with a space next to it
-            old = next((wider for wider in (f"{old} ", f" {old}") if wider in text), old)
-        now[paragraph] = text.replace(old, new, 1)
-        edits.append(Edit(paragraph=paragraph, old_text=old, new_text=new))
-    return edits
+        paragraph, quote = paragraphs[found.paragraph - 1], found.quote.strip()
+        thoughts.append(Thought(paragraph=paragraph, quote=quote if quote and quote in paragraph else paragraph))
+    return Judgement(thoughts=thoughts, exchange=exchange)
 
 
 def nearest(paragraphs: list[str], new: set[int]) -> list[int]:

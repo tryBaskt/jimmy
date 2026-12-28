@@ -38,9 +38,9 @@ PLACEHOLDERS: dict[str, set[str]] = {
     "group_changes_into_decisions": {"searches_left"},
     "explain_portfolio_decision": set(),
     "write_portfolio_profile": {"traits"},
-    "comment_on_new_paragraphs": {"max_papers"},
+    "find_thoughts_in_note": set(),
     "introduce_jimmy": {"rounds", "features"},
-    "answer_in_note": set(),
+    "respond_in_note": set(),
     "learn_about_user": set(),
     # What Jimmy is told about each feature
     "about_research_papers": set(),

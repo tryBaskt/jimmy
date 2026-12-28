@@ -1,5 +1,5 @@
-"""Reads what is new in a note, in the background, and tells the user's open pages when it's done. Questions and requests
-go to Jimmy, who answers later.
+"""Reads what is new in a note, in the background, and tells the user's open pages when it's done. Finished thoughts that
+could use a response go to Jimmy, who responds later.
 
 A note is read by one thread at a time. What is written in the meantime waits, and is read together afterwards. If the
 service stops in the middle, those paragraphs get no comment until they're changed again.
@@ -12,7 +12,7 @@ from uuid import UUID
 
 from api import sockets
 from api.chats import requests
-from api.notes import background, comments, questions
+from api.notes import background, comments, thoughts
 from api.notes.judge import judge
 from api.plugins import llm_access
 from jimmy_common import db, idle
@@ -94,10 +94,12 @@ def _read(note_id: UUID, reading: _Reading) -> None:
         judgement = judge(model, paragraphs, batch, known)
         with db.connect() as conn:
             judged = [paragraphs[i] for i in batch]
-            asked = comments.replace(conn, note_id, judged, judgement.comments, model.model, judgement.exchange)
-            if asked:
-                questions.ask(conn, user_id, note_id, paragraphs, asked, llm_access.model_name_for(user_id, "JIMMY"))
-        if asked:
+            found = comments.replace(conn, note_id, judged, judgement.thoughts, model.model, judgement.exchange)
+            if found:
+                thoughts.hand_over(
+                    conn, user_id, note_id, paragraphs, found, llm_access.model_name_for(user_id, "JIMMY")
+                )
+        if found:
             requests.send_waiting()
             requests.wake_agent()
 
