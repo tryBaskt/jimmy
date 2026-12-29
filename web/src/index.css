@@ -1417,6 +1417,83 @@ main:has(.jimmy) {
   resize: none;
 }
 
+/* --x and --y are where the J is, from 0 at the top left to 1 at the bottom right */
+.floating-jimmy {
+  --j-top: calc(16px + var(--y) * (100% - 88px));
+}
+
+.floating-j {
+  position: fixed;
+  z-index: 4;
+  top: var(--j-top);
+  left: calc(16px + var(--x) * (100% - 88px));
+  width: 56px;
+  height: 56px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(28 36 64 / 20%);
+  touch-action: none;
+}
+
+.floating-j img {
+  display: block;
+  width: 100%;
+}
+
+.floating-chat {
+  --width: min(340px, 100% - 32px);
+  position: fixed;
+  z-index: 3;
+  left: calc(16px + var(--x) * (100% - 32px - var(--width)));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: var(--width);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(28 36 64 / 20%);
+}
+
+.floating-chat.above {
+  bottom: calc(100% - var(--j-top) + 10px);
+  max-height: min(420px, var(--j-top) - 20px);
+}
+
+.floating-chat.below {
+  top: calc(var(--j-top) + 66px);
+  max-height: min(420px, 100% - var(--j-top) - 76px);
+}
+
+.floating-message {
+  /* Holds the text for screen readers */
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.floating-message .answer {
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.floating-message .answer-sources,
+.floating-message .steps ol {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.floating-chat .ask textarea {
+  max-height: 100px;
+}
+
 /* No room for a margin, so what's in it goes below */
 @media (max-width: 960px) {
   nav {

@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from
 import { Login } from './account/Login'
 import { SignUp } from './account/SignUp'
 import { saveUser } from './api'
+import { FloatingJimmy } from './jimmy/FloatingJimmy'
 import { Jimmy } from './jimmy/Jimmy'
 import { WhatJimmyKnows } from './jimmy/WhatJimmyKnows'
 import { Notes } from './notes/Notes'
@@ -97,6 +98,7 @@ export function App() {
           <Route path="/sign-up" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <FloatingJimmy hidden={pathname === '/' || pathname.startsWith('/chats/')} />
     </div>
   )
 }
