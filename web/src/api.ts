@@ -54,6 +54,8 @@ export interface Idea extends NewIdea {
 export interface Paper {
   id: string
   file_name: string
+  /** The name in the paper itself. null for papers from before this was kept. */
+  research_paper_name: string | null
   created_at: string
   /** How many of its checks, against portfolios and watchlist ideas, are in each state */
   checks: { pending: number; done: number; failed: number }
@@ -63,10 +65,16 @@ export interface Paper {
   matches: { idea_name: string; match_pct: number }[]
 }
 
-/** Where a paper came from. The link opens the email, or downloads the PDF for an hour. */
+/** What to call a paper on the page */
+export const nameOf = (paper: Paper) => paper.research_paper_name ?? paper.file_name
+
+/** Where a paper came from. The links work for an hour, except the email's. */
 export interface PaperSource {
   type: 'EMAIL' | 'UPLOAD'
+  /** Opens the email, or downloads the PDF */
   url: string
+  /** Shows the PDF */
+  pdf_url: string
 }
 
 export type Direction = 'SUPPORTS' | 'CONTRADICTS' | 'MIXED'

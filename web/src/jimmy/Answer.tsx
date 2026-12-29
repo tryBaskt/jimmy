@@ -5,7 +5,7 @@ import type { ChatQuestion, ChatSource, LiveAnswer } from '../api'
 
 /** What each type of source is called, and where it opens */
 const TYPES = {
-  RESEARCH_PAPER: { label: 'Research paper', path: (id: string) => `/research-papers?open=${id}` },
+  RESEARCH_PAPER: { label: 'Research paper', path: (id: string) => `/research-papers/${id}` },
   NOTE: { label: 'Note', path: (id: string) => `/notes/${id}` },
   WATCHLIST: { label: 'Watchlist', path: (id: string) => `/watchlist#${id}` },
   PORTFOLIO: { label: 'Portfolio', path: (id: string) => `/portfolios/${id}` },

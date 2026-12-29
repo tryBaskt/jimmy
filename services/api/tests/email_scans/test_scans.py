@@ -35,7 +35,7 @@ def files(prefix):
 def account(ana, connect, google, kimi, llm):
     """A Gmail account that has been waiting for its first scan for a day."""
     connect()
-    kimi.answer = {"is_research": True, "reason": ""}
+    kimi.answer = {"is_research": True, "reason": "", "research_paper_name": "Copper outlook"}
     llm.answer = {"papers": []}
     with psycopg.connect() as conn:
         return conn.execute("UPDATE email_accounts SET scan_since = now() - interval '1 day' RETURNING id").fetchone()[
@@ -87,7 +87,7 @@ def test_saves_attached_papers_and_checks_them_against_the_watchlist(
     ana, account, receive, run_scan, run_checks, add_idea, make_pdf, kimi, llm
 ):
     add_idea()
-    kimi.answer = {"is_research": True, "reason": ""}
+    kimi.answer = {"is_research": True, "reason": "", "research_paper_name": "Copper outlook"}
     receive("1", ("Copper.pdf", make_pdf("Copper outlook")))
     receive("2")
     receive("3", ("Too old.pdf", make_pdf("Old")), hours_ago=30)
@@ -115,7 +115,9 @@ def test_a_paper_links_to_the_email_it_was_saved_from(ana, account, receive, run
     receive("18c30", ("Copper again.pdf", make_pdf("Copper outlook")), hours_ago=0)
     run_scan()
     [paper] = ana.get("/research-papers").json()
-    assert ana.get(f"/research-papers/{paper['id']}/source").json() == {
+    source = ana.get(f"/research-papers/{paper['id']}/source").json()
+    assert ".pdf?" in source.pop("pdf_url")
+    assert source == {
         "type": "EMAIL",
         "url": "https://mail.google.com/mail/?authuser=ana%40example.com#all/18c2f",
     }
@@ -137,7 +139,7 @@ def test_records_why_papers_were_not_saved(account, receive, run_scan, links, ma
     def check(user_id, name, pages):
         if "Invoice" in pages[0]:
             raise worker.paper_check.NotResearch("This is an invoice.", {})
-        return {}
+        return None, {}
 
     monkeypatch.setattr(worker.paper_check, "check_paper", check)
     same = make_pdf("Same")
@@ -173,7 +175,7 @@ def test_a_retry_does_not_fetch_or_pay_again(account, receive, run_scan, links, 
     kimi.answer = "not json"
     run_scan(only=1)
     assert (scans(), papers()) == ([("RUNNING", 1, None)], [("One.pdf", "PENDING", None)])
-    kimi.answer = {"is_research": True, "reason": ""}
+    kimi.answer = {"is_research": True, "reason": "", "research_paper_name": "Copper outlook"}
     run_scan(send=False)
     assert (scans(), papers()) == ([("DONE", 1, None)], [("One.pdf", "SAVED", None)])
     assert (len(google.reads), len(llm.calls)) == (1, 1)
@@ -349,7 +351,7 @@ def test_the_prompt_versions_behind_each_paper(account, receive, run_scan, links
     receive("2", html='<a href="https://a.test/1">Two</a>', hours_ago=10 / 3600)
     links.pages["https://a.test/1"] = make_pdf("Two")
     run_scan()
-    kimi.answer = {"is_research": False, "reason": "This is an invoice."}
+    kimi.answer = {"is_research": False, "reason": "This is an invoice.", "research_paper_name": ""}
     receive("3", ("Invoice.pdf", make_pdf("Three")), hours_ago=10 / 3600)
     run_scan()
     assert rows("SELECT file_name, status, prompt_versions FROM email_papers ORDER BY file_name") == [

@@ -461,7 +461,7 @@ def add_paper(ana, kimi, make_pdf):
         upload_id = ana.post("/research-papers/upload-link", headers=headers).json()["upload_id"]
         file = file or make_pdf(*(pages or ("Copper outlook", "The refined market moves into a deficit in 2027.")))
         boto3.client("s3").put_object(Bucket="papers", Key=f"temporary/{user}/{upload_id}.pdf", Body=file)
-        kimi.answer = answer or {"is_research": True, "reason": ""}
+        kimi.answer = answer or {"is_research": True, "reason": "", "research_paper_name": "Copper outlook"}
         return ana.post("/research-papers", json={"upload_id": upload_id, "file_name": name}, headers=headers)
 
     return add

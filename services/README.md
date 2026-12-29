@@ -18,7 +18,7 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `users/` | Who has an account. Cognito keeps their passwords. |
 | `plugins/` | The plug-in requests, and what a user's saved keys give access to (`llm_access.py`) |
 | `watchlist/` | The watchlist requests, and the check that names an idea (`idea_check.py`) |
-| `research_papers/` | The paper requests, the files in S3 (`storage.py`), the check that a file is a research paper (`paper_check.py`), finding papers the user already has (`duplicates.py`), keeping only quotes that are really in a paper (`quotes.py`), and the steps that add one (`intake.py`) |
+| `research_papers/` | The paper requests, the files in S3 (`storage.py`), the check that a file is a research paper, which also finds its name (`paper_check.py`), finding papers the user already has (`duplicates.py`), keeping only quotes that are really in a paper (`quotes.py`), and the steps that add one (`intake.py`) |
 | `watchlist_checks/` | Papers compared with ideas: the table (`checks.py`), the question for the model (`compare.py`), and the Lambda that runs these and the portfolio checks (`worker.py`) |
 | `portfolio_checks/` | Papers judged against portfolios: the table (`checks.py`), and the question for the model (`interest.py`) |
 | `email_accounts/` | The email account requests, Google's sign-in and Gmail (`google.py`), and when each account is scanned (`schedules.py`) |
@@ -51,10 +51,10 @@ In `api/src/api/`, each folder holds everything about one topic, and `tests/` ha
 | `POST /watchlist` | Checks the idea and names it (at most 20 characters), then saves it. Answers 400 with a reason if it isn't a research idea, 409 if the user has no LLM key, and 502 if the idea can't be checked; nothing is saved in any of those cases. |
 | `DELETE /watchlist/{id}` | Marks the idea `INACTIVE`, and its checks `WATCHLIST_DELETED` |
 | `POST /research-papers/upload-link` | Gives the browser a link that sends one PDF (up to 25 MB) straight to S3. It works for 10 minutes. |
-| `POST /research-papers` | Checks that the uploaded file is a research paper, then saves it. Answers 400 with a reason if it isn't one or can't be read, 404 if nothing was uploaded, 409 if the user already has it, and 502 if it can't be checked; nothing is saved in any of those cases. |
+| `POST /research-papers` | Checks that the uploaded file is a research paper, then saves it with the name found in its text (`research_paper_name`). Answers 400 with a reason if it isn't one or can't be read, 404 if nothing was uploaded, 409 if the user already has it, and 502 if it can't be checked; nothing is saved in any of those cases. |
 | `GET /research-papers` | Lists the user's papers, newest first, each with the ideas it matches by at least 50%, and the portfolios it scores at least 70 for, with the scores |
 | `GET /research-papers/{id}/checks` | How well the paper fits each portfolio and matches each idea, best first |
-| `GET /research-papers/{id}/source` | A link to the email the paper came from, in Gmail, or one that downloads the PDF if the user uploaded it. The download link works for an hour. |
+| `GET /research-papers/{id}/source` | A link that shows the PDF, and a link to the email the paper came from, in Gmail, or one that downloads the PDF if the user uploaded it. The PDF links work for an hour. |
 | `GET /portfolios` | Lists the user's portfolios, each with the latest month it has a statement for |
 | `POST /portfolios` | Makes a portfolio with a name (up to 60 characters). Answers 409 if the user already has one with that name. |
 | `GET /portfolios/{id}` | The latest profile, every month's decisions, and the statements, with a link to each PDF that works for an hour |
@@ -95,7 +95,7 @@ A step is a short line: what the model is thinking about, which comes from the p
 Claude's lines are thinking titles, a beta feature, and OpenAI's are the titles in its thinking summaries. If the provider refuses to give them, Jimmy answers without them.
 If the agent is cut off, the question is tried again, up to 3 times. If the model can't be used, the user is told why instead.
 
-**Kimi K3** on Bedrock checks and names ideas, and checks that uploads are research papers. The code is in `idea_check.py`
+**Kimi K3** on Bedrock checks and names ideas, checks that uploads are research papers, and finds their names. The code is in `idea_check.py`
 and `paper_check.py`. That goes on Jimmy's AWS bill, not the user's key.
 
 **The notes agent** runs on Claude Haiku 5.5, or GPT-6 Luna without an Anthropic key, on the user's key, each time they pause. It gets the note, the newest profile of
@@ -156,8 +156,7 @@ A check is tried 3 times if the provider is busy or down.
 approach in its newest profile. It doesn't have to mention anything they own, or agree with them. They use the same queue and Lambda
 as the watchlist checks, and Claude Opus 5.5, or GPT-6.2 Sol without an Anthropic key. A new paper is checked against each portfolio
 that has a profile, and a new profile is checked against the papers from the last 30 days, replacing their earlier results. Papers are
-highlighted from a score of 70, and only if the model names a finding in the profile that they fit. More is in
-[docs/portfolio-prompts.md](../docs/portfolio-prompts.md#checking-research-papers).
+highlighted from a score of 70, and only if the model names a finding in the profile that they fit.
 
 **Duplicate papers** are refused, whether uploaded or found in email. A paper is the same if its file is identical, or its words are,
 leaving out lines that repeat on every page, such as "For J. Smith only". If not, Titan on Bedrock turns the text into a vector, and
@@ -177,7 +176,7 @@ news up to 3 times for each month, only for meaningful changes. Without one, it 
 are deleted once the profile is written. Statements are read side by side, but a portfolio's profiles are written one at a time,
 because each builds on the ones before. If a try stops after saving the profile, the next one keeps it instead of writing
 another. The model first checks that each file is a monthly report. Anything else, such as a
-yearly statement, is skipped, and so is a file that can't be read. The steps are in [docs/portfolio-prompts.md](../docs/portfolio-prompts.md).
+yearly statement, is skipped, and so is a file that can't be read.
 
 Anthropic lists only LLMs, with names. OpenAI lists every kind of model with no type, so `openai.py` picks the LLMs by their id and
 leaves out dated copies, and models from before GPT-4o, which can't answer in the format the checks need. If OpenAI starts naming models differently, update the patterns there.

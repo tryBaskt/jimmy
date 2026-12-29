@@ -48,7 +48,7 @@ def add(
     _refuse_copy(user_id, text_hash=text_hash)
     with ThreadPoolExecutor() as pool:
         embedding = pool.submit(duplicates.embed, pages)
-        prompt_versions = paper_check.check_paper(user_id, file_name, pages)
+        name, prompt_versions = paper_check.check_paper(user_id, file_name, pages)
     embedding = embedding.result()
 
     with one_at_a_time or nullcontext():
@@ -62,7 +62,7 @@ def add(
             if same:
                 raise Duplicate(same, prompt_versions)
         try:
-            paper_id = _save(user_id, file_name, file, file_hash, pages, text_hash, embedding, prompt_versions)
+            paper_id = _save(user_id, file_name, name, file, file_hash, pages, text_hash, embedding, prompt_versions)
         except UniqueViolation as error:  # the same paper, added twice at the same moment
             _refuse_copy(user_id, file_hash=file_hash, text_hash=text_hash)
             raise Duplicate(None, prompt_versions) from error
@@ -89,6 +89,7 @@ def _refuse_copy(user_id: str, file_hash: str | None = None, text_hash: str | No
 def _save(
     user_id: str,
     file_name: str,
+    research_paper_name: str | None,
     file: bytes,
     file_hash: str,
     pages: list[str],
@@ -103,10 +104,19 @@ def _save(
             paper_id = conn.execute(
                 """
                 INSERT INTO research_papers
-                    (user_id, file_name, s3_key, file_hash, text_hash, embedding, prompt_versions)
-                VALUES (%s, %s, %s, %s, %s, %s::vector, %s) RETURNING id
+                    (user_id, file_name, research_paper_name, s3_key, file_hash, text_hash, embedding, prompt_versions)
+                VALUES (%s, %s, %s, %s, %s, %s, %s::vector, %s) RETURNING id
                 """,
-                (user_id, file_name, key, file_hash, text_hash, embedding, Jsonb(prompt_versions)),
+                (
+                    user_id,
+                    file_name,
+                    research_paper_name,
+                    key,
+                    file_hash,
+                    text_hash,
+                    embedding,
+                    Jsonb(prompt_versions),
+                ),
             ).fetchone()["id"]
             checks.add_for_paper(conn, user_id, paper_id)
             portfolio_checks.add_for_paper(conn, user_id, paper_id)

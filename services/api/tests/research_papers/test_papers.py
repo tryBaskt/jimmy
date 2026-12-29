@@ -53,6 +53,14 @@ def test_adds_a_research_paper(ana, add_paper, kimi):
     assert storage.read_pages(pdf) == ["Copper outlook", "Deficit in 2027"]
 
 
+def test_saves_the_name_kimi_finds_in_the_paper(ana, add_paper):
+    answer = {"is_research": True, "reason": "", "research_paper_name": " Copper:\nA Deficit Ahead "}
+    paper = add_paper("One", name="53c4a9b9-8c96.pdf", answer=answer).json()
+    assert (paper["research_paper_name"], paper["file_name"]) == ("Copper: A Deficit Ahead", "53c4a9b9-8c96.pdf")
+    assert ana.get("/research-papers").json() == [paper]
+    assert add_paper("Two", answer=answer | {"research_paper_name": " "}).json()["research_paper_name"] is None
+
+
 def test_an_uploaded_paper_links_to_its_download(ana, add_paper):
     paper = add_paper(name="Köpfer, 2027.pdf").json()
     source = ana.get(f"/research-papers/{paper['id']}/source").json()
@@ -60,11 +68,15 @@ def test_an_uploaded_paper_links_to_its_download(ana, add_paper):
     assert (source["type"], url.path.removeprefix("/")) == ("UPLOAD", next(f for f in files() if f.endswith(".pdf")))
     query = parse_qs(url.query)
     assert query["response-content-disposition"] == ["attachment; filename*=UTF-8''K%C3%B6pfer%2C%202027.pdf"]
+    view = urlsplit(source["pdf_url"])
+    assert (view.path, "response-content-disposition" in parse_qs(view.query)) == (url.path, False)
     assert ana.get(f"/research-papers/{paper['id']}/source", headers={"x-user-id": "ben"}).status_code == 404
 
 
 def test_a_refused_paper_leaves_nothing_behind_and_says_why(ana, add_paper):
-    refused = add_paper("Invoice 12", answer={"is_research": False, "reason": "This is an invoice."})
+    refused = add_paper(
+        "Invoice 12", answer={"is_research": False, "reason": "This is an invoice.", "research_paper_name": ""}
+    )
     assert (refused.status_code, refused.json()["detail"]) == (400, "This is an invoice.")
     assert (count(), files(), ana.get("/research-papers").json()) == (0, [], [])
 

@@ -1,4 +1,4 @@
-"""Kimi K3 decides whether an uploaded file is a research paper."""
+"""Kimi K3 decides whether an uploaded file is a research paper, and finds its name."""
 
 from pydantic import BaseModel
 
@@ -22,10 +22,11 @@ class NotResearch(Exception):
 class Answer(BaseModel):
     is_research: bool
     reason: str
+    research_paper_name: str
 
 
-def check_paper(user_id: str, file_name: str, pages: list[str]) -> store.Versions:
-    """Return if it's a research paper, and raise if it isn't."""
+def check_paper(user_id: str, file_name: str, pages: list[str]) -> tuple[str | None, store.Versions]:
+    """Return its name, if Kimi gave one, and the prompt used. Raise if it isn't a research paper."""
     prompt = store.load("check_is_research_paper")
     text = "\n\n".join([page for page in pages if page][:MAX_PAGES])[:MAX_CHARACTERS]
     data = {"file_name": file_name, "pages": len(pages), "text": text}
@@ -33,4 +34,4 @@ def check_paper(user_id: str, file_name: str, pages: list[str]) -> store.Version
     answer = kimi.ask(user_id, "PAPER_CHECK", prompt.text, data, Answer, exchange)
     if not answer.is_research:
         raise NotResearch(answer.reason.strip() or "This isn't a research paper.", store.versions(prompt))
-    return store.versions(prompt)
+    return " ".join(answer.research_paper_name.split()) or None, store.versions(prompt)
