@@ -6,6 +6,7 @@ import re
 import zipfile
 import zlib
 from datetime import date
+from uuid import UUID
 
 import boto3
 import psycopg
@@ -13,6 +14,7 @@ import pytest
 
 from api.portfolios import profiles
 from api.portfolios.traits import TRAITS
+from api.research_papers import searchable
 from api.research_papers.searchable import find_date
 from api.search import items, worker
 from api.search.passages import MAX_CHARACTERS, split
@@ -77,9 +79,26 @@ def test_finds_a_paper_by_its_page(add_paper, run_search):
     assert run_search() == 1
     found = search("ana", "Which smelters are closing?")
     assert [(f.place, f.written_by) for f in found] == [("page 2", "SOMEONE_ELSE"), ("page 1", "SOMEONE_ELSE")]
-    assert (found[0].type, str(found[0].source_id), found[0].name) == ("RESEARCH_PAPER", paper["id"], "Copper.pdf")
+    assert (found[0].type, str(found[0].source_id), found[0].name) == ("RESEARCH_PAPER", paper["id"], "Copper outlook")
     assert found[0].item_date == date(2026, 3, 3)
     assert rows("SELECT DISTINCT about_user FROM passages") == [(False,)]
+
+
+def test_calls_a_paper_by_its_own_name_if_it_has_one(add_paper, run_search):
+    answer = {"is_research": True, "reason": "", "research_paper_name": "A Deficit Ahead"}
+    named = add_paper("Smelters are closing.", name="53c4a9b9.pdf", answer=answer).json()["id"]
+    unnamed = add_paper("Rates are falling.", name="Rates.pdf", answer=answer | {"research_paper_name": ""}).json()[
+        "id"
+    ]
+    run_search()
+    assert {str(found.source_id): found.name for found in search("ana", "smelters and rates")} == {
+        named: "A Deficit Ahead",
+        unnamed: "Rates.pdf",
+    }
+    assert searchable.open_paper("ana", UUID(named)).name == "A Deficit Ahead"
+    # It can be looked up by either name
+    for part in ("deficit", "53C4"):
+        assert [paper["name"] for paper in searchable.list_papers("ana", part)] == ["A Deficit Ahead"]
 
 
 def test_only_finds_the_users_own(add_idea, run_search):

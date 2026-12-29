@@ -137,7 +137,7 @@ which puts the item on a queue. A Lambda asks the feature for the text, and only
 seconds, so the saves until then share one run. If an item changes during its run, it gets another. A run is tried 3 times. `search`
 combines the closest passages by meaning and by exact words, drops near-copies, and returns up to 10, newest first. Jimmy can limit each search to some
 types of items, such as only notes and chats, and run several searches at once. If a question is unclear, it's told to search past chats. What was saved before search
-existed can be found once it changes.
+existed can be found once it changes. Jimmy calls a paper by the name in the paper itself, or its file name if it has none, and can look it up by either.
 
 To give Jimmy a new feature, add its type to `items.py`, a `searchable.py` with a `FEATURE`, listed in `search/features.py`, and a prompt that
 says what it holds.

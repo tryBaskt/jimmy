@@ -103,7 +103,7 @@ def test_answers_with_what_it_finds(ask, llm, add_paper, run_queue, told):
     [question] = chat["questions"]
     assert (chat["name"], question["status"], question["answer"]) == ("What about copper?", "DONE", "Supply is short.")
     first, second = question["sources"]
-    assert (first["type"], first["item_id"], first["name"]) == ("RESEARCH_PAPER", paper["id"], "Copper.pdf")
+    assert (first["type"], first["item_id"], first["name"]) == ("RESEARCH_PAPER", paper["id"], "Copper outlook")
     assert (first["quote"], second["name"], second["quote"]) == ("Copper outlook", "Your records in Jimmy", None)
     assert told == [("ana", {"chat_id": chat["id"]})]
     _, headers, body = llm.calls[-1]

@@ -29,7 +29,8 @@ MONTH_ONLY = [re.compile(rf"\b(?P<month>{MONTH}),? (?P<year>\d{{4}})\b", re.IGNO
 def read(paper_id: UUID) -> Content | None:
     with db.connect() as conn:
         paper = conn.execute(
-            "SELECT file_name, s3_key, created_at FROM research_papers WHERE id = %s", (paper_id,)
+            "SELECT coalesce(research_paper_name, file_name) AS name, s3_key, created_at FROM research_papers WHERE id = %s",
+            (paper_id,),
         ).fetchone()
     if not paper:
         return None
@@ -40,7 +41,7 @@ def read(paper_id: UUID) -> Content | None:
         for number, page in enumerate(duplicates.without_repeated_lines(pages), 1)
         for text in split(page)
     ]
-    return Content(paper["file_name"], find_date(pages[0], added) or added, passages)
+    return Content(paper["name"], find_date(pages[0], added) or added, passages)
 
 
 def find_date(first_page: str, added: date) -> date | None:
@@ -65,12 +66,14 @@ def find_date(first_page: str, added: date) -> date | None:
 def open_paper(user_id: str, paper_id: UUID) -> Opened | None:
     with db.connect() as conn:
         paper = conn.execute(
-            "SELECT file_name, s3_key FROM research_papers WHERE id = %s AND user_id = %s", (paper_id, user_id)
+            "SELECT coalesce(research_paper_name, file_name) AS name, s3_key FROM research_papers"
+            " WHERE id = %s AND user_id = %s",
+            (paper_id, user_id),
         ).fetchone()
     if not paper:
         return None
     pages = duplicates.without_repeated_lines(storage.read_pages(paper["s3_key"]))
-    return Opened(paper["file_name"], "\n\n".join(f"Page {number}\n{page}" for number, page in enumerate(pages, 1)))
+    return Opened(paper["name"], "\n\n".join(f"Page {number}\n{page}" for number, page in enumerate(pages, 1)))
 
 
 def list_papers(
@@ -79,8 +82,8 @@ def list_papers(
     with db.connect() as conn:
         return conn.execute(
             """
-            SELECT id, file_name AS name, created_at::date AS added FROM research_papers
-            WHERE user_id = %s AND strpos(lower(file_name), lower(%s)) > 0
+            SELECT id, coalesce(research_paper_name, file_name) AS name, created_at::date AS added FROM research_papers
+            WHERE user_id = %s AND strpos(lower(concat_ws(' ', research_paper_name, file_name)), lower(%s)) > 0
               AND (%s::date IS NULL OR created_at::date >= %s::date)
               AND (%s::date IS NULL OR created_at::date <= %s::date)
             ORDER BY created_at DESC LIMIT %s
@@ -93,7 +96,7 @@ def list_matches(user_id: str, item_id: str | None = None) -> list[dict]:
     with db.connect() as conn:
         return conn.execute(
             """
-            SELECT p.id AS paper_id, p.file_name AS paper, m.* FROM research_papers p JOIN (
+            SELECT p.id AS paper_id, coalesce(p.research_paper_name, p.file_name) AS paper, m.* FROM research_papers p JOIN (
                 SELECT c.research_paper_id, 'WATCHLIST' AS compared_with_type, w.id AS compared_with_id,
                        w.name AS compared_with, c.match_pct AS score, c.direction, c.explanation, c.evidence
                 FROM watchlist_check c JOIN research_watchlist w ON w.id = c.watchlist_id WHERE c.status = 'DONE'
@@ -118,10 +121,13 @@ FEATURE = Feature(
     lookups=(
         Tool(
             "list_papers",
-            f"Lists the user's research papers, last added first, at most {MAX_PAPERS}. Gives file names and the dates they "
+            f"Lists the user's research papers, last added first, at most {MAX_PAPERS}. Gives their names and the dates they "
             "were added, not what they say.",
             parameters(
-                name_contains={"type": ["string", "null"], "description": "Part of the file's name. Null for all."},
+                name_contains={
+                    "type": ["string", "null"],
+                    "description": "Part of the paper's or its file's name. Null for all.",
+                },
                 start=date_parameter("Added on or after"),
                 end=date_parameter("Added on or before"),
             ),

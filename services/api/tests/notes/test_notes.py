@@ -311,7 +311,7 @@ def test_knows_the_portfolios_watchlist_and_paper_names(ana, note, llm, add_idea
     known = asked(llm)
     assert known["portfolios"] == [{"name": "Long-term"}]
     assert known["watchlist"][0]["name"] == "Copper shortage"
-    assert known["papers"] == ["Copper.pdf"]
+    assert known["papers"] == ["Copper outlook"]
 
 
 def test_comments_go_when_their_paragraph_does(ana, note, llm):
