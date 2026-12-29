@@ -9,3 +9,4 @@ The user's message is JSON with the file's name, its number of pages, and the te
 Answer with:
 - is_research: true or false.
 - reason: if it isn't a research paper, one short sentence that says, in plain words, what it is instead, like "This is an invoice, not a research paper." Otherwise empty.
+- research_paper_name: if it is a research paper, its name, copied from the text as the paper gives it. If the title and a subtitle are both there, join them with a colon. Don't include the publisher, authors, or date unless they're part of the title, write a title in all capitals in title case, and never use a file name or ID. If the text doesn't give a name, write a short one that says what the paper is about. If it isn't a research paper, empty.

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { listPapers, type Paper } from '../api'
-import { ResearchPaperDetail } from './ResearchPaperDetail'
+import { useNavigate } from 'react-router-dom'
+import { listPapers, nameOf, type Paper } from '../api'
 import { ScanEmail } from './ScanEmail'
 import { Upload } from './Upload'
 
-// The longest name a tile shows. ResearchPaperDetail shows all of it.
+// The longest name the list shows. The paper's page shows all of it.
 const MAX_NAME = 50
 // How often to look for new results while papers are being checked
 const REFRESH_MS = 3_000
@@ -13,9 +12,7 @@ const REFRESH_MS = 3_000
 export function ResearchPapers() {
   const [papers, setPapers] = useState<Paper[]>([])
   const [failed, setFailed] = useState(false)
-  // Jimmy's sources link to a paper with ?open=
-  const [params, setParams] = useSearchParams()
-  const [openId, setOpenId] = useState(params.get('open'))
+  const navigate = useNavigate()
   // Why a paper wasn't added, or email wasn't scanned
   const [problem, setProblem] = useState('')
 
@@ -30,13 +27,6 @@ export function ResearchPapers() {
     const timer = setTimeout(load, REFRESH_MS)
     return () => clearTimeout(timer)
   }, [papers])
-
-  const open = papers.find((paper) => paper.id === openId)
-
-  const close = () => {
-    setOpenId(null)
-    if (params.has('open')) setParams({}, { replace: true })
-  }
 
   return (
     <>
@@ -67,8 +57,8 @@ export function ResearchPapers() {
       <ul className="papers">
         {papers.map((paper) => (
           <li key={paper.id}>
-            <button className="paper" aria-haspopup="dialog" onClick={() => setOpenId(paper.id)}>
-              <span className="paper-name">{shorten(paper.file_name)}</span>
+            <button className="paper" onClick={() => navigate(`/research-papers/${paper.id}`)}>
+              <span className="paper-name">{shorten(nameOf(paper))}</span>
               {paper.portfolios.length + paper.matches.length > 0 && (
                 <span className="paper-fits">
                   {paper.portfolios.map((fit) => (
@@ -90,7 +80,6 @@ export function ResearchPapers() {
           </li>
         ))}
       </ul>
-      {open && <ResearchPaperDetail paper={open} onClosed={close} />}
     </>
   )
 }

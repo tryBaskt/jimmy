@@ -25,3 +25,6 @@ experimentation/
 services/api/local.py
 .claude/launch.json
 .local-db/
+
+# Logo drafts
+brand/

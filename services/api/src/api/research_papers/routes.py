@@ -58,6 +58,7 @@ class Match(BaseModel):
 class Paper(BaseModel):
     id: UUID
     file_name: str
+    research_paper_name: str | None  # empty for papers from before names were saved
     created_at: datetime
     checks: CheckCounts
     portfolios: list[Fit]  # the ones it would interest, best fit first
@@ -72,6 +73,7 @@ class CheckResults(BaseModel):
 class Source(BaseModel):
     type: Literal["EMAIL", "UPLOAD"]
     url: str  # opens the email, or downloads the PDF
+    pdf_url: str  # shows the PDF in the browser
 
 
 @router.post("/upload-link")
@@ -126,7 +128,7 @@ def list_checks(paper_id: UUID, user_id: UserId) -> CheckResults:
 
 @router.get("/{paper_id}/source")
 def get_source(paper_id: UUID, user_id: UserId) -> Source:
-    """A link to the email the paper came from, or to download it if the user uploaded it."""
+    """A link that shows the PDF, and one to the email it came from, or to download it if the user uploaded it."""
     with db.connect() as conn:
         paper = conn.execute(
             "SELECT file_name, s3_key FROM research_papers WHERE id = %s AND user_id = %s", (paper_id, user_id)
@@ -134,9 +136,11 @@ def get_source(paper_id: UUID, user_id: UserId) -> Source:
         if not paper:
             raise HTTPException(404, "No such paper")
         email = scans.find_email(conn, paper_id)
+    pdf_url = storage.create_view_link(paper["s3_key"])
     if email:
-        return Source(type="EMAIL", url=google.link_to_email(email["email"], email["message_id"]))
-    return Source(type="UPLOAD", url=storage.create_download_link(paper["s3_key"], paper["file_name"]))
+        return Source(type="EMAIL", url=google.link_to_email(email["email"], email["message_id"]), pdf_url=pdf_url)
+    download_url = storage.create_download_link(paper["s3_key"], paper["file_name"])
+    return Source(type="UPLOAD", url=download_url, pdf_url=pdf_url)
 
 
 def _papers(user_id: str, paper_id: UUID | None = None) -> list[Paper]:
@@ -144,7 +148,7 @@ def _papers(user_id: str, paper_id: UUID | None = None) -> list[Paper]:
     with db.connect() as conn:
         rows = conn.execute(
             """
-            SELECT p.id, p.file_name, p.created_at,
+            SELECT p.id, p.file_name, p.research_paper_name, p.created_at,
                    json_build_object(
                        'pending', count(*) FILTER (WHERE c.status = 'PENDING'),
                        'done', count(*) FILTER (WHERE c.status = 'DONE'),

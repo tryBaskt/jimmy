@@ -31,7 +31,6 @@ PLACEHOLDERS: dict[str, set[str]] = {
     "find_research_links_in_email": set(),
     "score_paper_to_idea": {"max_quotes"},
     "score_paper_to_portfolio": {"max_quotes"},
-    # docs/portfolio-prompts.md explains these
     "read_monthly_statement": set(),
     "reread_monthly_statement": {"read_monthly_statement"},
     "describe_new_holdings": set(),

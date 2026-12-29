@@ -10,6 +10,7 @@ import { Notes } from './notes/Notes'
 import { PlugIns } from './plug-ins/PlugIns'
 import { Portfolio } from './portfolios/Portfolio'
 import { Portfolios } from './portfolios/Portfolios'
+import { ResearchPaper } from './research-papers/ResearchPaper'
 import { ResearchPapers } from './research-papers/ResearchPapers'
 import { Watchlist } from './Watchlist'
 
@@ -82,6 +83,7 @@ export function App() {
           <Route path="/portfolios/:id" element={<Portfolio />} />
           <Route path="/watchlist" element={<Watchlist />} />
           <Route path="/research-papers" element={<ResearchPapers />} />
+          <Route path="/research-papers/:id" element={<ResearchPaper />} />
           <Route path="/notes" element={<Notes />} />
           <Route
             path="/notes/:id"

@@ -25,9 +25,9 @@ can use, to see if any key works. The rest of the page doesn't wait for that, bu
 LLM keys, the button says "Add LLM keys", or "Saved Keys are Invalid" if none of them work, and leads to Plug-ins. The API checks
 and names each new idea: if it's refused, the reason shows under it, and if not, its name writes itself out on the page.
 
-Research papers (`src/research-papers/`) is a list of the papers a user has uploaded, each with the portfolios it fits, and the watchlist ideas it matches by at least 50%, with the percentages, in red under its name. Picking a PDF (up to 25 MB) sends it straight to S3, and then the API checks
-that it's a research paper: if not, the page says why and nothing is saved. Clicking a paper opens a window (`ResearchPaperDetail`) that shows how well
-it fits each portfolio and matches each watchlist idea, with quotes. At its top right is a link to the email the paper came from, or to download the PDF if it was uploaded. Users with a connected email account also have a Scan email button, which looks for new papers right away. While checks are running, the page asks for new results every 3 seconds.
+Research papers (`src/research-papers/`) is a list of the papers a user has, by the name in the paper itself, or the file name for papers saved before names were. Each has the portfolios it fits, and the watchlist ideas it matches by at least 50%, with the percentages, in red under its name. Picking a PDF (up to 25 MB) sends it straight to S3, and then the API checks
+that it's a research paper: if not, the page says why and nothing is saved. Clicking a paper opens its page (`/research-papers/<id>`, in `ResearchPaper.tsx`). On the left is how well
+it fits each portfolio and matches each watchlist idea: pressing one shows why, with quotes, and closes the last one. On the right is the PDF, in the browser's own viewer. On narrow screens, the PDF goes below. At the top right is a link to the email the paper came from, or to download the PDF if it was uploaded. Users with a connected email account also have a Scan email button, which looks for new papers right away. While checks are running, the page asks for new results every 3 seconds.
 
 Portfolios (`src/portfolios/`) is a list of the user's portfolios. Clicking one opens its page (`/portfolios/<id>`), with three tabs: Profile
 says how the user invests, with the evidence for each finding, Decisions explains each month's meaningful changes, with bars for the weights before and after, and

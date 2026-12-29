@@ -13,21 +13,13 @@ portfolios, watchlist, and papers, comments in the margin.
 | `libs/` | Code the services share |
 | [infra/](infra/README.md) | Terraform, and how to deploy |
 | `experimentation/` | Experiments, separate from the app, on the `experiment/investor-profile` branch |
-| `docs/` | Designs and plans |
 
-The system design is in [docs/plug-ins-system-design.svg](docs/plug-ins-system-design.svg), the logic flows are in
-[docs/logic-flows.svg](docs/logic-flows.svg), and the frontend design is in
-[docs/frontend-design.svg](docs/frontend-design.svg). How portfolio profiles are written is in
-[docs/portfolio-prompts.md](docs/portfolio-prompts.md). The drawings are copies of this
-[whiteboard](https://claude.ai/artifact/KSQZ5Qdg4B97w4wynPq939), one per page.
+The design docs are all in the [Jimmy Design Document](https://claude.ai/artifact/KSQZ5Qdg4B97w4wynPq939), a whiteboard.
 
 The old app was deleted from AWS on 2026-12-21, except its Cognito user pool, which the new one uses. Its last code is
 commit `b0dc38f`.
 
 # Recommendation Engine Notes
-
-Gmail research feed: the brainstorm is in [docs/research-feed-brainstorm.md](docs/research-feed-brainstorm.md)
-and the build plan in [docs/research-feed-plan.md](docs/research-feed-plan.md).
 
 These describe the old version.
 

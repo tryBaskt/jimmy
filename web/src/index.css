@@ -159,7 +159,7 @@ nav a.active::after,
 }
 
 /* These scroll inside, so the page itself doesn't */
-.layout:has(.jimmy, .note) {
+.layout:has(.jimmy, .note, .research-paper) {
   height: 100vh;
 }
 
@@ -378,32 +378,56 @@ button.paper:hover .paper-name {
   color: var(--muted);
 }
 
-dialog.research-paper-detail {
-  width: min(760px, calc(100% - 32px));
+main:has(.research-paper) {
+  min-height: 0;
+  padding: 24px 32px 32px;
 }
 
-.research-paper-detail-header {
-  position: sticky;
-  top: 0;
+.research-paper {
   display: flex;
-  gap: 24px;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 24px 28px 16px;
-  background: #fff;
+  flex-direction: column;
+  height: 100%;
 }
 
-.research-paper-detail-header h2 {
+.research-paper .back {
+  align-self: flex-start;
+  margin-bottom: 4px;
+}
+
+.research-paper .page-header {
+  flex-wrap: nowrap;
+}
+
+.research-paper h1 {
   min-width: 0;
-  padding-top: 9px;
+  font-size: 27px;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-.research-paper-detail-actions {
-  display: flex;
-  flex-shrink: 0;
-  gap: 16px;
-  align-items: center;
+.research-paper .page-header a {
+  flex: none;
+}
+
+/* Each side scrolls on its own */
+.research-paper-sides {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+  gap: 32px;
+  min-height: 0;
+  margin-top: 20px;
+}
+
+.research-paper-matches {
+  overflow-y: auto;
+}
+
+.research-paper-pdf iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--line);
 }
 
 .page-problem {
@@ -411,22 +435,12 @@ dialog.research-paper-detail {
   overflow-wrap: anywhere;
 }
 
-.paper-failed {
-  padding: 0 28px 28px;
-}
-
-.checks {
-  margin: 0 28px;
-  padding: 4px 0 12px;
-}
-
 .checks + .checks {
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
+  margin-top: 28px;
 }
 
 .checks h3 {
-  margin: 0;
+  margin: 0 0 6px;
   font-size: 15px;
   font-weight: 600;
   color: var(--muted);
@@ -439,32 +453,77 @@ dialog.research-paper-detail {
 }
 
 .checks li {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 68ch);
-  gap: 0 16px;
-  padding: 12px 0 20px;
+  border-top: 1px solid var(--line);
 }
 
 .checks h4 {
   margin: 0;
+}
+
+.check-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px 8px 0;
   font-family: var(--serif);
-  padding-top: 3px;
   font-size: 18px;
   font-weight: 600;
-  line-height: 26px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+button.check-row {
+  border: 0;
+  text-align: left;
+  white-space: normal;
+  color: inherit;
+  background: none;
+}
+
+button.check-row:hover {
+  background: var(--desk);
+}
+
+/* The matches scroll, which would cut off an outline around the row */
+button.check-row:focus-visible {
+  outline-offset: -3px;
+}
+
+/* An arrow, which points up when the result is open */
+button.check-row::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  translate: 0 -2px;
+  rotate: 45deg;
+}
+
+button.check-row[aria-expanded='true']::after {
+  translate: 0 2px;
+  rotate: 225deg;
+}
+
+.check-details {
+  padding: 0 12px 20px 88px;
+  overflow-wrap: anywhere;
 }
 
 .match {
-  font-size: 20px;
+  font-family: 'Public Sans Variable', system-ui, sans-serif;
   font-weight: 650;
-  line-height: 32px;
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .match span {
   display: inline-block;
-  margin-top: -5px;
-  padding: 5px 12px;
+  padding: 5px 10px;
+  white-space: nowrap;
 }
 
 .direction {
@@ -1408,7 +1467,7 @@ main:has(.jimmy) {
 }
 
 @media (max-width: 760px) {
-  .layout:has(.jimmy, .note) {
+  .layout:has(.jimmy, .note, .research-paper) {
     height: auto;
   }
 
@@ -1473,24 +1532,16 @@ main:has(.jimmy) {
     padding: 32px 20px;
   }
 
-  /* The link and Close go above the name, which needs the full width */
-  .research-paper-detail-header {
-    flex-direction: column-reverse;
-    gap: 8px;
-    align-items: stretch;
+  main:has(.research-paper) {
+    padding: 20px;
   }
 
-  .research-paper-detail-actions {
-    justify-content: flex-end;
+  .research-paper-sides {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Stays on screen while scrolling, so a long name is cut to leave room for the results */
-  .research-paper-detail-header h2 {
-    display: -webkit-box;
-    overflow: hidden;
-    font-size: 17px;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+  .research-paper-pdf {
+    height: 85vh;
   }
 
   .trait {

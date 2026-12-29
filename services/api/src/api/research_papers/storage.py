@@ -53,6 +53,13 @@ def create_download_link(key: str, file_name: str) -> str:
     )
 
 
+def create_view_link(key: str) -> str:
+    """An address that shows the PDF in the browser, for an hour."""
+    return uploads.s3().generate_presigned_url(
+        "get_object", Params={"Bucket": _bucket(), "Key": key}, ExpiresIn=LINK_SECONDS
+    )
+
+
 def delete_paper(key: str) -> None:
     for file in (key, _text_key(key)):
         uploads.s3().delete_object(Bucket=_bucket(), Key=file)
