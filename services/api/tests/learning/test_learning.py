@@ -63,7 +63,7 @@ def test_learns_from_what_the_user_does_and_writes(ana, add_paper, add_idea, run
     assert learn(decide) == 1
     assert {one["what"] for one in seen} == {"uploaded paper", "added idea", "opened paper", "watchlist idea"}
     opened = next(one for one in seen if one["what"] == "opened paper")
-    assert (opened["name"], "Copper outlook" in opened["from_its_start"]) == ("Copper.pdf", True)
+    assert (opened["name"], "Copper outlook" in opened["from_its_start"]) == ("Copper outlook", True)
     assert next(one for one in seen if one["what"] == "watchlist idea")["name"] == idea["name"]
     [finding] = known(ana)
     assert finding["finding"] == "Interested in copper"

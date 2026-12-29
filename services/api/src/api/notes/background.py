@@ -30,13 +30,14 @@ def load(user_id: str) -> Background:
             (user_id,),
         ).fetchall()
         papers = conn.execute(
-            "SELECT file_name FROM research_papers WHERE user_id = %s ORDER BY created_at DESC LIMIT %s",
+            "SELECT coalesce(research_paper_name, file_name) AS name FROM research_papers"
+            " WHERE user_id = %s ORDER BY created_at DESC LIMIT %s",
             (user_id, MAX_PAPER_NAMES),
         ).fetchall()
     return Background(
         portfolios=[_portfolio(row["name"], profiles.list_for_portfolio(row["id"])) for row in portfolios],
         watchlist=[dict(row) for row in watchlist],
-        papers=[row["file_name"] for row in papers],
+        papers=[row["name"] for row in papers],
     )
 
 
