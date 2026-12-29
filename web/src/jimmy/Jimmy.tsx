@@ -4,18 +4,12 @@ import {
   ApiError,
   askJimmy,
   deleteChat,
-  getChat,
   listChats,
-  openSocket,
-  type ChatDetails,
-  type ChatSummary,
   type ChatQuestion,
-  type LiveAnswer,
+  type ChatSummary,
 } from '../api'
 import { Answer } from './Answer'
-
-// How often to look for an answer, in case the socket missed it
-const REFRESH_MS = 15_000
+import { useChat } from './useChat'
 
 /** Jimmy's page. Without an ID in the address, it's a new chat. */
 export function Jimmy() {
@@ -23,19 +17,10 @@ export function Jimmy() {
   const navigate = useNavigate()
   const [chats, setChats] = useState<ChatSummary[]>([])
   const [listFailed, setListFailed] = useState(false)
-  const [loaded, setLoaded] = useState<ChatDetails | null>(null)
-  // The answer being written now
-  const [live, setLive] = useState<(LiveAnswer & { question_id: string }) | null>(null)
-  const [failed, setFailed] = useState<'missing' | 'not loaded' | null>(null)
+  const { chat, failed, openId, load, add, liveFor } = useChat(id)
   const [deleting, setDeleting] = useState(false)
   const [deleteFailed, setDeleteFailed] = useState(false)
-  // The chat that's open now, for requests that finish after the user has gone to another one
-  const openId = useRef(id)
-  openId.current = id
   const lastQuestion = useRef<HTMLLIElement>(null)
-
-  const chat = loaded?.id === id ? loaded : null
-  const waiting = !!chat?.questions.some((question) => question.status === 'PENDING')
 
   const loadChats = () => {
     setListFailed(false)
@@ -43,53 +28,7 @@ export function Jimmy() {
   }
   useEffect(loadChats, [])
 
-  const load = async () => {
-    if (!id) return
-    setFailed(null)
-    try {
-      const found = await getChat(id)
-      if (openId.current !== id) return
-      // It may have been asked for before the latest question was
-      setLoaded((current) =>
-        current?.id === id && current.questions.length > found.questions.length ? current : found,
-      )
-    } catch (e) {
-      if (openId.current !== id) return
-      setFailed(e instanceof ApiError && [404, 422].includes(e.status) ? 'missing' : 'not loaded')
-    }
-  }
-  useEffect(() => {
-    setFailed(null)
-    setDeleteFailed(false)
-    load()
-  }, [id])
-
-  // It only connects while there's an answer to wait for, so that an open page doesn't keep the backend on
-  useEffect(() => {
-    if (!waiting) return
-    let left = false
-    let socket: WebSocket | null = null
-    openSocket().then(
-      (opened) => {
-        if (left) return opened.close()
-        socket = opened
-        opened.onmessage = ({ data }) => {
-          const message = JSON.parse(data)
-          if (message.question_id) setLive(message)
-          else if (message.chat_id === id) load()
-        }
-        // The answer may have come while it was connecting
-        load()
-      },
-      () => {},
-    )
-    const timer = setInterval(load, REFRESH_MS)
-    return () => {
-      left = true
-      socket?.close()
-      clearInterval(timer)
-    }
-  }, [id, waiting])
+  useEffect(() => setDeleteFailed(false), [id])
 
   // Shows the latest question at the top when it's asked. It stays there while its answer is written below it.
   useEffect(() => {
@@ -99,7 +38,7 @@ export function Jimmy() {
   const asked = (chatId: string, question: ChatQuestion) => {
     loadChats()
     if (openId.current !== id) return
-    setLoaded((current) => ({ id: chatId, questions: [...(current?.id === chatId ? current.questions : []), question] }))
+    add(chatId, question)
     if (!id) navigate(`/chats/${chatId}`)
   }
 
@@ -166,7 +105,7 @@ export function Jimmy() {
             {chat?.questions.map((question, i) => (
               <li key={question.id} ref={i === chat.questions.length - 1 ? lastQuestion : undefined}>
                 <p className="question">{question.question}</p>
-                <Answer question={question} live={live?.question_id === question.id ? live : null} />
+                <Answer question={question} live={liveFor(question)} />
               </li>
             ))}
           </ol>
@@ -185,7 +124,7 @@ interface AskProps {
   onAsked: (chatId: string, question: ChatQuestion) => void
 }
 
-function Ask({ chatId, disabled, onAsked }: AskProps) {
+export function Ask({ chatId, disabled, onAsked }: AskProps) {
   const [text, setText] = useState('')
   const [asking, setAsking] = useState(false)
   const [problem, setProblem] = useState<'no key' | 'not sent' | null>(null)

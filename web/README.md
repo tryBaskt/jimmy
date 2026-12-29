@@ -20,6 +20,9 @@ note, idea, portfolio, chat, or news article. Answers are Markdown (`react-markd
 model into writing one that sends the user's data somewhere. Opening the page also starts the agent, which takes about a minute if it was off.
 What Jimmy knows (`/what-jimmy-knows`), from the button at the top, lists what it has learned about the user, where it was seen, and a Remove button for each.
 
+On every other page, a round J (`FloatingJimmy.tsx`) floats over the page, and can be dragged anywhere on it. Clicking it opens a small chat, and clicking it again closes it. A list at the top picks one of the user's
+chats, or a new one. It only shows Jimmy's latest message, not the questions or what came before. The J, the chat, and its place stay the same from page to page, until the app is reloaded. It and Jimmy's page both get their chat from `useChat.ts`.
+
 Watchlist lists the ideas a user wants to watch for in research. When the page opens, it asks the API which LLMs the user's keys
 can use, to see if any key works. The rest of the page doesn't wait for that, but the Add button does. With no
 LLM keys, the button says "Add LLM keys", or "Saved Keys are Invalid" if none of them work, and leads to Plug-ins. The API checks
